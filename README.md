@@ -1,14 +1,14 @@
 # DUSKRAIN · 网页战术对战
 
-支持 5 对 5 的网页第一人称对战。玩家可以从联机大厅加入已有房间，也可以选择地图、画面模式和人机数量创建房间。游戏按所选地图加载资源，开火、命中、经济和人机由房间服务器计算。
+Dust2 Web 是一款在浏览器中游玩的 5 对 5 第一人称对战游戏。从大厅加入现有房间，或自己选地图、画面模式和人机数量开一局。
 
-[进入游戏](https://cs2.duskrain.cn/perf/) · [联机大厅](https://cs2.duskrain.cn/perf/#onlineRooms) · [版本更新记录](CHANGELOG.md) · [下载九图发行包](https://github.com/ETO-ze/dust2-web/releases/tag/online-v1.4.0-perf.6.2) · [运行说明](docs/NINE-MAPS-LOBBY.md)
+[进入游戏](https://cs2.duskrain.cn/perf/) · [联机大厅](https://cs2.duskrain.cn/perf/#onlineRooms)
 
 ![地图选择与画面模式](docs/screenshots/nine-map-selector.webp)
 
 ## 联机大厅
 
-所有地图上的公开对局合并为一份列表。每行显示地图、模式、房间码、真人昵称、人机数量和可加入人数。大厅可见时每 5 秒更新，支持手动刷新。高画质与高帧率玩家可以同房。仅供邀请的房间可通过房间码加入。
+游戏只加载所选地图的资源，开火、命中、经济和人机由房间服务器计算。所有地图上的公开对局合并为一份列表。每行显示地图、模式、房间码、真人昵称、人机数量和可加入人数。大厅可见时每 5 秒更新，支持手动刷新。高画质与高帧率玩家可以同房。仅供邀请的房间可通过房间码加入。
 
 ![游戏菜单中的公开房间和玩家列表](docs/screenshots/nine-map-lobby.webp)
 
@@ -37,6 +37,8 @@
 <img src="docs/screenshots/nine-map-mobile.webp" width="260" alt="手机竖屏对战准备">
 
 ## 下载与开发
+
+[下载九图发行包](https://github.com/ETO-ze/dust2-web/releases/tag/online-v1.4.0-perf.6.2) · [版本更新记录](CHANGELOG.md)
 
 九图服务器和浏览器客户端在同一发行页提供。发布附件附带 SHA-256 校验文件，安装步骤与本地验证方法见[九图运行说明](docs/NINE-MAPS-LOBBY.md)。另可下载[Android 与 Windows 在线客户端](https://github.com/ETO-ze/dust2-web/releases/tag/online-v1.2.0-cdn.1)及[独立离线版](https://github.com/ETO-ze/dust2-web/releases/tag/offline-v0.2.0)。
 
