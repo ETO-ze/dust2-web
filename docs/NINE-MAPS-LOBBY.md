@@ -1,5 +1,7 @@
 # 九图联机大厅运行说明
 
+Windows 本地开房、临时公网邀请和跨版本附件清单请见[本地开服指南](LOCAL-HOST.md)。
+
 发行标签 `online-v1.4.0-perf.6` 对应客户端 `1.4.0-perf.6`。[下载程序、九图、素材包与校验文件](https://github.com/ETO-ze/dust2-web/releases/tag/online-v1.4.0-perf.6)
 
 ## 安装

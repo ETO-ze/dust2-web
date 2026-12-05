@@ -2,7 +2,7 @@
 
 Dust2 Web 是一款在浏览器中游玩的 5 对 5 第一人称对战游戏。从大厅加入现有房间，或自己选地图、画面模式和人机数量开一局。
 
-[进入游戏](https://cs2.duskrain.cn/perf/) · [联机大厅](https://cs2.duskrain.cn/perf/#onlineRooms)
+[进入游戏](https://cs2.duskrain.cn/perf/) · [联机大厅](https://cs2.duskrain.cn/perf/#onlineRooms) · [用自己的电脑开服并邀请朋友](docs/LOCAL-HOST.md)
 
 ![地图选择与画面模式](docs/screenshots/nine-map-selector.webp)
 
