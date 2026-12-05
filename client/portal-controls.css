@@ -1,0 +1,264 @@
+/* Compact HUD graphics stay in screen space. Only interactive sheets use these materials. */
+html:has(body.portal-panels),
+body.portal-panels {
+  margin: 0;
+  background: transparent;
+  color-scheme: light;
+}
+body.portal-match #menu {
+  display: none !important;
+}
+body.portal-match .overlay {
+  backdrop-filter: none;
+}
+body:is(.portal-panels, .portal-match) {
+  --sheet: #fafbf7;
+  --field: #eef2ed;
+  --menu-ink: #21332b;
+  --menu-sub: #52675a;
+  --menu-line: #ccd6ce;
+  --active-ink: #fff;
+  --active: #245747;
+}
+body.portal-panels .overlay {
+  display: grid;
+  place-items: center;
+  position: fixed;
+  inset: 0;
+  background: #20352c73;
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+}
+body.portal-panels [hidden] {
+  display: none !important;
+}
+body:is(.portal-panels, .portal-match)
+  :is(
+    .config-card,
+    .agent-card,
+    .skin-card,
+    .loadout-card,
+    .credits-card,
+    .pause-card,
+    .room-card,
+    .buy-card
+  ) {
+  color-scheme: light;
+  color: var(--menu-ink);
+  background: var(--sheet);
+  border: 1px solid #d5dfd4;
+  border-radius: 23px;
+  box-shadow: 0 16px 68px #0c211d45;
+  font-family: Inter, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+}
+body:is(.portal-panels, .portal-match)
+  :is(.config-card, .pause-card, .room-card, .agent-card, .loadout-card, .skin-card, .credits-card)
+  h2,
+body:is(.portal-panels, .portal-match)
+  :is(.config-card, .pause-card, .room-card, .agent-card, .loadout-card, .skin-card)
+  h3 {
+  color: var(--menu-ink);
+  letter-spacing: -0.04em;
+}
+body:is(.portal-panels, .portal-match)
+  :is(.config-card, .pause-card, .room-card, .agent-card, .loadout-card, .skin-card)
+  .eyebrow {
+  display: none;
+}
+body:is(.portal-panels, .portal-match)
+  :is(
+    .config-scroll p,
+    .config-scroll small,
+    .room-description,
+    .agent-status,
+    .skin-status,
+    .skin-count,
+    .loadout-selection,
+    .pause-card > p,
+    .credits-card small,
+    .agent-card > p,
+    .loadout-card > p
+  ) {
+  color: var(--menu-sub);
+}
+body:is(.portal-panels, .portal-match)
+  :is(
+    .config-card,
+    .pause-card,
+    .room-card,
+    .agent-card,
+    .loadout-card,
+    .skin-card,
+    .credits-card,
+    .buy-card
+  )
+  :where(
+    button,
+    select,
+    input:not([type='range']):not([type='checkbox']):not([type='radio']),
+    a.private-map-switch
+  ) {
+  border: 1px solid var(--menu-line);
+  border-radius: 12px;
+  color: var(--menu-ink);
+  background: var(--field);
+  letter-spacing: normal;
+  clip-path: none;
+}
+body:is(.portal-panels, .portal-match)
+  :is(.config-card, .pause-card, .room-card, .agent-card, .loadout-card, .skin-card, .credits-card)
+  header
+  button {
+  border-radius: 99px;
+  min-height: 40px;
+}
+body:is(.portal-panels, .portal-match) .config-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: var(--field);
+  border: 1px solid var(--menu-line);
+  border-radius: 18px;
+  padding: 4px;
+}
+body:is(.portal-panels, .portal-match) .config-card .config-tabs button {
+  color: var(--menu-sub);
+  border: 0;
+  background: transparent;
+  border-radius: 14px;
+  padding: 9px 16px;
+  min-height: 40px;
+  font-weight: 650;
+}
+body:is(.portal-panels, .portal-match)
+  :is(.config-card, .skin-card, .loadout-card, .agent-card, .pause-card, .room-card)
+  :is(button.selected, button.primary-button, button[aria-pressed='true']),
+body:is(.portal-panels, .portal-match) .config-card .config-tabs button.selected {
+  background: var(--active);
+  color: var(--active-ink);
+  border-color: var(--active);
+}
+body:is(.portal-panels, .portal-match) .config-card .config-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 2px;
+  border-bottom: 1px solid #dce4db;
+  color: var(--menu-ink);
+  font-size: 14px;
+  min-height: 54px;
+}
+body:is(.portal-panels, .portal-match) .config-card .config-row :is(select, input[type='number']) {
+  width: min(52%, 310px);
+  min-height: 40px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+body:is(.portal-panels, .portal-match) .config-card .config-row output {
+  margin-left: auto;
+}
+body:is(.portal-panels, .portal-match) .config-card input[type='range'] {
+  accent-color: var(--active);
+  width: min(36%, 195px);
+}
+body:is(.portal-panels, .portal-match)
+  :is(.skin-tabs, .loadout-tabs, .agent-tabs, .utility-row, .pause-actions) {
+  gap: 5px;
+  flex-wrap: wrap;
+}
+body:is(.portal-panels, .portal-match)
+  :is(.skin-tabs, .loadout-tabs, .utility-row, .pause-actions)
+  button,
+body:is(.portal-panels, .portal-match) .pause-card .primary-button {
+  border-radius: 99px;
+}
+body:is(.portal-panels, .portal-match)
+  :is(.skin-item, .agent-item, .room-seat, .loadout-slot, .shop-item, .buy-item) {
+  overflow: hidden;
+  border-radius: 13px;
+}
+body:is(.portal-panels, .portal-match)
+  :is(.skin-item, .agent-item, .loadout-slot, .room-seat)
+  :is(strong, b, .agent-name) {
+  color: inherit;
+}
+body:is(.portal-panels, .portal-match)
+  :is(.agent-english, .agent-item-state, .skin-condition, .skin-weapon-name, .loadout-candidates small) {
+  color: var(--menu-sub);
+}
+body:is(.portal-panels, .portal-match)
+  :is(.skin-item, .agent-item, .loadout-slot)[aria-pressed='true']
+  :is(small, .agent-name, .agent-english, .agent-item-state) {
+  color: inherit;
+}
+body:is(.portal-panels, .portal-match)
+  :is(
+    .controls-panel,
+    .controls-help,
+    .controls-heading,
+    .controls-list,
+    .binding-row,
+    .config-card label
+  ) {
+  color: var(--menu-ink);
+}
+body:is(.portal-panels, .portal-match) .config-card .controls-panel {
+  --controls-line: var(--menu-line);
+  --controls-accent: var(--active);
+}
+body:is(.portal-panels, .portal-match) .overlay :is(a, button, input, select):focus-visible {
+  outline: 2px solid #328467;
+  outline-offset: -2px;
+}
+body.portal-panels .credits-card {
+  max-width: min(620px, 96vw);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 24px;
+}
+body:is(.portal-panels, .portal-match) :is(.credits-card, .config-card) a {
+  color: #24664b;
+}
+body.portal-panels :is(.config-card, .agent-card, .skin-card, .loadout-card) {
+  max-height: calc(100dvh - 26px);
+}
+body.portal-panels .mobile-install {
+  display: none;
+}
+body.portal-match :is(.room-card, .buy-card) {
+  --menu-ink: #edf4ee;
+  --menu-sub: #c1d1c6;
+  --field: #34453e;
+  --menu-line: #6b7b72;
+  --sheet: #23332c;
+  color-scheme: dark;
+}
+@media (pointer: coarse) {
+  body.portal-panels .overlay {
+    backdrop-filter: none;
+  }
+  body:is(.portal-panels, .portal-match)
+    :is(.config-card, .pause-card, .agent-card, .skin-card, .loadout-card, .room-card, .credits-card)
+    :is(button, select) {
+    min-height: 44px;
+  }
+}
+@media (max-width: 650px) {
+  body:is(.portal-panels, .portal-match) .config-card {
+    padding: 16px;
+  }
+  body:is(.portal-panels, .portal-match) .config-card .config-tabs button {
+    flex: 1 0 auto;
+    padding: 7px 10px;
+  }
+  body:is(.portal-panels, .portal-match) .config-card .config-row {
+    padding: 8px 0;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  body.portal-panels .overlay {
+    background: #e1e6df;
+  }
+}

@@ -1,5 +1,6 @@
 import { isMusicKit, roomMusicKits } from '../shared/music-kits.js';
 import {snapshotForSide} from './snapshot-view.js';
+import {prepareClassicPlays} from './demo-plays.js';
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
@@ -26,6 +27,7 @@ let physicsReady = null;
 
 async function loadPhysics() {
   if (!physicsReady) physicsReady = readFile(path.join(ROOT, 'public/assets/map/collision.json'), 'utf8').then(async source => {
+    prepareClassicPlays(source);
     const { positions } = JSON.parse(source);
     if (!Array.isArray(positions) || positions.length < 9 || positions.length % 9) throw new Error('Invalid Dust2 collision geometry');
     const materials=await readFile(path.join(ROOT,'public/assets/map/penetration-materials.u8'));
@@ -190,7 +192,7 @@ export async function startGameServer({ port = Number(process.env.PORT || 3000),
         }
         if (!room) {
           if (rooms.size >= maxRooms) { error(socket, 'SERVER_FULL', '服务器当前房间数量已达上限。'); return; }
-          room = new GameRoom(settings.room, { mode: settings.mode, bots: settings.bots, botDifficulty:settings.botDifficulty, visibility:settings.visibility, rules, privateMap }); rooms.set(settings.room, room); created = true;
+          room = new GameRoom(settings.room, { mode: settings.mode, bots: settings.bots, botDifficulty:settings.botDifficulty, visibility:settings.visibility, rules:{gridVision:process.env.DUSTII_GRID_VISION!=='0',...rules}, privateMap }); rooms.set(settings.room, room); created = true;
         }
         try {
           const player = room.addHuman(socket, settings); socket.playerId = player.id; socket.roomCode = room.code;

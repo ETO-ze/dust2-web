@@ -1,5 +1,6 @@
 import {raycastWorld} from '../shared/physics.js';
 import {eyePosition} from '../shared/aim.js';
+import {heardDelay} from './replay-policy.js';
 import {reportSiteThreat} from './bot-alerts.js';
 
 const sounds=Object.freeze({gunshot:{range:50,ttl:3000,priority:3},suppressed:{range:24,ttl:2400,priority:2},footstep:{range:22,ttl:1800,priority:1},landing:{range:28,ttl:2200,priority:2},reload:{range:13,ttl:1600,priority:1},utility:{range:20,ttl:2000,priority:1},decoy:{range:40,ttl:2200,priority:2}});
@@ -22,8 +23,8 @@ export function hearNoise(room,source,kind='gunshot',{origin=eyePosition(source)
   const cell=blocked?4:2,point={x:Math.round(origin.x/cell)*cell,y:Math.round(origin.y),z:Math.round(origin.z/cell)*cell},confidence=Math.min(.8,.3+strength*.5);
   if(automated(p)&&p.botAI){
    const ai=p.botAI,stale=now>=(ai.heardUntil||0),same=ai.heardPoint&&distance(ai.heardPoint,point)<5;
-   if(stale||same||spec.priority>=(ai.heardPriority||0)){
-    if(stale||!same)ai.heardReadyAt=now+(room.botDifficulty==='easy'?420:room.botDifficulty==='normal'?230:160);
+   if(stale||spec.priority>=(ai.heardPriority||0)){
+    if(stale||!same)ai.heardReadyAt=now+heardDelay(room.privateBots?.replayPolicy,kind,room.botDifficulty);
     Object.assign(ai,{heardPoint:point,heardAt:now,heardUntil:now+spec.ttl,heardKind:kind,heardPriority:spec.priority,heardConfidence:confidence,heardUncertainty:cell});
     ai.heardCount=(ai.heardCount||0)+1;
    }
@@ -32,6 +33,9 @@ export function hearNoise(room,source,kind='gunshot',{origin=eyePosition(source)
   reportSiteThreat(room,p.team,point,'sound');heard.push(p.id);
  }
  return heard;
+}
+export function heardLookTarget(eye,point){
+ return Math.abs(point.y-eye.y)>1.7?point:{...point,y:eye.y};
 }
 export function hearingPoint(room,p){
  const ai=p.botAI,now=room.clock();

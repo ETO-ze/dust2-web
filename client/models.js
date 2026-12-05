@@ -1,3 +1,4 @@
+import {worldWeaponMount,placeWorldWeapon,poseDualPistols} from './world-weapon-mount.js';
 import {playerAnimationClips} from './player-animation-clips.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -74,7 +75,7 @@ export class PlayerModel{
         if(id==='knife'){part(.033,.014,.19,0xb8bfb5,0,0,-.045);part(.045,.032,.09,0x30392e,0,0,.095);part(.085,.021,.015,0x65705b,0,0,.045);}
         else{part(.055,.065,spec.length*.48,0x31382f,0,0,.01);part(.022,.022,spec.length*.36,0x222923,0,.017,-spec.length*.32);part(.035,.10,.045,0x383d31,...spec.grip);}
       }
-      if(!this.nativeAgent)visual.position.set(...spec.grip).multiplyScalar(-1);visual.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});retainSkin(visibleSkin);this.weaponCache.set(cacheKey,{...spec,visual,resources,skinId:visibleSkin,worldGrips:worldGripBindings(visual,this.arms)});
+      if(!this.nativeAgent)visual.position.set(...spec.grip).multiplyScalar(-1);visual.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});retainSkin(visibleSkin);this.weaponCache.set(cacheKey,{...spec,visual,resources,skinId:visibleSkin,mount:this.nativeAgent?worldWeaponMount(visual,this.model,id):null,worldGrips:worldGripBindings(visual,this.arms)});
     }
     this.weaponSpec=this.weaponCache.get(cacheKey);this.gun.add(this.weaponSpec.visual);
     this.weaponCache.delete(cacheKey);this.weaponCache.set(cacheKey,this.weaponSpec);
@@ -112,7 +113,10 @@ export class PlayerModel{
         anchor.premultiply(aimMatrix);
       }
       new THREE.Matrix4().copy(this.group.matrixWorld).invert().multiply(anchor).multiply(sourceBasisInverse).decompose(this.gun.position,this.gun.quaternion,this.gun.scale);
-      this.gun.updateWorldMatrix(false,true);updateWorldGrips(this.weaponSpec.worldGrips);return;
+      this.gun.updateWorldMatrix(false,true);
+      if(this.weaponSpec.mount.left)poseDualPistols(this);
+      if(!this.weaponSpec.worldGrips.length)placeWorldWeapon(this.gun,this.weaponSpec.mount);
+      updateWorldGrips(this.weaponSpec.worldGrips);return;
     }
     const pitch=Number.isFinite(p.pitch)?p.pitch:0,aim=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),pitch);this.gun.quaternion.copy(aim);
     const scale=this.nativeAgent?(p.crouch?.66:1):this.model.scale.y,pistol=getWeapon(this.weaponId).slot===2,knife=this.weaponId==='knife',pivot=new THREE.Vector3(0,1.35*scale,0);

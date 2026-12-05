@@ -25,3 +25,4 @@ export const shadeLadderGLSL = `
   if (surfaceClass >= 32.5 && surfaceClass < 35.5) {
     diffuseColor.rgb = ladderFinish(diffuseColor.rgb, surfaceWorld, dFdx(surfaceWorld), dFdy(surfaceWorld), surfaceClass);
   }`;
+

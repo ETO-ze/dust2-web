@@ -8,11 +8,21 @@ import {privateMapDownloads,privateMapFetcher} from './private-map-download.js';
 import {mountPortalRoom} from './portal-room.js';
 import {mountGameRoomDirectory} from './game-room-directory.js';
 import {consumeDirectoryJoin} from '../scripts/maps/mode-ui/room-directory.js';
+import {embeddedMatch, acceptLaunch, notifyPortal} from './portal-bridge.js';
+import './portal-controls.css';
 
 // The directory stays usable if the selected map's worker is busy or still loading.
 const directoryRoute=/^\/perf\/(quality\/)?play\/(de_[a-z0-9]+)\/$/.exec(location.pathname);
 let gameRuntime;
-if(directoryRoute){
+if(embeddedMatch){
+ document.body.classList.add('portal-match');
+ const mapId=directoryRoute[2], graphics=directoryRoute[1]?'quality':'performance';
+ document.documentElement.style.setProperty('--loading-map-cover','url("/perf/mode-previews/'+mapId+'-'+graphics+'.webp")');
+ for (const link of document.querySelectorAll('[data-map-library]')) {
+   link.textContent='返回大厅';
+   link.addEventListener('click',event=>{event.preventDefault();notifyPortal('return');});
+ }
+}else if(directoryRoute){
  mountPortalRoom(directoryRoute[2],directoryRoute[1]?'quality':'performance');
  const directory=mountGameRoomDirectory({id:directoryRoute[2],graphicsMode:directoryRoute[1]?'quality':'performance'},room=>{
   if(!gameRuntime)return false;
@@ -34,6 +44,12 @@ async function bootstrap(){
  const verifiedJSON=async(url,expected,label)=>{const r=await mapFetch(url,{cache:'no-store'});if(!r.ok)throw Error(label+'暂不可用');const bytes=await r.arrayBuffer();const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');if(hash!==expected)throw Error(label+'与服务器版本不同');return JSON.parse(new TextDecoder().decode(bytes));};
  const [meta,nav]=await Promise.all([verifiedJSON(config.metadataUrl,config.metadataSha256,'出生与包点信息'),verifiedJSON(config.navUrl,config.navigationSha256,'导航')]);
  if(meta.id!==config.id||meta.public!==false||meta.sourceSha256!==config.sourceSha256)throw Error('原始地图版本与服务器不一致');
+ if(config.doorsSha256||config.doors?.length){
+  if(!Array.isArray(config.doors))throw Error('互动门数据无效');
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(config.doors)));
+  const actual=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+  if(actual!==config.doorsSha256)throw Error('互动门与服务器版本不一致，请刷新地图');
+ }
  if(config.movementModel===PRIVATE_MOVEMENT_MODEL){
   const ladderBytes=new TextEncoder().encode(JSON.stringify(laddersForMap(meta)));
   const ladderHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',ladderBytes)),b=>b.toString(16).padStart(2,'0')).join('');
@@ -82,11 +98,13 @@ export const ready=bootstrap().then(module=>{
  for(const button of document.querySelectorAll('[data-enable-after-map]'))button.disabled=false;
  const status=document.getElementById('menu-status');
  if(status?.textContent==='正在准备对战菜单与装备库…')status.textContent='创建房间并分享邀请链接，或输入房间码加入已有对局。';
- if(directoryRoute){
+ if(embeddedMatch){
+  acceptLaunch(module);
+ }else if(directoryRoute){
   const target=consumeDirectoryJoin(new URL(location.href),url=>history.replaceState(null,'',url));
   if(target)module.joinDirectoryRoom(target,true);
  }
  return module;
 }).catch(error=>{console.error(error);const status=document.getElementById('menu-status');if(status)status.textContent='无法启动地图：'+error.message;for(const id of ['start-button','join-button']){const button=document.getElementById(id);if(button)button.disabled=true;}throw error;});
 // Private HTML uses this module directly; keep its rejection handled as well.
-ready.catch(()=>{});
+ready.catch(error=>{if(embeddedMatch)notifyPortal('failure',{message:error.message});});

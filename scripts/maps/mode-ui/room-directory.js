@@ -93,7 +93,7 @@ export function mountRoomDirectory(section, {
     const humans = rooms.reduce((count, room) => count + room.humans, 0);
     const summary = rooms.length ? rooms.length + ' 个房间 · ' + humans + ' 名玩家在线' : (partial ? '已响应的地图暂无玩家在线' : '当前所有地图均无玩家在线。');
     setStatus(summary + (partial ? ' · 部分地图暂未响应' : ''));
-    onCount?.(rooms.length, humans);
+    onCount?.(rooms.length, humans, partial ? 'partial' : 'online');
   }
 
   function active() { return !disposed && !away && !document.hidden && visible(); }
@@ -124,7 +124,7 @@ export function mountRoomDirectory(section, {
       rooms = null;
       signature = null;
       list.replaceChildren();
-      onCount?.(0, 0);
+      onCount?.(0, 0, 'unavailable');
       setStatus('暂时无法获取在线房间，请刷新重试。');
     } finally {
       if (request === current) {

@@ -15,9 +15,7 @@ npm start
 
 随后打开 `http://localhost:3000`。`npm run dev` 只启动 Vite 开发前端；联机房间和机器人还需要运行游戏服务器。
 
-构建机从 CDN 恢复 1,738 个基础发行文件，再从九图服务器恢复 492 个追加或修订的装备文件，合计 1,290,518,170 字节。追加部分包含 354 个武器外观文件、18 个探员文件和 120 个音乐片段。探员每款包含模型、第一人称手臂和头像。下载器按代码库中登记的字节数与 SHA-256 校验两批资源。[基础发行索引](../config/assets-lock.json) · [武器索引](../shared/skins.js) · [探员索引](../shared/packaged-agent-assets.js) · [音乐索引](../shared/packaged-music-assets.js)
-
-玩家首次打开网页时只准备设备对应的基础资源。选用探员或武器外观时按需加载，音乐盒在音乐库中下载、试听和装备。进入房间时，客户端优先准备本房玩家使用的模型和 MVP 乐曲。
+当前锁清单为 [`config/assets-lock.json`](../config/assets-lock.json)：**1,569 个文件，465,122,552 字节，约 443.6 MiB**，版本 `f7ae61faeff80fda`。它包含桌面与手机两档地图纹理、共享碰撞与动画、默认及可选武器和探员、声音、音乐盒、界面图像和版本清单。服务器本地恢复整个清单；玩家浏览器只下载设备对应的基础档，可选内容在装备时下载。
 
 下载器使用 4 个并行连接；每个请求附带文件 SHA-256 版本参数。已有文件必须同时满足大小与 SHA-256，才会直接跳过。新文件先写入随机 `.part` 临时文件，完整接收并校验后才替换目标；断流、HTTP 错误或校验失败均会删除该临时文件，保留原文件。再次运行即可补齐缺失项。
 
@@ -27,7 +25,7 @@ npm start
 node scripts/fetch-assets.mjs --check
 ```
 
-一份完整的自托管镜像可以同时提供基础和追加资源。路径从 `assets/` 开始。指定镜像可运行以下命令。
+默认镜像是本项目部署站点 `https://cs2.duskrain.cn/`。可以替换成保持相同 `assets/` 路径和文件内容的镜像：
 
 ```sh
 node scripts/fetch-assets.mjs --base-url https://your-host.example/dust2/
@@ -55,10 +53,6 @@ node scripts/fetch-assets.mjs --base-url https://your-host.example/dust2/
 保留的来源记录：[Quaternius](assets-sources/quaternius.txt)、[Kenney](assets-sources/kenney-impact-sounds.txt)、[CS2 默认皮肤导出与材质说明](assets-sources/cs2-skins.md)。皮肤记录包含原始制作工作区的历史路径和验证记录，这些完整导出中间件与历史产物不在代码仓库中。
 
 视觉参考：[Valve 的 Dust II 设计对照](https://www.counter-strike.net/dust2/)、[Valve Workshop Finishes](https://www.counter-strike.net/workshop/workshopfinishes)、[Source 2 Viewer / ValveResourceFormat](https://github.com/ValveResourceFormat/ValveResourceFormat)。网页 PBR 对金属、珠光、光照和磨损进行近似；它不等同于 Source 2 的完整材质与渲染系统。
-
-## 1.3.0 共用 HUD 素材
-
-`client/original-hud/` 中的图标来自用户已安装 CS2 的 VPK，保留原 SVG 子树并由网页 CSS 排版。来源路径与 SHA-256 记录见 [原始 HUD 来源](../client/original-hud/sources.json)。字体同样从原始包转换。素材归属 Valve；网页界面代码为本项目实现。
 
 ## 下载器验证
 

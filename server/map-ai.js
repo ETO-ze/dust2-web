@@ -30,7 +30,7 @@ export function visibleFireSolution(observer,enemy,perception){
 export class MapPerception {
  constructor({clock,clearSight=()=>false,smokeBlocked=()=>false,horizontalFov=Math.PI*.8,verticalFov=Math.PI*.6}={}){Object.assign(this,{clock,clearSight,smokeBlocked,horizontalFov,verticalFov});this.reports={T:[],CT:[]};this.serial=0;}
  publish(team,report){if(!this.reports[team])return;const now=this.clock();this.prune();const items=this.reports[team];
-  const prior=items.find(r=>r.kind===report.kind&&(report.enemyId?r.enemyId===report.enemyId:distance(r.point,report.point)<4));
+  const prior=items.find(r=>r.kind===report.kind&&r.sound===report.sound&&(report.enemyId?r.enemyId===report.enemyId:distance(r.point,report.point)<4));
   if(prior){Object.assign(prior,report,{at:now,expiresAt:now+report.ttl});return prior;}
   const result={id:++this.serial,...report,firstAt:now,at:now,expiresAt:now+report.ttl};items.push(result);if(items.length>48)items.shift();return result;
  }
@@ -45,12 +45,19 @@ export class MapPerception {
    this.publish(p.team,{kind:'sound',point,confidence:Math.min(.72,.3+strength*.45),uncertainty:cell,listenerId:p.id,ttl:3500,enemyId:null});heard.push(p.id);
   }return {kind:'gunshot',at:now,heardBy:heard};
  }
- observe(observer,enemy){
+ observe(observer,enemy,{publish=true}={}){
   if(observer.alive===false||enemy.alive===false||observer.team===enemy.team||this.clock()<(observer.flashBlindUntil||0))return null;
-  const from=eye(observer),target={x:enemy.x,y:enemy.y+(enemy.crouch?.72:1.2),z:enemy.z};
-  const pitch=Math.atan2(target.y-from.y,Math.hypot(target.x-from.x,target.z-from.z));
-  if(distance(from,target)>70||Math.abs(angle(facing(from,target),observer.yaw||0))>this.horizontalFov/2||Math.abs(pitch-(observer.pitch||0))>this.verticalFov/2||!this.clearSight(from,target)||this.smokeBlocked(from,target))return null;
-  return this.publish(observer.team,{kind:'visual',point:pos(target),lifeId:enemy.lifeId,enemyId:enemy.id,confidence:1,uncertainty:.3,listenerId:observer.id,ttl:2200});
+  const from=eye(observer),range=Math.hypot(enemy.x-from.x,enemy.z-from.z);
+  if(range>70||Math.abs(angle(facing(from,enemy),observer.yaw||0))>this.horizontalFov/2)return null;
+  let target=null;
+  for(const height of enemy.crouch?[.72,.95]:[1.2,1.62]){
+   const part={x:enemy.x,y:enemy.y+height,z:enemy.z};
+   const pitch=Math.atan2(part.y-from.y,range);
+   if(distance(from,part)<=70&&Math.abs(pitch-(observer.pitch||0))<=this.verticalFov/2&&this.clearSight(from,part)&&!this.smokeBlocked(from,part)){target=part;break;}
+  }
+  if(!target)return null;
+  const sighting={kind:'visual',point:pos(target),lifeId:enemy.lifeId,enemyId:enemy.id,confidence:1,uncertainty:.3,listenerId:observer.id,ttl:2200};
+  return publish?this.publish(observer.team,sighting):sighting;
  }
  casualty(player){if(this.reports[player.team])this.publish(player.team,{kind:'casualty',point:pos(player),confidence:.6,uncertainty:3,listenerId:player.id,ttl:6000});}
  snapshot(team){this.prune();return(this.reports[team]||[]).map(({ttl,listenerId,...r})=>({...r,point:{...r.point},confidence:r.confidence*Math.max(0,(r.expiresAt-this.clock())/(r.expiresAt-r.at))}));}
@@ -113,7 +120,7 @@ export class MapSquadDirector {
   const threat=Object.entries(bySite).map(([site,items])=>({site,items,score:items.reduce((s,r)=>s+r.confidence*(r.kind==='visual'?3:1),0)})).sort((a,b)=>b.score-a.score)[0];
   if(!threat?.items.length)return;
   const soundOnly=threat.items.every(r=>r.kind==='sound');
-  if(soundOnly&&threat.items.every(r=>this.clock()-r.firstAt<1800))return;
+  if(soundOnly&&threat.items.every(r=>this.clock()-r.firstAt<(r.sound==='footstep'?780:r.sound==='landing'?900:1800)))return;
   const strong=threat.items.filter(r=>r.kind==='visual').length>=2;
   const living=players.filter(p=>p.alive!==false&&p.team==='CT');
   // Actual human positions count as support, never as a fabricated A assignment.
@@ -121,7 +128,7 @@ export class MapSquadDirector {
   const budget=Math.max(0,(strong?4:3)-near);
   const candidates=living.filter(automated).map(p=>({p,o:this.orders.get(p.id)})).filter(v=>v.o&&v.o.site!==threat.site&&v.o.role==='rotator'&&!(v.o.commitUntil>this.clock()));
   candidates.sort((a,b)=>distance(a.p,this.graph.map.sites[threat.site])-distance(b.p,this.graph.map.sites[threat.site]));
-  for(const {p,o}of candidates.slice(0,Math.min(strong?2:1,budget))){const route=this.graph.route(p,this.graph.map.sites[threat.site]);if(!route)continue;Object.assign(o,{site:threat.site,goal:pos(this.graph.map.sites[threat.site]),route,revision:o.revision+1,state:'rotate',commitUntil:this.clock()+7000});this.events.push({kind:'rotation',playerId:p.id,site:threat.site,evidence:soundOnly?'heard-gunfire':'team-contact',t:this.clock()});}
+  for(const {p,o}of candidates.slice(0,Math.min(strong?2:1,budget))){const route=this.graph.route(p,this.graph.map.sites[threat.site]);if(!route)continue;Object.assign(o,{site:threat.site,goal:pos(this.graph.map.sites[threat.site]),route,revision:o.revision+1,state:'rotate',commitUntil:this.clock()+7000});this.events.push({kind:'rotation',playerId:p.id,site:threat.site,evidence:soundOnly?(threat.items.some(r=>r.sound==='footstep'||r.sound==='landing')?'heard-movement':'heard-gunfire'):'team-contact',t:this.clock()});}
  }
 }
 

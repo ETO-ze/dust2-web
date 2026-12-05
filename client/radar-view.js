@@ -33,20 +33,16 @@ export function createRadarView({width,height,overview={},units=XZ_UNITS,focus,y
   return {point,edge,background,cx,cy,radius,yaw};
 }
 
-export function bombRadarMarker(snapshot,viewer,{bombCamera=false,sites,focus}={}) {
+export function bombRadarMarker(snapshot,viewer,{bombCamera=false}={}) {
   const bomb=snapshot.bomb;
   if(snapshot.mode!=='defuse'||!bomb)return null;
   if(bomb.state==='carried') {
     const carrier=snapshot.players?.find(p=>p.id===bomb.carrierId&&p.alive);
     if(viewer.team!=='T'||!carrier)return null;
-    return {kind:'carried',point:focus?.id===carrier.id?focus:carrier};
+    return {kind:'carried',point:carrier};
   }
   if(bomb.state!=='planted'&&bomb.state!=='dropped')return null;
-  if(viewer.team!=='T'&&!snapshot.bombSpotted&&!(bombCamera&&bomb.state==='planted')) {
-    // The round HUD announces the site. Before a defender spots the device,
-    // show that announced site, without exposing the planting position.
-    if(bomb.state==='planted'&&sites?.[bomb.site])return {kind:'site',site:bomb.site,point:sites[bomb.site]};
-    return null;
-  }
+  if(viewer.team!=='T'&&!snapshot.bombSpotted&&!(bombCamera&&bomb.state==='planted'))return null;
   return {kind:bomb.state,point:bomb};
 }
+
