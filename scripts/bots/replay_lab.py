@@ -5,6 +5,8 @@ import hashlib
 import json
 import os
 import re
+import subprocess
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -64,6 +66,35 @@ def exact(args):
     print("逐 tick 回合就绪",key,"记录",r["first"],r["last"],flush=True)
 
 
+def camera_trial(args, records, status):
+    if not args.vision_weights:return
+    native=[r for r in records if r["source"].endswith(".dem")]
+    if len({r["series"] for r in native})<3:
+        status["camera"]={"state":"waiting-for-three-native-series"};return
+    with args.vision_weights.open("rb") as f:seed=hashlib.file_digest(f,"sha256").hexdigest()
+    key=hashlib.sha256(("camera-v1 "+seed+" "+" ".join(sorted(r["hash"] for r in native))).encode()).hexdigest()
+    folder=args.out/"camera-trials"/key
+    previous=load(folder/"comparison.json")
+    if not previous:
+        folder.mkdir(parents=True,exist_ok=True)
+        status.update(phase="camera-training",camera={"state":"fitting","dataset":key})
+        put(args.out/"status.json",status)
+        with (folder/"training.log").open("w",encoding="utf8") as log:
+            steps=[["node",str(ROOT/"scripts/bots/demo-camera-frames.mjs"),str(args.out),str(args.maps.resolve()),str(folder)],
+                   [sys.executable,str(ROOT/"scripts/bots/refine-demo-camera.py"),str(folder),str(args.vision_weights.resolve())]]
+            for command in steps:
+                child=subprocess.Popen(command,cwd=ROOT,stdout=log,stderr=log)
+                while child.poll() is None:
+                    if args.watch and (args.out/"stop.request").exists():
+                        child.terminate();child.wait();return
+                    time.sleep(1)
+                if child.returncode:
+                    raise RuntimeError("视觉训练失败，诊断记录在 "+str(folder/"training.log"))
+        previous=load(folder/"comparison.json")
+    status["camera"]={"state":"candidate-for-room-test" if previous["improved"] else "retained-original",
+                      "dataset":key,**previous}
+
+
 def update(args, status):
     cache_dir=args.out/"features"; folder=args.out/"rounds"
     folder.mkdir(parents=True,exist_ok=True);cache_dir.mkdir(parents=True,exist_ok=True)
@@ -114,6 +145,12 @@ def update(args, status):
         files=len(records),rounds=len(catalog),trainRounds=sum(r["rounds"] for r in train),
         holdoutSeries=holdout,holdoutRounds=sum(r["rounds"] for r in test),metrics=report,
         sampleCounts={k:sum(len(r["samples"][k]) for r in train) for k in model},updated=time.time(),pid=os.getpid())
+    try:
+        camera_trial(args,records,status)
+    except (OSError,ValueError,RuntimeError) as exc:
+        status["camera"]={"state":"error","error":str(exc)[:250]}
+        errors.append({"source":"local camera trial","error":str(exc)[:250]})
+    status["phase"]="watching" if args.watch else "complete"
     put(args.out/"status.json",status)
     print("完成",status["files"],"段",len(catalog),"回合",report,flush=True)
     return not errors
@@ -142,6 +179,8 @@ def main():
     ap.add_argument("--inputs",type=Path,nargs="+",default=[ROOT/"artifacts/vitality-local/replays"])
     ap.add_argument("--maps",type=Path,default=ROOT/"artifacts/performance-maps/maps-v1")
     ap.add_argument("--out",type=Path,default=ROOT/"artifacts/bot-lab")
+    ap.add_argument("--vision-weights",type=Path,default=os.environ.get("DUSTII_CAMERA_WEIGHTS"),
+                    help="Optional initial checkpoint for local game-camera training")
     ap.add_argument("--watch",action="store_true");ap.add_argument("--port",type=int,default=33560)
     ap.add_argument("--exact",type=Path);ap.add_argument("--round",type=int,default=1)
     ap.add_argument("--stop",action="store_true")
