@@ -100,4 +100,6 @@ py -3 scripts/bots/replay_lab.py --exact replays/vitality-vs-9z-m2-mirage.dem --
 
 普通回放按采样间隔展示轨迹，`--exact` 从原生文件逐 tick 导出指定回合。坐标、视角和事件按录像时间对齐。录像无法直接给出选手意图，听声指标记录的是声响后出现明显转向的时间。验证通过的策略写入 `artifacts/bot-lab/policy.json`，新建的房间会读取它。YOLO 在服务端处理游戏自身渲染的人机视野，投掷前继续用游戏的碰撞和飞行轨迹做验证。
 
+需要继续训练视觉模型的开发者，可在本地开服发行页下载可选附件 `vision-lab.zip` 和单独的 SHA-256 校验值。补充包提供初始检查点，按三个独立系列赛训练、验证和测试，并记录候选模型是否优于现有模型。[录像视觉训练说明](https://github.com/ETO-ze/dust2-web/blob/selfhost/lab-20261205/docs/VISION-LAB.md)
+
 [项目首页](../README.md) · [地图与素材来源](ASSETS.md) · [公开游戏](https://cs2.duskrain.cn/perf/)
