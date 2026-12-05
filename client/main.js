@@ -1,3 +1,4 @@
+import {expandGlassState} from '../shared/private-map-breakables.js';
 import {startingPistolForTeam} from '../shared/weapon-loadout.js';
 import {FramePacer} from '../shared/frame-pacer.js';
 import {MobileAim,mountMobileAimSettings} from './mobile-aim.js';
@@ -345,7 +346,7 @@ async function loadGame(audioUnlocked, directoryNavigation=false){
   if(failure)throw failure.reason;
   if(privateMap)signal.throwIfAborted();
   const mapResult=mapResultCache;
-  if(mapResult.breakables){const sounds=await import('./private-breakable-audio.js');await sounds.preparePrivateBreakableAudio(audio,signal);mapResult.breakables.onBroken=e=>sounds.playPrivateBreakableAudio(audio,e,{x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw:camera.rotation.y});}
+  if(mapResult.breakables){const sounds=await import('./private-breakable-audio.js');await sounds.preparePrivateBreakableAudio(audio,signal,mapResult.breakables.entries.values());mapResult.breakables.onBroken=e=>sounds.playPrivateBreakableAudio(audio,e,{x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw:camera.rotation.y});}
   $('load-label').textContent='建立碰撞与武器动作';await paint();const collisionStart=performance.now();
   initPhysics(mapResult.positions,null,privateMap?{map:privateMap.movementModel===PRIVATE_MOVEMENT_MODEL?MAP:null,doors:()=>mapResult.doors,collisionKey:()=>mapResult.breakableCollision.collisionKey(),mapPatches:false,airMovement:'source',triangleEnabled:(channel,index)=>mapResult.breakableCollision.triangleEnabled(channel,index),copyPositions:false,bulletPositions:mapResult.bulletPositions,grenadePositions:mapResult.grenadePositions}:undefined);viewWeapon ||= new ViewWeapon(gunCamera);applyQuality();
   if(privateMap)diagnostics.event('private-map-collision-ready',{durationMs:Math.round(performance.now()-collisionStart)});
@@ -472,6 +473,7 @@ function connect(joinExisting,revision){
 }
 
 function handleSnapshot(data){
+  if(privateMap)expandGlassState(data,privateMap.breakables||[]);
   lastSnapshotAt=performance.now();
   const previousRound=snapshot?.round?.number;
   snapshot=data;mapResultCache?.doorView?.sync(data);if(privateMap&&Array.isArray(data.mapBreakables))mapResultCache?.breakableCollision?.applySnapshot(data.mapBreakables);mapResultCache?.breakables?.sync(data);botSettings.refresh();roomMenu.update(data,connectionId);utilityEffects.sync(data);droppedWeapons.sync(data);

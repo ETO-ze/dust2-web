@@ -1,3 +1,4 @@
+import {c4Damage} from './c4-blast.js';
 import {objectiveMvp,roundMvp,matchMvp} from './mvp.js';
 import { isMusicKit } from '../shared/music-kits.js';
 import {isBombSpotted} from './bomb-radar.js';
@@ -29,7 +30,7 @@ import {syncChallengeRoster} from './bot-challenge.js';
 import {randomBytes} from 'node:crypto';
 import { MAP } from '../shared/map-data.js';
 import {bombSiteAt,plantedBombPosition} from '../shared/bomb-zones.js';
-import { createPlayerState, stepPlayer, raycastWorld, raycastWorldContact, raycastGrenadeWorld, raycastWorldHit, floorHeight, hullFor } from '../shared/physics.js';
+import { createPlayerState, stepPlayer, raycastWorld, raycastWorldContact, raycastGrenadeWorld, raycastWorldHit, floorHeight, hullFor, STAND_HEIGHT, CROUCH_HEIGHT } from '../shared/physics.js';
 import { WEAPONS, PRIMARY_WEAPONS, getWeapon, normalizeWeapon, canTeamUseWeapon, defaultPrimaryForTeam, weaponSpeedScale } from '../shared/weapons.js';
 import { DEFAULT_SKINS, getSkin, normalizeSkinLoadout } from '../shared/skins.js';
 import { DEFAULT_AGENT_IDS, getAgent, normalizeAgentLoadout } from '../shared/agents.js';
@@ -628,7 +629,7 @@ export class GameRoom {
     this.emit('flash',{grenadeId:grenade.id,ownerId:grenade.ownerId,origin:copyPoint(grenade),radius:config.radius,duration:config.duration,affected});
   }
 
-  visibleToBot(a,b){return clearSight(a,b)&&!this.grenades.blocksSight(a,b);}
+  visibleToBot(a,b){return (this.privateMap?.world?.clearSight||clearSight)(a,b,.18)&&!this.grenades.blocksSight(a,b);}
 
   heldSkin(p,weapon=p.weapon){
     const skin=getSkin(p.inventory[weapon]?.skinId||p.skins[weapon]);
@@ -858,6 +859,20 @@ export class GameRoom {
 
   siteAt(p) { return bombSiteAt(MAP,p); }
 
+  detonateBomb() {
+    const bomb=this.bomb;
+    if(bomb.state!=='planted'||this.clock()<bomb.explodesAt||this.mode!=='defuse'||!combatPhase(this.round.phase)||this.match.status==='ended')return;
+    bomb.state='exploded';
+    this.emit('bomb_exploded',copyPoint(bomb));
+    for(const body of this.players.values()){
+      if(!body.alive)continue;
+      const center={x:body.x,y:body.y+(body.crouch ? CROUCH_HEIGHT : STAND_HEIGHT)/2,z:body.z};
+      const damage=c4Damage(MAP.id,dist(bomb,center));
+      if(damage>0)this.damagePlayer(body,null,damage,'c4');
+    }
+    this.endRound('T','炸弹爆炸',this.plantMvp);
+  }
+
   bombIntent(p,input){
     if(!p?.alive||!p.grounded||this.mode!=='defuse'||this.round.phase!=='live')return null;
     const bomb=this.bomb,continuing=bomb.actorId===p.id;
@@ -878,7 +893,7 @@ export class GameRoom {
       if (pickup) { pickup.hasBomb = true;this.giveWeapon(pickup,'c4'); bomb.carrierId = pickup.id; bomb.state = 'carried'; }
     }
     if (bomb.state === 'planted' && now >= bomb.explodesAt) {
-      bomb.state = 'exploded'; this.emit('bomb_exploded', { x: bomb.x, y: bomb.y, z: bomb.z }); this.endRound('T','炸弹爆炸',this.plantMvp); return;
+      this.detonateBomb(); return;
     }
     let actor = null, action = null, site = null;
     if (bomb.state === 'carried') {
@@ -1028,6 +1043,7 @@ export class GameRoom {
     this.maybeStart();
     this.recordPoses();
     if (this.mode === 'defuse') {
+      if(this.round.phase==='ended'&&this.bomb.explodesAt<=this.round.phaseEndsAt)this.detonateBomb();
       if (this.round.phase === 'freeze' && now >= this.round.phaseEndsAt) { this.round.phase = 'live';this.round.liveStartedAt=now; this.round.phaseEndsAt = now + this.rules.roundSeconds * 1000; }
       else if (this.round.phase === 'ended' && now >= this.round.phaseEndsAt) { if (this.count('T') && this.count('CT')) this.startRound(); else { this.round.phase = 'waiting'; this.round.phaseEndsAt = 0; } }
     }
@@ -1120,7 +1136,7 @@ export class GameRoom {
       roundKills:p.roundKills||0,lifeKills:p.lifeKills||0,killCards:p.killCards||[],
       respawnIn: p.respawnAt ? Math.max(0, (p.respawnAt - now) / 1000) : 0, lastShotTime: p.lastShotTime }));
     const events = drainEvents ? this.events.splice(0) : [...this.events];
-    return { type: 'snapshot', radarBySide:radarBySide(this), ctSpottedBomb:isBombSpotted(this), ...(this.privateMap?{mapId:this.privateMap.mapId,mapSignature:this.privateMap.mapSignature,physicsSha256:this.privateMap.config.physicsSha256,mapBreakables:this.mapBreakables?.snapshot()||[],...(this.mapDoors?{doors:this.mapDoors.snapshot()}:{})}:{}), time: now, room: this.code, mode: this.mode, hostId:this.hostId,seats:this.roomSeats(),botDifficulty:this.botDifficulty,desiredBots:this.desiredBots,botCount:this.botCount,match:this.matchSnapshot(),players,weaponRequests:privateRequests(this),droppedWeapons:this.droppedWeapons.snapshot(),defuseKits:this.defuseKits.map(k=>({...k})),...this.grenades.snapshot(),
+    return { type: 'snapshot', radarBySide:radarBySide(this), ctSpottedBomb:isBombSpotted(this), ...(this.privateMap?{mapId:this.privateMap.mapId,mapSignature:this.privateMap.mapSignature,physicsSha256:this.privateMap.config.physicsSha256,...(this.mapBreakables?.networkSnapshot()||{mapBreakables:[]}),...(this.mapDoors?{doors:this.mapDoors.snapshot()}:{})}:{}), time: now, room: this.code, mode: this.mode, hostId:this.hostId,seats:this.roomSeats(),botDifficulty:this.botDifficulty,desiredBots:this.desiredBots,botCount:this.botCount,match:this.matchSnapshot(),players,weaponRequests:privateRequests(this),droppedWeapons:this.droppedWeapons.snapshot(),defuseKits:this.defuseKits.map(k=>({...k})),...this.grenades.snapshot(),
       round: { ...this.round, timeLeft: this.round.phaseEndsAt ? Math.max(0, (this.round.phaseEndsAt - now) / 1000) : 0 },
       bomb: { ...this.bomb, remaining: this.bomb.state === 'planted' ? Math.max(0, (this.bomb.explodesAt - now) / 1000) : 0 }, scores: { ...this.scores }, events };
   }
