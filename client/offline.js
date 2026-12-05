@@ -5,7 +5,7 @@ const listeners=new Set(),state={supported:false,online:true,ready:false,canInst
 const publish=()=>{for(const fn of listeners)fn({...state});};
 export async function initOffline({onStatus}={}){
   if(onStatus){listeners.add(onStatus);onStatus({...state});}if(started)return{...state};started=true;
-  if(globalThis.__DUST2_PRIVATE_MAP__){state.online=navigator.onLine;publish();return{...state};}
+  if(globalThis.__DUST2_PRIVATE_MAP__||globalThis.location?.pathname==='/perf/tools/'){state.online=navigator.onLine;publish();return{...state};}
   state.supported=Boolean('serviceWorker' in navigator&&globalThis.isSecureContext);state.online=navigator.onLine;
   state.installed=globalThis.matchMedia?.('(display-mode: standalone)').matches||globalThis.matchMedia?.('(display-mode: fullscreen)').matches||navigator.standalone===true||/\bDustIIAndroid\//.test(navigator.userAgent);
   window.addEventListener('online',()=>{state.online=true;publish();});window.addEventListener('offline',()=>{state.online=false;publish();});

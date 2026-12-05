@@ -10,10 +10,20 @@ function requiredStyle(config = globalThis.__DUST2_PRIVATE_MAP__) {
 
 export const flatMapSelected = () => (requiredStyle() ?? preferences.getItem(key)) === 'flat';
 
-export function entryRenderQuality(preferred, config = globalThis.__DUST2_PRIVATE_MAP__) {
+export function entryRenderQuality(preferred, config = globalThis.__DUST2_PRIVATE_MAP__, profiles = {}) {
   const style = requiredStyle(config);
+  if (style && ['high','low'].includes(profiles?.[style])) return profiles[style];
   if (style) return style === 'original' ? 'high' : 'low';
   return preferred === 'high' ? 'high' : 'low';
+}
+
+export function saveRenderQuality(quality,config=globalThis.__DUST2_PRIVATE_MAP__) {
+  preferences.setItem('dust2.quality.v2',quality);
+  const style=requiredStyle(config);
+  if(!style)return;
+  const settings=preferences.readJSON('dust2.cs-settings.v1');
+  settings.renderQualityByStyle={...settings.renderQualityByStyle,[style]:quality};
+  preferences.setItem('dust2.cs-settings.v1',JSON.stringify(settings));
 }
 
 export function mountMapStyle(onChange) {

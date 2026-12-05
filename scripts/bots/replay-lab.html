@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dust2 Web · 本地比赛复盘</title><link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;font:15px Inter,"Microsoft YaHei",sans-serif;background:#101619;color:#e5e9e9}*{box-sizing:border-box}body{max-width:1100px;margin:auto;padding:clamp(12px,3vw,32px)}header,.controls,.filters{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;margin:0 0 16px}h1{font-size:24px;font-weight:600;margin:0}.layout{display:grid;grid-template-columns:minmax(0,3fr) minmax(170px,1fr);gap:14px}aside,canvas{background:#172123;border:1px solid #344446;border-radius:14px}canvas{display:block;width:100%;height:clamp(280px,58vh,640px)}aside{padding:16px;overflow:auto;max-height:58vh}button,select{font:inherit;border:1px solid #506465;color:inherit;border-radius:8px;padding:8px;background:#202d31}.controls,.filters{margin:14px 0}label{display:grid;gap:5px;color:#c0cccc;font-size:13px}select{max-width:100%}.filters label:first-child{max-width:100%}input[type=range]{flex:1;min-width:120px;accent-color:#94d2be}#status,#time{font-size:13px;color:#b9cbcd}.event{margin:10px 0;color:#d5dfde;font-size:13px}#key{color:#a2b4b3;font-size:13px;margin-top:8px}@media(max-width:640px){.layout{display:flex;flex-direction:column}aside{max-height:110px}h1{font-size:20px}}button:focus-visible,select:focus-visible{outline:2px solid #8edcc9}
+[hidden]{display:none!important}.viewport{position:relative;min-width:0}.aimdot{position:absolute;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#abedc2;pointer-events:none;transform:translate(-50%,-50%)}#view-note{margin:6px 0;color:#b9cbcd;font-size:13px}</style>
+<script type="importmap">{"imports":{"three":"/vendor/three.module.js"}}</script>
+<header><h1>本地比赛复盘</h1><span id="status" aria-live="polite"></span></header>
+<div class="filters"><label>视图<select id="view"><option value="radar">战术俯视</option><option value="pov">选手第一视角</option></select></label><label>比赛<select id="source"></select></label><label>回合<select id="round"></select></label><label>跟踪选手<select id="player"><option value="">全员</option></select></label></div>
+<div class="layout"><div class="viewport"><canvas id="track" aria-label="俯视选手轨迹与视角朝向"></canvas><canvas id="pov" aria-label="逐帧选手第一视角" hidden></canvas><span class="aimdot" id="aim" hidden></span></div><aside><strong>最近事件</strong><div id="events"></div></aside></div>
+<div id="view-note" role="status" hidden></div><div id="key">金色 T　蓝色 CT　短线表示视角朝向　淡线表示最近移动轨迹</div>
+<div class="controls"><button id="prev" title="上一采样">−1</button><button id="play">播放</button><button id="next" title="下一采样">+1</button><input id="seek" type="range" min="0" value="0" aria-label="比赛时间"><output id="time"></output></div>
+<script type="module">
+const el=id=>document.getElementById(id),source=el('source'),round=el('round'),player=el('player'),seek=el('seek'),canvas=el('track');
+const ctx=canvas.getContext('2d'),fmt={shot:'射击',step:'脚步',kill:'击杀',plant:'安装',throw:'投掷',effect:'道具生效'};
+let catalog=[],game,index=0,playing=false,started=0,firstIndex=0,revision=0,area,lastEvent,lastFilter;
+const query=new URLSearchParams(location.search);let initialClip;
+let view3d,viewJob,viewToken=0,viewReady=false;
+async function changeView(){
+ const token=++viewToken,pov=el('view').value==='pov',note=el('view-note');
+ canvas.hidden=pov;el('pov').hidden=!pov;el('aim').hidden=true;el('key').hidden=pov;note.hidden=!pov;viewReady=false;
+ if(!pov||!game){draw();return;}
+ if(!player.value)player.selectedIndex=1;
+ note.textContent='正在载入本地地图…';
+ try{
+  viewJob||=import('/view.js').then(m=>m.createView(el('pov')));
+  view3d=await viewJob;if(token!==viewToken)return;
+  await view3d.load(game.map);if(token!==viewToken)return;
+  viewReady=true;el('aim').hidden=false;note.textContent='地图使用本地模型。角色以阵营标记显示，道具体积为可视化示意。';draw();
+ }catch(e){if(token===viewToken)note.textContent='第一视角加载失败 · '+e.message;}
+}
+el('view').onchange=changeView;
+async function json(path){const r=await fetch(path,{cache:'no-store'});if(!r.ok)throw Error(String(r.status));return r.json();}
+function option(node,value,name){node.add(new Option(name,value));}
+function stop(){playing=false;el('play').textContent='播放';}
+function draw(){
+ if(!game)return;
+ if(!canvas.hidden){
+ const width=canvas.clientWidth,height=canvas.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+ if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);}
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
+ const m=Math.min((width-42)/(area.maxX-area.minX||1),(height-42)/(area.maxZ-area.minZ||1));
+ const X=x=>width/2+(x-(area.minX+area.maxX)/2)*m,Z=z=>height/2+(z-(area.minZ+area.maxZ)/2)*m;
+ ctx.strokeStyle='#243537';ctx.lineWidth=1;ctx.beginPath();
+ for(let x=Math.ceil(area.minX/10)*10;x<=area.maxX;x+=10){ctx.moveTo(X(x),15);ctx.lineTo(X(x),height-15);}
+ for(let z=Math.ceil(area.minZ/10)*10;z<=area.maxZ;z+=10){ctx.moveTo(12,Z(z));ctx.lineTo(width-12,Z(z));}ctx.stroke();
+ for(const [id,p] of Object.entries(game.players)){
+  const f=p.frames[index];if(!f||f[5]<=0)continue;
+  const color=p.side==='CT'?'#8fbce8':'#e7bc73';ctx.strokeStyle=ctx.fillStyle=color;ctx.globalAlpha=!player.value||id===player.value?1:.26;
+  ctx.lineWidth=1.4;ctx.beginPath();let first=true;
+  for(let i=Math.max(0,index-Math.ceil(2*game.rate/game.step));i<=index;i+=Math.max(1,Math.floor(game.rate/game.step/16))){
+   const v=p.frames[i];if(!v||!v[5]){first=true;continue;}if(first)ctx.moveTo(X(v[0]),Z(v[2]));else ctx.lineTo(X(v[0]),Z(v[2]));first=false;
+  }ctx.stroke();const x=X(f[0]),z=Z(f[2]),a=-f[3]*Math.PI/180;
+  ctx.beginPath();ctx.arc(x,z,4.2,0,2*Math.PI);ctx.fill();ctx.beginPath();ctx.moveTo(x,z);ctx.lineTo(x+11*Math.cos(a),z+11*Math.sin(a));ctx.stroke();
+  ctx.font='12px system-ui';ctx.fillText(game.roster[id].name,x+6,z-7);
+ }ctx.globalAlpha=1;
+ }else if(viewReady){view3d.draw(game,index,player.value);}
+ const tick=game.first+index*game.step,elapsed=(tick-game.first)/game.rate;
+ seek.value=index;el('time').value=elapsed.toFixed(2)+' s · Tick '+tick+' · 步长 '+game.step;
+ const rows=game.events.filter(e=>e[0]<=tick&&(player.value===''||e[2]===Number(player.value))).slice(-8).reverse();
+ if(lastEvent===rows[0]&&lastFilter===player.value)return;lastEvent=rows[0];lastFilter=player.value;
+ el('events').replaceChildren(...rows.map(e=>{const line=document.createElement('div');line.className='event';
+ line.textContent=((e[0]-game.first)/game.rate).toFixed(2)+'s　'+(game.roster[e[2]]?.name||'')+' '+(fmt[e[1]]||e[1])+' '+(e[1]==='kill'?(game.roster[e[4]]?.name||''):e[3]);return line;}));
+}
+async function openRound(){
+ stop();const token=++revision;
+ try{const g=await json('/rounds/'+round.value+'.json');if(token!==revision)return;game=g;
+  player.replaceChildren(new Option('全员',''));area={minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity};
+  for(const [id,p] of Object.entries(game.players)){option(player,id,game.roster[id].name+' · '+p.side);
+   for(const f of p.frames){if(!f||f[5]<=0)continue;area.minX=Math.min(area.minX,f[0]);area.maxX=Math.max(area.maxX,f[0]);area.minZ=Math.min(area.minZ,f[2]);area.maxZ=Math.max(area.maxZ,f[2]);}}
+  index=0;seek.max=Math.floor((g.last-g.first)/g.step);lastFilter=null;
+  if(initialClip&&initialClip.key===round.value){
+   const id=game.roster.findIndex(p=>p.name.toLowerCase()===(query.get('player')||'').toLowerCase());
+   if(id>=0&&game.players[id])player.value=String(id);
+   const seconds=Number(query.get('at'));if(Number.isFinite(seconds))index=Math.max(0,Math.min(+seek.max,Math.round(seconds*g.rate/g.step)));
+   if(query.get('view')==='pov')el('view').value='pov';
+   initialClip=null;
+  }
+  if(el('view').value==='pov')await changeView();else draw();
+ }catch(e){if(token===revision)el('status').textContent='回合读取失败 '+e.message;}}
+function rounds(){round.replaceChildren();for(const r of catalog.filter(r=>r.source===source.value))option(round,r.key,'第 '+r.number+' 回合'+(r.step===1?' · 逐 tick':''));if(initialClip&&catalog.some(r=>r.key===initialClip.key&&r.source===source.value))round.value=initialClip.key;if(round.value)openRound();}
+function tick(t){if(!playing)return;const n=Math.min(+seek.max,firstIndex+Math.floor((t-started)*game.rate/(1000*game.step)));if(n!==index){index=n;draw();}if(n===+seek.max)stop();else requestAnimationFrame(tick);}
+function step(n){if(!game)return;stop();index=Math.max(0,Math.min(+seek.max,index+n));draw();}
+el('prev').onclick=()=>step(-1);el('next').onclick=()=>step(1);el('play').onclick=()=>{if(!game)return;if(playing){stop();return;}if(index===+seek.max)index=0;playing=true;firstIndex=index;started=performance.now();el('play').textContent='暂停';requestAnimationFrame(tick);};
+seek.oninput=()=>{stop();index=+seek.value;draw();};source.onchange=rounds;round.onchange=openRound;player.onchange=draw;new ResizeObserver(draw).observe(canvas);
+try{
+ const [status,clips,group,manual]=await Promise.all([json('/status.json'),json('/catalog.json'),json('/exact-catalog.json').catch(()=>[]),json('/exact.json').catch(()=>null)]);
+ const exacts=new Map([...group,...(manual?[manual]:[])].map(r=>[r.key,r]));
+ catalog=[...[...exacts.values()].map(r=>({...r,source:'逐 tick · '+r.source})),...clips.filter(r=>!exacts.has(r.key))];
+ el('status').textContent=(status.rounds||0)+' 个回合 · '+(status.exactRounds||0)+' 个逐 tick · '+(status.holdoutRounds||0)+' 个留出验证';
+ for(const name of new Set(catalog.map(r=>r.source)))option(source,name,name);
+ initialClip=catalog.find(r=>r.map===query.get('map')&&r.number===Number(query.get('round'))&&r.step===1);if(initialClip)source.value=initialClip.source;rounds();
+}catch(e){el('status').textContent='等待录像解析完成，完成后刷新页面。';}
+</script></html>

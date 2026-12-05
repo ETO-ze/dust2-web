@@ -47,3 +47,4 @@ test('room cosmetics and round MVP carry the equipped music kit to both real soc
     }
   }finally{for(const socket of sockets)await socket.close();await app.close();}
 });
+

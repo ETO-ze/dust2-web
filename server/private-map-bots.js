@@ -1,20 +1,23 @@
 import {MapPerception,MapSquadDirector} from './map-ai.js';
 import {MapTacticalGraph} from './map-tactical-graph.js';
 import {createEdgeController,edgeMovementInput,probeNavEdge} from '../scripts/maps/navigation-movement.mjs';
-import {recognizeOpponents} from './grid-vision.js';
-import {smoothBotAim,BOT_AIM,angleDifference} from './bot-aim.js';
+import {recognizeOpponents} from './bot-yolo-vision.js';
+import {smoothBotAim,followBotView,BOT_AIM,angleDifference} from './bot-aim.js';
+import {nearbyDemoThrows,demoWatchPoint,demoSupportWindow} from './demo-plays.js';
 import {effectiveBotSkill} from './bot-adaptation.js';
-import {beginAimDuel,visibleAimPoint,lookAt} from './bot-perception.js';
-import {combatSlot} from './bot-utility.js';
+import {beginAimDuel,visibleAimPoint,lookAt,trackVisibleAim} from './bot-perception.js';
+import {combatSlot,carrierCanSupport} from './bot-utility.js';
 import {createThrowProbe,usefulThrow,teammateRisk} from './bot-trajectory.js';
 import {eyePosition} from '../shared/aim.js';
 import {getWeapon} from '../shared/weapons.js';
 import {selectPrivateRoute} from './private-map-navigation.js';
+import {planRetake} from './private-retake.js';
 import {createJumpLinkController,jumpLinkInput} from '../shared/private-map-jump-links.js';
 import {raycastWorldHit} from '../shared/physics.js';
 import {challengeUtilityOrder} from './bot-challenge.js';
 import {PrivateFlashCooperation} from './private-bot-cooperation.js';
-import {hearingPoint} from './bot-hearing.js';
+import {hearingPoint, heardLookTarget} from './bot-hearing.js';
+import {roomReplayPolicy, replayTrigger, confirmReplayShot, recognizeDuel} from './replay-policy.js';
 import {botPeek} from './bot-peek.js';
 import {combatMovement} from './bot-combat.js';
 
@@ -27,6 +30,7 @@ const neutral=p=>({yaw:p.yaw||0,pitch:p.pitch||0,forward:0,right:0,fire:false,fi
 export class PrivateMapBots {
  constructor(room,{graph,plans,world}){
   Object.assign(this,{room,graph,plans,world});this.states=new Map();this.roundKey=null;this.reviewAt=0;this.utilityOwners=new Map();this.probeAt=null;
+  this.replayPolicy=room.replayPolicy||roomReplayPolicy();
   this.perception=new MapPerception({clock:room.clock,clearSight:world.clearSight,smokeBlocked:(a,b)=>room.grenades.blocksSight(a,b)});
   this.director=new MapSquadDirector(graph,{clock:room.clock,perception:this.perception});
   this.flashes=new PrivateFlashCooperation(room.clock,world);
@@ -34,7 +38,10 @@ export class PrivateMapBots {
  }
  onEvent(type,fields){
   if(type==='grenade_thrown'&&fields.weapon==='flashbang'){const p=this.room.players.get(fields.shooterId);if(p)this.flashes.released(p);}
-  if(type==='shot'&&fields.weapon!=='knife')this.stats.shots++;
+  if(type==='shot'&&fields.weapon!=='knife'){
+   this.stats.shots++;
+   confirmReplayShot(this.states.get(fields.shooterId),getWeapon(fields.weapon),this.room.clock());
+  }
   if(type==='kill'){const victim=this.room.players.get(fields.victimId);if(victim)this.perception.casualty(victim);this.stats.kills++;}
   for(const [event,key]of [['hit','hits'],['bomb_planted','plants'],['bomb_defused','defuses'],['grenade_thrown','throws']])if(type===event)this.stats[key]++;
  }
@@ -44,17 +51,24 @@ export class PrivateMapBots {
   if(key!==this.roundKey){this.roundKey=key;this.states.clear();this.utilityOwners.clear();this.flashes.clear();this.perception.reports={T:[],CT:[]};this.director.begin(players,{round:room.round.number||1,room});}
   if(now<this.reviewAt)return;this.reviewAt=now+200;
   for(const [team,id]of this.utilityOwners)if(!automated(room.players.get(id)||{}))this.utilityOwners.delete(team);
-  for(const observer of players.filter(p=>p.alive))for(const enemy of players.filter(p=>p.alive&&p.team!==observer.team&&now>=(p.protectionUntil||0)))this.perception.observe(observer,enemy);
+  for(const observer of players.filter(p=>p.alive&&(!room.gridVision||!automated(p))))for(const enemy of players.filter(p=>p.alive&&p.team!==observer.team&&now>=(p.protectionUntil||0)))this.perception.observe(observer,enemy);
   this.director.update(players);
  }
  state(p){
-  let s=this.states.get(p.id);if(!s){s={revision:0,index:0,path:[],controller:null,blocked:new Set(),target:null,reactionAt:0,alignedFor:0,thinkAt:0,patrolAt:0,utilityAfter:this.room.clock()+9000+(p.seat||0)*600};this.states.set(p.id,s);}return s;
+  let s=this.states.get(p.id);if(!s){s={revision:0,index:0,path:[],controller:null,blocked:new Set(),target:null,reactionAt:0,alignedFor:0,thinkAt:0,patrolAt:0,utilityAfter:this.room.clock()+3200+(p.seat||0)*230};this.states.set(p.id,s);}return s;
  }
  route(p,s,goal,preferred=null){
   const graph=s.blocked.size?new MapTacticalGraph(this.graph.map,[...this.graph.nodes.values()],{standAllowed:this.graph.standAllowed,edgeAllowed:(a,b)=>this.graph.edgeAllowed(a,b)&&!s.blocked.has(`${a.id}>${b.id}`)}):this.graph;
   const order=this.director.orders.get(p.id),urgent=this.room.bomb.state==='planted'&&this.room.bomb.explodesAt-this.room.clock()<15000;
-  const choice=selectPrivateRoute(graph,p,goal,{preferred,teammates:[...this.room.players.values()].filter(q=>q.team===p.team&&q.id!==p.id),reports:this.perception.snapshot(p.team),round:this.room.round.number,seat:p.seat||0,role:order?.role,urgent}),path=choice.path;
-  s.routeVariant=choice.variant;s.routeReason=choice.reason;if(choice.variant>0)this.stats.alternateRoutes++;
+  const alliedPaths=[];
+  const retaking=p.team==='CT'&&(this.room.bomb.state==='planted'||order?.state==='rotate');
+  const site=retaking?(this.room.bomb.state==='planted'?this.room.bomb.site:order.site):null;
+  if(retaking)for(const mate of this.room.players.values()){
+   const state=this.states.get(mate.id);
+   if(mate.id!==p.id&&mate.team===p.team&&automated(mate)&&state?.path.length)alliedPaths.push(state.path.slice(state.index));
+  }
+  const choice=selectPrivateRoute(graph,p,goal,{preferred,alliedPaths,teammates:[...this.room.players.values()].filter(q=>q.team===p.team&&q.id!==p.id),reports:this.perception.snapshot(p.team),round:this.room.round.number,seat:p.seat||0,role:retaking&&this.room.bomb.state==='planted'?(this.retake?.defuser===p.id?'defuser':'retake-cover'):order?.role,urgent,site:this.graph.map.sites[site],entryCounts:this.replayPolicy?.entries?.[this.room.privateMap?.mapId+'/'+site]?.counts}),path=choice.path;
+  s.entryGate=choice.gate||null;s.routeVariant=choice.variant;s.routeReason=choice.reason;if(choice.variant>0)this.stats.alternateRoutes++;
   s.goal=point(goal);s.path=path||[];s.index=0;s.controller=null;s.jumpControl=null;s.jumpExit=false;s.breakingSince=0;s.retryAt=this.room.clock()+2500;
   if(!path?.length)return;
   if(distance(p,path[0])>.22){
@@ -104,7 +118,10 @@ export class PrivateMapBots {
  objective(p,order){
   const room=this.room,bomb=room.bomb,players=[...room.players.values()];
   if(room.mode!=='defuse')return order.goal;
-  if(p.team==='CT'&&bomb.state==='planted')return bomb;
+  if(p.team==='CT'&&bomb.state==='planted'){
+   this.retake=planRetake(room,this.graph,this.retake);
+   return this.retake.defuser===p.id?bomb:this.retake.goals.get(p.id)||order.goal;
+  }
   if(p.team==='T'&&bomb.state==='dropped'){
    const nearest=players.filter(q=>automated(q)&&q.team==='T').sort((a,b)=>distance(a,bomb)-distance(b,bomb))[0];
    if(nearest?.id===p.id)return bomb;
@@ -113,8 +130,8 @@ export class PrivateMapBots {
   if(p.team==='T'&&bomb.state==='planted'){
    // Spread post-plant cover across validated nearby NAV instead of stacking
    // all attackers on the planter's coordinates.
-   const guards=this.postPlantGuards?.site===bomb.site?this.postPlantGuards.nodes:this.graph.guards(bomb.site,this.room.round.number,5);
-   this.postPlantGuards={site:bomb.site,nodes:guards};return guards[(p.seat||0)%Math.max(1,guards.length)]||order.goal;
+   const guards=this.postPlantGuards?.site===bomb.site&&this.postPlantGuards.round===room.round.number?this.postPlantGuards.nodes:this.graph.guards(bomb.site,this.room.round.number,5);
+   this.postPlantGuards={site:bomb.site,round:room.round.number,nodes:guards};return guards[(p.seat||0)%Math.max(1,guards.length)]||order.goal;
   }
   return order.goal;
  }
@@ -122,32 +139,63 @@ export class PrivateMapBots {
   const room=this.room,now=room.clock();
   if(s.utility&&(!automated(p)||room.round.phase!=='live'||engaging||now<(p.flashBlindUntil||0))){s.utility=null;this.utilityOwners.delete(p.team);this.flashes.cancel(p);input.cancelGrenade=true;}
   if(!s.utility){
-   if(now<s.utilityAfter||this.utilityOwners.has(p.team)||engaging||!p.grounded||p.hasBomb||room.round.phase!=='live'||order.role==='entry'||order.role==='trade')return input;
-   const target=report?.point||(s.path.slice(s.index).find(n=>distance(p,n)>9&&distance(p,n)<16));
+   if(room.bomb.state==='planted'&&(order.role!=='retake-cover'||room.bomb.explodesAt-now<16000||!report&&!demoSupportWindow(room,p,order.site)))return input;
+   if(this.utilityOwners.has(p.team)||engaging||!p.grounded||!carrierCanSupport(room,p)||room.round.phase!=='live')return input;
+   const support=demoSupportWindow(room,p,order.site);
+   const followUp=support&&support.id!==s.lastSupport;
+   if(now<s.utilityAfter&&!followUp)return input;
+   const path=s.path.slice(s.index);
+   const available=nearbyDemoThrows(room,p,order.site,6).filter(l=>distance(p,l.stand)<=2.25||
+    path.slice(0,6).some(n=>distance(n,l.stand)<2.5)&&this.world.clearSight(eyePosition(p),{...l.stand,y:l.stand.y+1.3}));
+   if(!available.length&&!followUp&&['entry','trade'].includes(order.role)){
+    const support=[...room.players.values()].some(q=>q.id!==p.id&&q.team===p.team&&automated(q)&&!q.hasBomb&&
+     !['entry','trade'].includes(this.director.orders.get(q.id)?.role)&&q.inventory?.smokegrenade?.ammo&&distance(p,q)<16);
+    if(support)return input;
+   }
+   const flash=followUp&&available.find(l=>l.weapon==='flashbang'&&distance(l.target,support.origin)<20);
+   const supportPoint=followUp&&(flash?.target||[report?.point,...path,order.goal].find(q=>
+     q&&distance(p,q)>8&&distance(p,q)<22&&distance(q,support.origin)<20));
+   if(now<s.utilityAfter&&!supportPoint)return input;
+   const learned=flash||(!supportPoint&&available.find(l=>l.weapon!=='hegrenade'||report&&distance(report.point,l.target)<6));
+   const target=supportPoint||learned?.target||report?.point||path.find(n=>distance(p,n)>9&&distance(p,n)<16);
    let weapon=report&&p.inventory.hegrenade?.ammo?'hegrenade':p.inventory.smokegrenade?.ammo?'smokegrenade':null;
    if(p.challengeProfile){
     const cover=[...room.botUtilityTimeline.items.values()].some(i=>room.botUtilityTimeline.related(p,i)&&i.weapon==='smokegrenade');
     const allowed=report?['hegrenade',p.team==='T'?'molotov':'incgrenade']:cover?['flashbang','smokegrenade']:['smokegrenade'];
     weapon=challengeUtilityOrder(room,p).find(id=>allowed.includes(id)&&p.inventory[id]?.ammo)||null;
    }
-   s.utilityAfter=now+10000;if(!target||!weapon||distance(p,target)<8||distance(p,target)>22)return input;
-   s.utility={target:point(target),weapon,phase:'settle',candidate:0,createdAt:now};this.utilityOwners.set(p.team,p.id);
+   if(learned)weapon=learned.weapon;
+   if(supportPoint)weapon='flashbang';
+   if(!target||!weapon||!learned&&(distance(p,target)<8||distance(p,target)>22)){
+    s.utilityAfter=now+850;return input;
+   }
+   s.utilityAfter=now+10000;
+   if(followUp&&supportPoint)s.lastSupport=support.id;
+   s.utility={postPlant:room.bomb.state==='planted',target:point(target),weapon,learned,flashAt:supportPoint?support.due:null,phase:learned?'approach':'settle',candidate:0,createdAt:now};this.utilityOwners.set(p.team,p.id);
   }
   const u=s.utility;input.forward=input.right=0;input.jump=false;input.crouch=p.crouch;input.fire=input.fire2=false;input.zoomLevel=0;
   const cancel=()=>{s.utility=null;this.utilityOwners.delete(p.team);this.flashes.cancel(p);s.utilityAfter=now+10000;input.cancelGrenade=true;return input;};
-  if(now-u.createdAt>6500)return cancel();
+  if(now-u.createdAt>(u.learned?9000:6500)||!carrierCanSupport(room,p)||u.postPlant!==(room.bomb.state==='planted')||u.postPlant&&(order.role!=='retake-cover'||room.bomb.explodesAt-now<13000)||input.interact)return cancel();
+  if(u.phase==='approach'){
+   const stand=u.learned.stand,dx=stand.x-p.x,dz=stand.z-p.z,d=Math.hypot(dx,dz);
+   input.crouch=false;
+   if(Math.abs(stand.y-p.y)>.45||!this.world.clearSight(eyePosition(p),{...stand,y:stand.y+1.3}))return cancel();
+   if(d>.09){const k=Math.min(1,2*d)/d;input.walk=true;input.forward=(-Math.sin(input.yaw)*dx-Math.cos(input.yaw)*dz)*k;input.right=(Math.cos(input.yaw)*dx-Math.sin(input.yaw)*dz)*k;return input;}
+   u.phase='settle';
+  }
   if(Math.hypot(p.vx,p.vy,p.vz)>.06||!p.grounded)return input;
-  const candidates=[{pitch:.15,strength:1},{pitch:.4,strength:.5},{pitch:.6,strength:1},{pitch:.15,strength:.5}];
+  const candidates=[{pitch:.15,strength:.5},{pitch:-.16,strength:1},{pitch:.4,strength:.5},{pitch:.15,strength:1},{pitch:.64,strength:.5},{pitch:-.24,strength:.5}];
+  if(u.learned)candidates.unshift({yaw:u.learned.yaw,pitch:u.learned.pitch,strength:u.learned.throwStrength});
   if(u.phase==='settle'||u.phase==='probe'){
    const candidate=candidates[u.candidate];if(!candidate){this.stats.utilityRejected++;return cancel();}
-   u.input={yaw:lookAt(eyePosition(p),u.target).yaw,pitch:candidate.pitch,throwStrength:candidate.strength};
+   u.input={yaw:candidate.yaw??lookAt(eyePosition(p),u.target).yaw,pitch:candidate.pitch,throwStrength:candidate.strength,throwMode:candidate.strength===.5?'lob':'full'};
    u.origin||={...point(p),crouch:p.crouch};
    u.probe||=createThrowProbe(this.world,p,u.weapon,u.input);u.phase='probe';
    // Teams plan independently; probe work is still capped at four steps per room tick.
    if(this.probeAt===now)return input;this.probeAt=now;
    const result=u.probe.step(4);if(!result)return input;
-   const sight=u.weapon==='smokegrenade'?[{...order.goal,y:order.goal.y+1.4},{...u.target,y:u.target.y+1.4}]:null;
-   const useful=usefulThrow(result,{weapon:u.weapon,target:u.target,sight},this.world);
+   const sight=u.weapon==='smokegrenade'&&!u.learned?[{...order.goal,y:order.goal.y+1.4},{...u.target,y:u.target.y+1.4}]:null;
+   const useful=usefulThrow(result,{weapon:u.weapon,target:u.target,sight,areaSmoke:!!sight},this.world);
    const safe=useful&&(u.weapon==='flashbang'?this.flashes.prepare(p,result,[...room.players.values()]):!teammateRisk(this.world,p,result,[...room.players.values()],u.weapon));
    if(!safe){u.candidate++;u.probe=null;return input;}
    u.result=result;u.phase='aim';
@@ -156,31 +204,39 @@ export class PrivateMapBots {
   const aim=smoothBotAim(p,u.input,dt);input.yaw=aim.yaw;input.pitch=aim.pitch;input.slot=4;input.utilityId=u.weapon;
   if(Math.hypot(angleDifference(aim.yaw,u.input.yaw),aim.pitch-u.input.pitch)>.003)return input;
   if(u.phase==='aim'){
+   if(u.flashAt!=null){
+    const predicted=now+450+u.result.seconds*1000;
+    if(predicted>u.flashAt+2000)return cancel();
+    if(predicted<u.flashAt)return input;
+   }
    if(room.botUtilityTimeline.canPrime(p,u.weapon)===false)return input;
    if(u.weapon==='flashbang'&&!this.flashes.canRelease(p,[...room.players.values()]))return input;
    u.phase='prime';u.primeAt=now;
   }
   if(u.phase==='prime'){input.fire=true;input.fire2=u.input.throwStrength===.5;if(now-u.primeAt>450&&p.grenadeState&&now>=p.grenadeState.readyAt){if(u.weapon==='flashbang'&&!this.flashes.canRelease(p,[...room.players.values()]))return cancel();u.phase='release';}return input;}
-  if(u.phase==='release'){input.fire=input.fire2=false;u.phase='finish';u.finishAt=now;return input;}
+  if(u.phase==='release'){input.fire=input.fire2=false;u.phase='finish';u.finishAt=now;if(u.learned){this.stats.demoThrows=(this.stats.demoThrows||0)+1;room.emit('bot_utility_validated',{playerId:p.id,lineup:u.learned.id,target:u.target,predicted:u.result.point});}return input;}
   if(now-u.finishAt>500){s.utility=null;this.utilityOwners.delete(p.team);s.utilityAfter=now+12000;}
   return input;
  }
  input(p,dt){
   const room=this.room,now=room.clock(),input=neutral(p);if(!automated(p))return input;
-  this.refresh();const s=this.state(p),order=this.director.orders.get(p.id);if(!order||!p.grounded&&s.path.length===0||room.round.phase==='freeze')return input;
+  this.refresh();const s=this.state(p);let order=this.director.orders.get(p.id);if(!order||!p.grounded&&s.path.length===0||room.round.phase==='freeze')return input;
   if(room.round.phase==='live'&&room.bomb.actorId===p.id&&room.bomb.action){input.interact=true;input.crouch=true;return input;}
   const flashTurn=this.flashes.instruction(p);
   if(flashTurn&&!p.objectiveLocked&&!s.utility?.phase?.match(/^(aim|prime|release)$/)){
    const aim=smoothBotAim(p,flashTurn,dt);input.yaw=aim.yaw;input.pitch=aim.pitch;input.slot=combatSlot(p);p.botAI.action='avoid-team-flash';return input;
   }
   const skill=effectiveBotSkill(room,p),goal=this.objective(p,order);
+  const retaking=p.team==='CT'&&room.bomb.state==='planted';
+  if(retaking)order={...order,site:room.bomb.site,goal,role:this.retake.defuser===p.id?'defuser':'retake-cover',state:'retake'};
   if(s.revision!==order.revision||!s.goal||distance(s.goal,goal)>.75||!s.path.length&&now>=s.retryAt){s.revision=order.revision;this.route(p,s,goal,s.goal?null:order.route);}
   const candidates=[...room.players.values()].filter(e=>e.alive&&e.team!==p.team&&now>=(e.protectionUntil||0));
-  if(now>=s.thinkAt){s.thinkAt=now+180;const visible=recognizeOpponents(room,p,candidates.filter(e=>this.perception.observe(p,e))).sort((a,b)=>distance(p,a)-distance(p,b));const target=visible.find(e=>e.id===s.target)||visible[0];
-   if(target?.id!==s.target){s.target=target?.id||null;s.alignedFor=0;s.reactionAt=now+skill.reactionMinMs+Math.random()*skill.reactionRangeMs;if(target)beginAimDuel(room,p,target);}
+  if(now>=s.thinkAt){s.thinkAt=now+180;const visible=recognizeOpponents(room,p,candidates.filter(e=>this.perception.observe(p,e,{publish:false}))).sort((a,b)=>distance(p,a)-distance(p,b));for(const seen of visible)this.perception.observe(p,seen);const target=visible.find(e=>e.id===s.target)||visible[0];
+   if(recognizeDuel(s,target,now,skill))beginAimDuel(room,p,target);
+   s.target=target?.id??null;
   }
-  const enemy=room.players.get(s.target),visible=enemy&&this.perception.observe(p,enemy),aimPoint=visible?visibleAimPoint(room,p,enemy):null;
-  const report=this.perception.snapshot(p.team).sort((a,b)=>b.at-a.at)[0],engaging=!!aimPoint;
+  const enemy=room.players.get(s.target),visible=enemy&&now>=(enemy.protectionUntil||0)&&this.perception.observe(p,enemy,{publish:false}),aimPoint=visible?visibleAimPoint(room,p,enemy):null;
+  const report=this.perception.attention(p),engaging=!!aimPoint;
   if(!engaging&&!s.jumpControl){const breaking=this.prepareJumpBreakable(p,s,input,dt);if(breaking)return breaking;}
   p.botAI.site=order.site;p.botAI.lane=order.lane;
   const entryHeld=!engaging&&!s.jumpControl&&p.team==='T'&&distance(p,goal)<8&&room.botUtilityTimeline.entryHold(p);
@@ -192,7 +248,7 @@ export class PrivateMapBots {
   let desired={yaw:p.yaw,pitch:0};
   if(move){desired.yaw=move.yaw;input.crouch=move.crouch;input.jump=move.jump;if(move.knife)input.slot=3;}
   const heard=hearingPoint(room,p);p.botAI.phase=order.state;
-  if(!engaging&&heard&&!s.jumpControl)desired=lookAt(eyePosition(p),{...heard,y:eyePosition(p).y});
+  if(!engaging&&heard&&!s.jumpControl)desired=lookAt(eyePosition(p),heardLookTarget(eyePosition(p),heard));
   else if(!move&&report)desired=lookAt(eyePosition(p),report.point);
   else if(s.path.length&&s.index>=s.path.length-1){
    // Watch reachable entry angles at head height, never a random world origin.
@@ -200,18 +256,21 @@ export class PrivateMapBots {
     if(order.role==='anchor'&&now>(room.round.liveStartedAt||0)+12000){const guards=this.graph.guards(order.site,room.round.number+Math.floor(now/16000),3),next=guards.find(n=>distance(p,n)>2&&distance(p,n)<8);if(next){order.goal=point(next);order.revision++;}}
    }if(s.watch)desired=lookAt(eyePosition(p),{...s.watch,y:s.watch.y+1.25});
   }
-  if(aimPoint){const aimError=(.013+distance(p,enemy)/12000)*skill.aimErrorScale;desired=lookAt(eyePosition(p),aimPoint);desired.yaw+=Math.sin(now/440+(p.seat||0))*aimError;desired.pitch+=Math.cos(now/630)*aimError;}
-  const aim=smoothBotAim(p,desired,dt);input.yaw=aim.yaw;input.pitch=aim.pitch;
+  if(!engaging&&!heard&&!report&&!move?.scriptedJump){const watch=demoWatchPoint(room,p,desired.yaw);if(watch)desired=lookAt(eyePosition(p),watch);}
+  if(aimPoint)desired=trackVisibleAim(s,p,eyePosition(p),aimPoint,now,dt,skill);
+  const aim=move?.scriptedJump?smoothBotAim(p,desired,dt):followBotView(p,desired,dt);input.yaw=aim.yaw;input.pitch=aim.pitch;
   if(move){const difference=move.yaw-input.yaw,f=move.forward||0,r=move.right||0;input.forward=f*Math.cos(difference)+r*Math.sin(difference);input.right=-f*Math.sin(difference)+r*Math.cos(difference);}
   s.alignedFor=engaging&&aim.aligned?s.alignedFor+dt:0;
-  const weapon=getWeapon(p.weapon);if(engaging&&!move?.scriptedJump){input.crouch=false;input.fire=now>=s.reactionAt&&s.alignedFor>=BOT_AIM.settleSeconds&&Math.floor(now/150)%7<5;if(weapon.zoomFovs.length>1)input.zoomLevel=1;if(weapon.slot===3)input.forward=1;}
-  if(engaging&&!move?.scriptedJump)combatMovement(room,p,enemy,input);
+  const weapon=getWeapon(p.weapon);if(engaging&&!move?.scriptedJump){input.crouch=false;input.fire=now>=s.reactionAt&&s.alignedFor>=BOT_AIM.settleSeconds&&replayTrigger(this.replayPolicy,s,weapon,s.target,now,Math.random,distance(p,enemy));if(weapon.zoomFovs.length>1)input.zoomLevel=1;if(weapon.slot===3)input.forward=1;}
+  if(engaging&&!move?.scriptedJump)combatMovement(room,p,enemy,input,s.burst);
   p.botAI.utility=s.utility;
   if(!move?.scriptedJump&&!entryHeld&&!s.utility&&(engaging||!move||heard)){botPeek(room,p,input,aimPoint||heard||s.watch&&{...s.watch,y:s.watch.y+1.25},engaging);}
   const ammo=p.inventory[p.weapon];if(ammo&&weapon.slot<3&&ammo.ammo<3)input.reload=true;
-  const plant=p.hasBomb&&room.siteAt(p),defuse=p.team==='CT'&&room.bomb.state==='planted'&&distance(p,room.bomb)<2.65;
-  if(room.mode==='defuse'&&room.round.phase==='live'&&(plant||defuse)&&(!engaging||room.bomb.actorId===p.id||room.round.phaseEndsAt-now<6000)){
-   if(defuse){const closest=[...room.players.values()].filter(q=>automated(q)&&q.team==='CT').sort((a,b)=>distance(a,room.bomb)-distance(b,room.bomb))[0];if(closest?.id!==p.id)return input;}
+  const plant=p.hasBomb&&room.siteAt(p),assigned=retaking&&this.retake.defuser===p.id,defuse=assigned&&distance(p,room.bomb)<2.65;
+  if(assigned&&!defuse&&!move&&!engaging&&distance(p,room.bomb)<6&&Math.abs(p.y-room.bomb.y)<.8&&this.world.clearSight(eyePosition(p),{...room.bomb,y:room.bomb.y+.3})){
+   const heading=lookAt(eyePosition(p),room.bomb).yaw-input.yaw;input.forward=Math.cos(heading);input.right=-Math.sin(heading);
+  }
+  if(room.mode==='defuse'&&room.round.phase==='live'&&(plant||defuse)&&(!engaging||room.bomb.actorId===p.id||(defuse?room.bomb.explodesAt-now<((p.defuseKit?room.rules.defuseKitSeconds:room.rules.defuseSeconds)+1)*1000:room.round.phaseEndsAt-now<6000))){
    input.forward=input.right=0;input.fire=input.fire2=input.jump=false;input.interact=true;input.crouch=true;return input;
   }
   if(!engaging&&this.director.strategy?.tempo==='contact')input.walk=true;

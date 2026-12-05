@@ -17,7 +17,7 @@ export function simulateThrow(world,player,weapon,input){const probe=createThrow
 export function usefulThrow(result,spec,world){
   if(!result?.point||result.kind==='failed')return false;
   const a=result.point,b=spec.target,d=Math.hypot(a.x-b.x,a.z-b.z);
-  if(spec.weapon==='smokegrenade')return result.kind==='smoke'&&d<=1.6&&Math.abs(a.y-(b.y+1.3))<1.6&&(!spec.sight||segmentIntersectsSmoke(...spec.sight,{...a,radius:EQUIPMENT.smokegrenade.radius}));
+  if(spec.weapon==='smokegrenade')return result.kind==='smoke'&&d<=(spec.areaSmoke&&spec.sight?3.3:1.6)&&Math.abs(a.y-(b.y+1.3))<1.6&&(!spec.sight||segmentIntersectsSmoke(...spec.sight,{...a,radius:EQUIPMENT.smokegrenade.radius}));
   if(['molotov','incgrenade'].includes(spec.weapon))return result.kind==='fire'&&result.cells.some(c=>Math.hypot(c.x-b.x,c.z-b.z)<1.4&&Math.abs(c.y-b.y)<1.4);
   return d<(spec.weapon==='flashbang'?3.5:2.5)&&Math.abs(a.y-b.y)<3&&world.clearSight(a,{...b,y:b.y+1.3});
 }

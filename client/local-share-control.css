@@ -1,0 +1,14 @@
+.local-share[hidden],.local-share button[hidden]{display:none!important}
+.local-share{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#c6cecb}
+.local-share-message{font-size:13px;line-height:1.45}
+.local-share[data-phase=ready] .local-share-message{color:#9ad4aa}
+.local-share[data-phase=error] .local-share-message{color:#f2ae99}
+.local-share button{background:#293430;color:#f2f6f2;border:1px solid #536960;border-radius:12px;padding:9px 15px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.local-share button:hover{background:#35443d}
+.local-share button:disabled{opacity:.55;cursor:wait}
+.room-card .local-share{margin:0 0 14px;justify-content:flex-end}
+.content>.local-share{justify-content:flex-end;margin:0 0 16px;color:#475b52}
+.content>.local-share[data-phase=ready] .local-share-message{color:#236546}
+.content>.local-share[data-phase=error] .local-share-message{color:#944024}
+@media(max-width:680px){.content>.local-share,.room-card .local-share{justify-content:flex-start}.local-share{gap:7px}}
+

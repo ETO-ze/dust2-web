@@ -1,6 +1,7 @@
-import {isBombSpotted} from './bomb-radar.js';
 import {objectiveMvp,roundMvp,matchMvp} from './mvp.js';
 import { isMusicKit } from '../shared/music-kits.js';
+import {isBombSpotted} from './bomb-radar.js';
+import {useMapDoor} from './use-map-door.js';
 import {useMapButton} from './map-buttons.js';
 import {botPeek} from './bot-peek.js';
 import {hearEvent,movementNoise,hearNoise} from './bot-hearing.js';
@@ -13,12 +14,14 @@ import {buyForTeam,settleEconomy,lossIncome} from './bot-economy.js';
 import {recordDamage,recordFlash,awardAssist,resetContributions} from './combat-credit.js';
 import {combatPhase,equipmentPhase} from '../shared/round-actions.js';
 import {controlledPlayer,releaseBot,takeBot} from './bot-control.js';
-import {visibleAimPoint,observationPoint,lookAt,beginAimDuel} from './bot-perception.js';
+import {visibleAimPoint,observationPoint,lookAt,beginAimDuel,trackVisibleAim} from './bot-perception.js';
 import {reportSiteThreat} from './bot-alerts.js';
-import {recognizeOpponents} from './grid-vision.js';
+import {recognizeOpponents} from './bot-yolo-vision.js';
+import {ignitionDelay} from '../shared/utility-envelope.js';
 import {radarBySide, updateTeamVision} from './team-intel.js';
 import {selectSpawn} from './spawn-selection.js';
 import {combatMovement} from './bot-combat.js';
+import {roomReplayPolicy,replayTrigger,confirmReplayShot,recognizeDuel} from './replay-policy.js';
 import {combatSlot} from './bot-utility.js';
 import {tacticalGoal,shareSighting,botUtility,separateTeammates,coordinateFlash} from './bot-tactics.js';
 import {BotUtilityTimeline} from './bot-utility-timeline.js';
@@ -26,15 +29,14 @@ import {syncChallengeRoster} from './bot-challenge.js';
 import {randomBytes} from 'node:crypto';
 import { MAP } from '../shared/map-data.js';
 import {bombSiteAt,plantedBombPosition} from '../shared/bomb-zones.js';
-import {c4Damage} from './c4-blast.js';
-import { createPlayerState, stepPlayer, raycastWorld, raycastWorldContact, raycastGrenadeWorld, raycastWorldHit, floorHeight, STAND_HEIGHT, CROUCH_HEIGHT } from '../shared/physics.js';
+import { createPlayerState, stepPlayer, raycastWorld, raycastWorldContact, raycastGrenadeWorld, raycastWorldHit, floorHeight, hullFor } from '../shared/physics.js';
 import { WEAPONS, PRIMARY_WEAPONS, getWeapon, normalizeWeapon, canTeamUseWeapon, defaultPrimaryForTeam, weaponSpeedScale } from '../shared/weapons.js';
 import { DEFAULT_SKINS, getSkin, normalizeSkinLoadout } from '../shared/skins.js';
 import { DEFAULT_AGENT_IDS, getAgent, normalizeAgentLoadout } from '../shared/agents.js';
 import { EQUIPMENT, UTILITY_IDS, MAX_GRENADES, getEquipment, canTeamBuyEquipment, equipmentPrice, grenadeCount } from '../shared/equipment.js';
 import { GrenadeSimulation } from './grenades.js';
 import { MATCH_RULES, botCount, defuseDecision, grenadeMode, grenadeStrength } from '../shared/match-rules.js';
-import { BOT_AIM, smoothBotAim } from './bot-aim.js';
+import { BOT_AIM, followBotView } from './bot-aim.js';
 import {BOT_DIFFICULTIES,normalizeBotDifficulty} from '../shared/bot-difficulty.js';
 import {recoverNavigation,navigationEdge} from './bot-navigation.js';
 import { DroppedWeapons } from './dropped-weapons.js';
@@ -126,11 +128,15 @@ export function applyArmorDamage(rawDamage, player, { headshot=false, armorRatio
 export class GameRoom {
   constructor(code, { mode = 'defuse', bots = 6, botDifficulty = 'normal', visibility = 'public', clock = () => Date.now(), rules = {}, traceBullet=defaultTraceBullet, privateMap=null } = {}) {
     this.gridVision = rules.gridVision ?? (process.env.DUSTII_GRID_VISION === '1');
-    this.privateMap=privateMap; this.code = code; this.mode = mode==='deathmatch'?'deathmatch':'defuse'; this.desiredBots = botCount(bots);
+    this.replayPolicy=roomReplayPolicy();this.privateMap=privateMap; this.code = code; this.mode = mode==='deathmatch'?'deathmatch':'defuse'; this.desiredBots = botCount(bots);
     this.visibility = visibility;
     mode=this.mode;this.traceBullet=traceBullet;this.hostId=null;this.botDifficulty=normalizeBotDifficulty(botDifficulty);
     this.clock = clock; this.rules = { ...RULES, ...rules }; this.players = new Map(); this.clients = new Map();
-    this.botUtilityTimeline=new BotUtilityTimeline(clock);
+    this.botUtilityTimeline=new BotUtilityTimeline(clock,point=>{
+      const sites=privateMap?.meta?.sites||MAP.sites||{};
+      const nearest=Object.entries(sites).filter(([,s])=>Math.abs(s.y-point.y)<5&&dist(s,point)<25).sort(([,a],[,b])=>dist(a,point)-dist(b,point));
+      return nearest[0]?.[0]||null;
+    });
     this.scores = { T: 0, CT: 0 }; this.events = []; this.eventCounter = 0; this.botCounter = 0; this.spawnCounter = { T: 0, CT: 0 };
     this.teamSides={A:'CT',B:'T'};this.lossLevels={A:1,B:1};this.teamBuys={};
     this.match={status:'live',period:'regulation',roundsPlayed:0,overtimeNumber:0,winTarget:mode==='deathmatch'?MATCH_RULES.deathmatchWinTarget:13,winnerTeamId:null};
@@ -145,11 +151,12 @@ export class GameRoom {
     this.droppedWeapons=new DroppedWeapons({clock,raycastWorld});
     this.poseHistory=new PlayerTimeline(16);
     this.mapBreakables=privateMap?.createBreakables?.()||null;
+    this.mapDoors=privateMap?.createDoors?.(clock)||null;
     this.privateBots=privateMap?.createBots(this)||null;
   }
 
   emptyBomb() { return { state: 'none', carrierId: null, x: 0, y: 0, z: 0, site: null, plantedAt: 0, explodesAt: 0, planterId: null, actorId: null, action: null, progress: 0, remaining: 0 }; }
-  emit(type, fields = {}) { this.botUtilityTimeline.observe(type,fields,this.players);hearEvent(this,type,fields);this.privateBots?.onEvent(type,fields); this.events.push({ type, id: `${this.code}:${++this.eventCounter}`, time: this.clock(), ...fields }); if (this.events.length > 300) this.events.splice(0, this.events.length - 300); }
+  emit(type, fields = {}) { this.botUtilityTimeline.observe(type,fields,this.players);hearEvent(this,type,fields);this.privateBots?.onEvent(type,fields); if(type==='shot'&&!this.privateBots){const shooter=this.players.get(fields.shooterId);if(shooter?.bot&&!shooter.controllerId&&!shooter.controlledBy)confirmReplayShot(shooter.botAI,getWeapon(fields.weapon),this.clock());} this.events.push({ type, id: `${this.code}:${++this.eventCounter}`, time: this.clock(), ...fields }); if (this.events.length > 300) this.events.splice(0, this.events.length - 300); }
   count(team, humansOnly = false) { return [...this.players.values()].filter(p => p.team === team && (!humansOnly || !p.bot)).length; }
   get humanCount() { return this.clients.size; }
   get humanCapacity() { return this.botDifficulty === 'vitality' ? 5 : MAX_PLAYERS; }
@@ -466,7 +473,7 @@ export class GameRoom {
 
   startRound() {
     if(this.match.status==='ended')return;
-    this.privateMap?.activate?.(this);this.mapBreakables?.reset();
+    this.privateMap?.activate?.(this);this.mapBreakables?.reset();this.mapDoors?.reset();
     for(const p of this.players.values())if(p.controlledBotId)this.releaseBot(p.id);
     const now = this.clock();
     if(this.pendingTransition){
@@ -516,7 +523,7 @@ export class GameRoom {
     if(carryBurst&&p.inventory.pistol)p.inventory.pistol.burstMode=true;
     p.botAI.engaging=false;p.botAI.action='advance';p.botAI.watchPoints=[];p.botAI.watchPoint=null;p.botAI.watchUntil=0;p.botAI.hurtAt=-Infinity;p.botAI.heardPoint=null;p.botAI.heardAt=0;p.botAI.utility=null;p.botAI.utilityAfter=this.clock()+6000+(p.seat||0)*400;p.botAI.lastKnown=null;p.botAI.lastSeenAt=0;p.botAI.routeKey=null;
 
-    p.botAI.path = []; p.botAI.goal = null; p.botAI.targetId = null; p.botAI.nextThinkAt = 0;
+    Object.assign(p.botAI,{path:[],goal:null,targetId:null,nextThinkAt:0,confirmedTarget:null,recognizedId:null,recognizedLife:null,recognizedAt:0,viewTrack:null,burst:null,orientAt:0});
     p.botAI.holdPost=null;p.botAI.rotationAlert=null;
     p.botAI.lootId=null;p.botAI.nextLootAt=0;p.botAI.peek=null;p.botAI.nextPeekAt=0;p.botAI.donationDrop=null;p.botAI.holdPatrol=null;p.botAI.headIntent=false;p.botAI.lastSniperShotAt=0;p.botAI.saveGoal=null;p.botAI.defenseRole=null;p.botAI.coverUntil=0;p.botAI.coverAfter=0;
     Object.assign(p.botAI,{wantMove:false,travelProbe:null,stuckAt:this.clock(),escape:null,escapeUntil:0,blockedEdges:new Map(),routeFailures:0,routeVariant:0,recoveries:0,utilityFailures:new Map()});
@@ -595,7 +602,8 @@ export class GameRoom {
     const attacker=this.players.get(fire.ownerId),now=this.clock();
     for(const p of this.players.values()){
       if(!p.alive||now<p.protectionUntil||p.team===fire.team&&p.id!==fire.ownerId)continue;
-      const burning=fire.cells.some(c=>Math.hypot(p.x-c.x,p.z-c.z)<.75&&p.y<c.y+1.3&&p.y>c.y-.4&&this.grenades.clearSight({...c,y:c.y+.2},{x:p.x,y:p.y+.5,z:p.z}));
+      const age=(now-(fire.createdAt??-Infinity))/1000;
+      const burning=fire.cells.some(c=>age>=ignitionDelay(fire,c)&&Math.hypot(p.x-c.x,p.z-c.z)<.75&&p.y<c.y+1.3&&p.y>c.y-.4&&this.grenades.clearSight({...c,y:c.y+.2},{x:p.x,y:p.y+.5,z:p.z}));
       if(burning)this.damagePlayer(p,attacker,config.damage,fire.weapon,false,1,true);
     }
   }
@@ -620,7 +628,7 @@ export class GameRoom {
     this.emit('flash',{grenadeId:grenade.id,ownerId:grenade.ownerId,origin:copyPoint(grenade),radius:config.radius,duration:config.duration,affected});
   }
 
-  visibleToBot(a,b){return (this.privateMap?.world?.clearSight||clearSight)(a,b,.18)&&!this.grenades.blocksSight(a,b);}
+  visibleToBot(a,b){return clearSight(a,b)&&!this.grenades.blocksSight(a,b);}
 
   heldSkin(p,weapon=p.weapon){
     const skin=getSkin(p.inventory[weapon]?.skinId||p.skins[weapon]);
@@ -844,26 +852,11 @@ export class GameRoom {
   }
 
   dropBomb(p) {
-    this.bombRadar=null;
-    p.hasBomb = false;delete p.inventory.c4;if(p.weapon==='c4')this.selectSlot(p,Object.keys(p.inventory).some(id=>getWeapon(id).slot===1)?1:Object.keys(p.inventory).some(id=>getWeapon(id).slot===2)?2:3); this.bomb.state = 'dropped'; this.bomb.carrierId = null;
+    this.bombRadar=null;p.hasBomb = false;delete p.inventory.c4;if(p.weapon==='c4')this.selectSlot(p,Object.keys(p.inventory).some(id=>getWeapon(id).slot===1)?1:Object.keys(p.inventory).some(id=>getWeapon(id).slot===2)?2:3); this.bomb.state = 'dropped'; this.bomb.carrierId = null;
     Object.assign(this.bomb, copyPoint(p), { actorId: null, action: null, progress: 0 });
   }
 
   siteAt(p) { return bombSiteAt(MAP,p); }
-
-  detonateBomb() {
-    const bomb=this.bomb;
-    if(bomb.state!=='planted'||this.clock()<bomb.explodesAt||this.mode!=='defuse'||!combatPhase(this.round.phase)||this.match.status==='ended')return;
-    bomb.state='exploded';
-    this.emit('bomb_exploded',copyPoint(bomb));
-    for(const body of this.players.values()){
-      if(!body.alive)continue;
-      const center={x:body.x,y:body.y+(body.crouch ? CROUCH_HEIGHT : STAND_HEIGHT)/2,z:body.z};
-      const damage=c4Damage(MAP.id,dist(bomb,center));
-      if(damage>0)this.damagePlayer(body,null,damage,'c4');
-    }
-    this.endRound('T','炸弹爆炸',this.plantMvp);
-  }
 
   bombIntent(p,input){
     if(!p?.alive||!p.grounded||this.mode!=='defuse'||this.round.phase!=='live')return null;
@@ -885,7 +878,7 @@ export class GameRoom {
       if (pickup) { pickup.hasBomb = true;this.giveWeapon(pickup,'c4'); bomb.carrierId = pickup.id; bomb.state = 'carried'; }
     }
     if (bomb.state === 'planted' && now >= bomb.explodesAt) {
-      this.detonateBomb(); return;
+      bomb.state = 'exploded'; this.emit('bomb_exploded', { x: bomb.x, y: bomb.y, z: bomb.z }); this.endRound('T','炸弹爆炸',this.plantMvp); return;
     }
     let actor = null, action = null, site = null;
     if (bomb.state === 'carried') {
@@ -957,8 +950,7 @@ export class GameRoom {
       if (site && Math.random() < 0.7) return copyPoint(site);
     }
     if (this.nav.length) return copyPoint(this.nav[Math.floor(Math.random() * this.nav.length)]);
-    const enemies = [...this.players.values()].filter(e => e.team !== p.team && e.alive);
-    return copyPoint(enemies[Math.floor(Math.random() * enemies.length)] || p);
+    return copyPoint(p);
   }
 
   botInput(p, dt) {
@@ -971,19 +963,19 @@ export class GameRoom {
       const candidates=[...this.players.values()].filter(e=>e.alive&&e.team!==p.team&&now>=e.protectionUntil&&dist(p,e)<110).sort((a,b)=>dist(p,a)-dist(p,b));
       const current=this.players.get(ai.targetId);
       const blind=now<(p.flashBlindUntil||0);
-      const visible = blind ? [] : recognizeOpponents(this,p,candidates.filter(e=>visibleAimPoint(this,p,e,{acquire:e.id!==ai.targetId})));
+      const visible = recognizeOpponents(this,p,blind?[]:candidates.filter(e=>visibleAimPoint(this,p,e,{acquire:e.id!==ai.targetId})));
       for(const seen of visible)shareSighting(this,p,seen);
       let enemy=visible.find(e=>e.id===ai.targetId)||visible[0];
       if(enemy&&enemy.id===ai.targetId&&visible[0]!==enemy&&now-(ai.targetChangedAt||0)>1200&&dist(p,visible[0])<dist(p,enemy)*.65)enemy=visible[0];
       if(enemy){
-        if(ai.targetId!==enemy.id){beginAimDuel(this,p,enemy);ai.reactionAt=now+skill.reactionMinMs+Math.random()*skill.reactionRangeMs;ai.targetChangedAt=now;ai.alignedFor=0;}
+        if(recognizeDuel(ai,enemy,now,skill)){beginAimDuel(this,p,enemy);ai.targetChangedAt=now;}
         ai.targetId=enemy.id;ai.lastKnown={...copyPoint(enemy),crouch:enemy.crouch};ai.lastSeenAt=now;shareSighting(this,p,enemy);
         if(p.health<40&&now>=(ai.coverAfter||0)&&Math.random()<.25){
           const node=this.nearestNav(p);
           const cover=(node?.neighbors||[]).map(id=>this.navMap.get(String(id))).find(n=>n&&!clearSight(eye(enemy),{x:n.x,y:n.y+1.3,z:n.z}));
           if(cover){ai.goal=copyPoint(cover);ai.path=this.planPath(p,cover);ai.coverUntil=now+1400;ai.coverAfter=now+4000;}
         }
-      }else if(blind||!current?.alive||now-ai.lastSeenAt>600){ai.targetId=null;ai.alignedFor=0;}
+      }else if(this.gridVision||blind||!current?.alive||now-ai.lastSeenAt>600){ai.targetId=null;recognizeDuel(ai,null,now,skill);}
       if(!ai.utility&&now>=(ai.coverUntil||0)&&now>=(ai.escapeUntil||0)&&(!ai.goal||(!ai.path.length&&lengthXZ(p,ai.goal)>2)||now>ai.wanderAt)){
         const goal=this.chooseBotGoal(p),changed=!ai.goal||lengthXZ(goal,ai.goal)>.35;
         if(changed||!ai.path.length){ai.goal=goal;ai.path=this.planPath(p,goal);}
@@ -997,18 +989,16 @@ export class GameRoom {
     let desired={yaw:input.yaw,pitch:input.pitch},engaging=false;
     if(waypoint){desired={yaw:Math.atan2(-(waypoint.x-p.x),-(waypoint.z-p.z)),pitch:0};if(waypoint.y-p.y>.4||now-ai.stuckAt>1300)input.jump=Math.floor(now/600)%2===0;if(now<(ai.escapeUntil||0))input.crouch=true;}
     const watch=ai.peek?.watch||observationPoint(this,p,waypoint);if(watch)desired=lookAt(from,watch);
-    const exposed=target?.alive&&now>=(p.flashBlindUntil||0)?visibleAimPoint(this,p,target):null;
+    const exposed=target?.alive&&target.team!==p.team&&now>=(target.protectionUntil||0)&&now>=(p.flashBlindUntil||0)?visibleAimPoint(this,p,target):null;
     if(exposed){
-      const to=exposed,dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z;
-      const aimError=(.013+dist(p,target)/12000)*skill.aimErrorScale;
-      desired={yaw:Math.atan2(-dx,-dz)+Math.sin(now/440+Number(p.id.slice(2)))*aimError,pitch:Math.atan2(dy,Math.hypot(dx,dz))+Math.cos(now/630)*aimError};engaging=true;
+      desired=trackVisibleAim(ai,p,from,exposed,now,dt,skill);engaging=true;
     }
     ai.engaging=engaging;ai.aimPoint=exposed||watch;ai.action=engaging?'engage':ai.phase||'advance';
-    const aim=smoothBotAim({yaw:input.yaw,pitch:input.pitch},desired,dt);
+    const aim=followBotView(p,desired,dt);
     input.yaw=aim.yaw;input.pitch=aim.pitch;
     ai.alignedFor=engaging&&aim.aligned?(ai.alignedFor||0)+Math.max(0,Math.min(.1,dt)):0;
     if(engaging){
-      input.fire=now>ai.reactionAt&&ai.alignedFor>=BOT_AIM.settleSeconds&&Math.floor(now/150)%7<5;
+      input.fire=now>ai.reactionAt&&ai.alignedFor>=BOT_AIM.settleSeconds&&replayTrigger(this.replayPolicy,ai,getWeapon(p.weapon),target.id,now,Math.random,dist(p,target));
       if(p.weapon==='knife')input.forward=1;
       else combatMovement(this,p,target,input);
     }else if(waypoint){
@@ -1034,12 +1024,10 @@ export class GameRoom {
     this.privateMap?.activate?.(this);
     const now = this.clock();
     if(this.match.status==='ended')return;
+    this.mapDoors?.advance(now,this.players.values(),hullFor);
     this.maybeStart();
     this.recordPoses();
     if (this.mode === 'defuse') {
-      // A plant can still expire during the short playable interval after a team wipe.
-      // Resolve deadlines in order even if one delayed tick spans the round boundary.
-      if(this.round.phase==='ended'&&this.bomb.explodesAt<=this.round.phaseEndsAt)this.detonateBomb();
       if (this.round.phase === 'freeze' && now >= this.round.phaseEndsAt) { this.round.phase = 'live';this.round.liveStartedAt=now; this.round.phaseEndsAt = now + this.rules.roundSeconds * 1000; }
       else if (this.round.phase === 'ended' && now >= this.round.phaseEndsAt) { if (this.count('T') && this.count('CT')) this.startRound(); else { this.round.phase = 'waiting'; this.round.phaseEndsAt = 0; } }
     }
@@ -1095,7 +1083,8 @@ export class GameRoom {
       if (input.reload) this.reload(p);
       const heldAmmo=p.inventory[p.weapon];
       if(canAct&&!input.fire&&!input.cancelGrenade&&now-p.inputAt<300&&now>=p.nextShotAt&&!p.fireQueue?.length&&getWeapon(p.weapon).magazine&&heldAmmo?.ammo===0)this.reload(p);
-      if((canAct||this.round.phase==='freeze')&&!automatic&&p.pendingInteract&&now-p.inputAt<300&&!useMapButton(this,p,input,now))this.pickupWeapon(p);
+      if(automatic&&canAct)useMapDoor(this,p,input,now,true);
+      if((canAct||this.round.phase==='freeze')&&!automatic&&p.pendingInteract&&now-p.inputAt<300&&!useMapButton(this,p,input,now)&&!useMapDoor(this,p,input,now))this.pickupWeapon(p);
       p.pendingInteract=false;
       if(canMove||this.round.phase==='freeze')this.pickupWeapon(p,true);
       if(canAct&&!p.objectiveLocked)this.advanceBurst(p,input,now);else p.burst=null;
@@ -1131,7 +1120,7 @@ export class GameRoom {
       roundKills:p.roundKills||0,lifeKills:p.lifeKills||0,killCards:p.killCards||[],
       respawnIn: p.respawnAt ? Math.max(0, (p.respawnAt - now) / 1000) : 0, lastShotTime: p.lastShotTime }));
     const events = drainEvents ? this.events.splice(0) : [...this.events];
-    return { type: 'snapshot', radarBySide:radarBySide(this),ctSpottedBomb:isBombSpotted(this), ...(this.privateMap?{mapId:this.privateMap.mapId,mapSignature:this.privateMap.mapSignature,physicsSha256:this.privateMap.config.physicsSha256,...(this.mapBreakables?.networkSnapshot()||{mapBreakables:[]})}:{}), time: now, room: this.code, mode: this.mode, hostId:this.hostId,seats:this.roomSeats(),botDifficulty:this.botDifficulty,desiredBots:this.desiredBots,botCount:this.botCount,match:this.matchSnapshot(),players,weaponRequests:privateRequests(this),droppedWeapons:this.droppedWeapons.snapshot(),defuseKits:this.defuseKits.map(k=>({...k})),...this.grenades.snapshot(),
+    return { type: 'snapshot', radarBySide:radarBySide(this), ctSpottedBomb:isBombSpotted(this), ...(this.privateMap?{mapId:this.privateMap.mapId,mapSignature:this.privateMap.mapSignature,physicsSha256:this.privateMap.config.physicsSha256,mapBreakables:this.mapBreakables?.snapshot()||[],...(this.mapDoors?{doors:this.mapDoors.snapshot()}:{})}:{}), time: now, room: this.code, mode: this.mode, hostId:this.hostId,seats:this.roomSeats(),botDifficulty:this.botDifficulty,desiredBots:this.desiredBots,botCount:this.botCount,match:this.matchSnapshot(),players,weaponRequests:privateRequests(this),droppedWeapons:this.droppedWeapons.snapshot(),defuseKits:this.defuseKits.map(k=>({...k})),...this.grenades.snapshot(),
       round: { ...this.round, timeLeft: this.round.phaseEndsAt ? Math.max(0, (this.round.phaseEndsAt - now) / 1000) : 0 },
       bomb: { ...this.bomb, remaining: this.bomb.state === 'planted' ? Math.max(0, (this.bomb.explodesAt - now) / 1000) : 0 }, scores: { ...this.scores }, events };
   }

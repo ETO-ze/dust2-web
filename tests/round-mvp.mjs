@@ -81,3 +81,4 @@ test('the deciding deathmatch frag selects an MVP with total kills',()=>{
   room.kill(t,ct,'ak47');
   assert.equal(room.match.mvp.id,wing.id);assert.equal(room.match.mvp.reason,'matchKills');
 });
+

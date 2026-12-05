@@ -4,7 +4,8 @@ import {angleDifference} from './bot-aim.js';
 import {getWeapon} from '../shared/weapons.js';
 import {headIntent} from '../shared/bot-difficulty.js';
 import {botDifficultyFor} from './bot-challenge.js';
-import {hearNoise,hearingPoint} from './bot-hearing.js';
+import {hearNoise,hearingPoint,heardLookTarget} from './bot-hearing.js';
+import {demoWatchPoint} from './demo-plays.js';
 
 export function beginAimDuel(room,p,enemy){
   const sniper=getWeapon(p.weapon).zoomStyle==='scope';
@@ -13,6 +14,23 @@ export function beginAimDuel(room,p,enemy){
   p.botAI.headIntent=(room.aimRandom||Math.random)()<probability;p.botAI.aimEnemy=enemy.id;
 }
 
+// Track successive visible observations. The small initial acquisition error
+// settles within a duel; a shared clock must not sway everyone's crosshair together.
+export function trackVisibleAim(state,player,from,point,now,dt,skill){
+  if(now<(state.orientAt||0))return {yaw:player.yaw||0,pitch:player.pitch||0};
+  let track=state.viewTrack;
+  if(!track||now-track.time>210)track=state.viewTrack={...point,time:now};
+  const alpha=1-Math.exp(-Math.min(.1,Math.max(0,dt))/.075);
+  for(const axis of ['x','y','z'])track[axis]+=(point[axis]-track[axis])*alpha;
+  track.time=now;
+  const aim=lookAt(from,track);
+  const range=Math.hypot(track.x-from.x,track.y-from.y,track.z-from.z);
+  const error=(.013+range/12000)*skill.aimErrorScale;
+  const settle=.24+.76*Math.exp(-Math.max(0,now-(state.orientAt||0))/390);
+  aim.yaw+=(state.duelBias?.yaw||0)*error*settle;
+  aim.pitch+=(state.duelBias?.pitch||0)*error*settle;
+  return aim;
+}
 export function lookAt(from,to){return {yaw:Math.atan2(-(to.x-from.x),-(to.z-from.z)),pitch:Math.atan2(to.y-from.y,Math.hypot(to.x-from.x,to.z-from.z))};}
 export function hearGunshot(room,shooter){
   return hearNoise(room,shooter,['usp','m4a1'].includes(shooter.weapon)?'suppressed':'gunshot');
@@ -45,9 +63,10 @@ export function standingAimPoint(room,raw,height=1.62){
 export function observationPoint(room,p,waypoint){
   const ai=p.botAI,now=room.clock(),from=eyePosition(p),scoped=getWeapon(p.weapon).zoomStyle==='scope';
   if(ai.lastKnown&&now-ai.lastSeenAt<1800){const to={...ai.lastKnown,y:ai.lastKnown.y+(ai.lastKnown.crouch?.92:1.62)};if(room.visibleToBot(from,to))return to;}
-  const heard=hearingPoint(room,p);if(heard&&!p.objectiveLocked&&!ai.utility){ai.action='check-'+ai.heardKind;return {...heard,y:from.y};}
+  const heard=hearingPoint(room,p);if(heard&&!p.objectiveLocked&&!ai.utility){ai.action='check-'+ai.heardKind;return heardLookTarget(from,heard);}
   const route=(ai.path||[]).slice(0,18),ahead=[...route].reverse().find(n=>Math.hypot(n.x-p.x,n.z-p.z)>4)||waypoint;
   const moving=!!ahead&&Math.hypot(ahead.x-p.x,ahead.z-p.z)>1.5,heading=moving?lookAt(from,ahead).yaw:p.yaw||0;
+  const learned=demoWatchPoint(room,p,heading);if(learned)return learned;
   const eligible=to=>{const d=Math.hypot(to.x-p.x,to.z-p.z),angle=Math.abs(angleDifference(lookAt(from,to).yaw,heading));return d>3&&d<(scoped?75:45)&&(!moving||angle<1.15)&&Math.abs(lookAt(from,to).pitch)<.48&&room.visibleToBot(from,to);};
   const source=(ai.watchPoints||[]).map(n=>standingAimPoint(room,n,scoped?1.2:1.62)).filter(Boolean);
   let usable=source.filter(eligible);

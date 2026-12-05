@@ -50,3 +50,4 @@ export function applyFlatMaterials(root, detailTexture, mapId) {
   });
   for (const original of replacements.keys()) original.dispose();
 }
+

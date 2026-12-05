@@ -1,13 +1,16 @@
 {
   "name": "dust2-web",
-  "version": "1.4.0-perf.6.2",
+  "version": "1.2.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Dust2 inspired personal browser FPS with authoritative multiplayer and bots",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5178 --strictPort",
     "build": "node scripts/build-asset-manifest.mjs && vite build",
     "start": "node server/index.js",
+    "start:perf": "node server/performance-maps.js",
+    "share": "node scripts/share-game.mjs",
     "test": "node --test tests/*.mjs",
     "assets:fetch": "node scripts/fetch-assets.mjs",
     "assets:check": "node scripts/fetch-assets.mjs --check",
@@ -16,19 +19,20 @@
     "cdn:publish": "node scripts/cdn/publish-release.mjs",
     "cdn:upload-local": "node scripts/cdn/publish-interactive.mjs",
     "cdn:verify": "node scripts/cdn/verify-public.mjs",
-    "cdn:test": "node --test tests/cdn-*.test.mjs",
-    "start:perf": "node server/performance-maps.js"
+    "cdn:test": "node --test tests/cdn-*.test.mjs"
   },
   "dependencies": {
+    "onnxruntime-web": "1.22.0",
     "three": "0.185.1",
     "three-mesh-bvh": "0.9.14",
+    "vue": "3.5.47",
     "ws": "8.21.3"
   },
   "devDependencies": {
+    "@vitejs/plugin-vue": "6.1.1",
     "vite": "8.2.2"
   },
   "engines": {
     "node": ">=22.12.0"
-  },
-  "license": "MIT"
+  }
 }

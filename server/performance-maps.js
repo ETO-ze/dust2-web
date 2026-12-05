@@ -11,10 +11,12 @@ import {SKINS} from '../shared/skins.js';
 import {packagedAgentAssets} from '../shared/packaged-agent-assets.js';
 import {packagedMusicAssets} from '../shared/packaged-music-assets.js';
 import {packagedSkinAssets} from '../shared/packaged-skin-assets.js';
+import {localShareRoutes} from './local-share.js';
 
 const repo=path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const root=path.resolve(process.env.PERF_MAP_ROOT || path.join(repo,'artifacts/performance-maps/maps-v1'));
-const dist=path.resolve(process.env.PERF_GAME_DIST || path.join(repo,'artifacts/performance-maps/client-dist'));
+const installed = fs.existsSync(path.join(repo,'maps-v1','catalog.json'));
+const root=path.resolve(process.env.PERF_MAP_ROOT || path.join(repo,installed?'maps-v1':'artifacts/performance-maps/maps-v1'));
+const dist=path.resolve(process.env.PERF_GAME_DIST || path.join(repo,installed?'dist':'artifacts/performance-maps/client-dist'));
 const publicDir=path.resolve(process.env.PERF_PUBLIC_DIR || path.join(repo,'public'));
 const port=Number(process.env.PORT || (process.platform === 'win32' ? 33440 : 3240));
 const catalogPath=path.join(root,'catalog.json');
@@ -160,8 +162,11 @@ function safePath(base,tail){
   const result=path.resolve(base,tail);
   return result.startsWith(base+path.sep)?result:null;
 }
+const localShare = localShareRoutes(repo);
 const server=http.createServer(async(req,res)=>{
  try{
+  const sharePath = req.url.split('?')[0];
+  if (sharePath.startsWith('/perf/share') && await localShare.handle(req,res,sharePath,server.address().port)) return;
   if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return;}
   const requestPath=req.url.split('?')[0];
   if(/^\/perf\/(?:ui|mode-previews)\//.test(requestPath) && /(?:^|\/)\.{1,2}(?:\/|$)|[%\\]/.test(requestPath)){
@@ -170,7 +175,9 @@ const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   let p=url.pathname;
   if(p==='/perf'||p==='/'){res.writeHead(302,{Location:'/perf/'}).end();return;}
-  if(p==='/perf/'){file(req,res,path.join(reviewAssets,'mode-ui/index.html'));return;}
+  const portalHTML=path.join(dist,'scripts/maps/mode-ui/index.html');
+  if(p==='/perf/'){file(req,res,portalHTML);return;}
+  if(p==='/perf/tools/'){file(req,res,path.join(dist,'portal-tools.html'));return;}
   if(p==='/perf/rooms.json'){json(res,200,await performanceRooms());return;}
   if(p==='/perf/graphics.json'){
     json(res,200,{maps:PERFORMANCE_MAPS.filter(({id})=>maps.has(id)).map(({id})=>({
@@ -229,6 +236,7 @@ const server=http.createServer(async(req,res)=>{
   }
   const play=/^\/perf\/play\/(de_[a-z0-9]+)\/(|private-map\.json|health)$/.exec(p);
   if(play&&maps.has(play[1])&&(!quality||qualityPacks.has(play[1]))){
+    if(!play[2] && url.searchParams.get('engine')!=='1'){file(req,res,portalHTML);return;}
     if(!play[2]){let html=fs.readFileSync(path.join(dist,'private.html'),'utf8').replace('<!-- MAP_LIBRARY_BASE -->','<base href="/perf/">');
       if(!html.includes('<base href="/perf/">'))html=html.replace('<head>','<head><base href="/perf/">');
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'}).end(req.method==='HEAD'?undefined:html);return;}
@@ -268,6 +276,6 @@ server.on('upgrade',async(req,socket,head)=>{
   }catch{socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');}
 });
 server.listen(port,'127.0.0.1',()=>console.log('Performance map pool: http://127.0.0.1:'+server.address().port+'/perf/'));
-function shutdown(){clearInterval(reap);for(const w of workers.values())w.child.kill();server.close();}
+function shutdown(){localShare.shutdown();clearInterval(reap);for(const w of workers.values())w.child.kill();server.close();}
 for(const signal of ['SIGINT','SIGTERM'])process.once(signal,shutdown);
 if(process.send)process.once('disconnect',shutdown);

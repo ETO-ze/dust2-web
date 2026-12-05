@@ -1,5 +1,6 @@
 import {getWeapon} from '../shared/weapons.js';
 import { EQUIPMENT, UTILITY_IDS } from '../shared/equipment.js';
+import {smokeRadius} from '../shared/utility-envelope.js';
 
 const xyz = point => ({ x: point.x, y: point.y, z: point.z });
 const distance = (a, b) => Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
@@ -17,7 +18,8 @@ export class GrenadeSimulation {
   }
   clear(){this.projectiles.length=this.smokes.length=this.fires.length=this.decoys.length=0;}
   clearSight(a,b){const length=distance(a,b);if(length<.01)return true;const hit=this.raycastWorld(a,{x:(b.x-a.x)/length,y:(b.y-a.y)/length,z:(b.z-a.z)/length},length);return hit===null||hit>=length-.03;}
-  blocksSight(a,b){const now=this.clock();return this.smokes.some(s=>s.expiresAt>now&&segmentIntersectsSmoke(a,b,s));}
+  smokeRadius(s,now){return Number.isFinite(s.createdAt)?smokeRadius(s.radius,(now-s.createdAt)/1000,(s.expiresAt-now)/1000):s.radius;}
+  blocksSight(a,b){const now=this.clock();return this.smokes.some(s=>s.expiresAt>now&&segmentIntersectsSmoke(a,b,{...s,radius:this.smokeRadius(s,now)}));}
   contact(origin,dir,length){
     if(this.raycastContact)return this.raycastContact(origin,dir,length);
     const hit=this.raycastWorld(origin,dir,length);if(hit===null)return null;
@@ -110,5 +112,5 @@ export class GrenadeSimulation {
       if(g.ignite||now>=g.detonateAt&&(!delayed||settled)){this.detonate(g);this.projectiles.splice(i,1);}else if(now-g.bornAt>12000)this.projectiles.splice(i,1);
     }
   }
-  snapshot(){const now=this.clock();return {grenades:this.projectiles.map(({id,weapon,ownerId,team,x,y,z,vx,vy,vz})=>({id,weapon,ownerId,team,x,y,z,vx,vy,vz})),smokes:this.smokes.map(s=>({...s,remaining:Math.max(0,(s.expiresAt-now)/1000)})),fires:this.fires.map(({nextDamageAt,...f})=>({...f,remaining:Math.max(0,(f.expiresAt-now)/1000)})),decoys:this.decoys.map(d=>({id:d.id,weapon:'decoy',...xyz(d),remaining:Math.max(0,(d.expiresAt-now)/1000)}))};}
+  snapshot(){const now=this.clock();return {grenades:this.projectiles.map(({id,weapon,ownerId,team,x,y,z,vx,vy,vz})=>({id,weapon,ownerId,team,x,y,z,vx,vy,vz})),smokes:this.smokes.map(s=>({...s,radius:this.smokeRadius(s,now),maxRadius:s.radius,remaining:Math.max(0,(s.expiresAt-now)/1000)})),fires:this.fires.map(({nextDamageAt,...f})=>({...f,remaining:Math.max(0,(f.expiresAt-now)/1000)})),decoys:this.decoys.map(d=>({id:d.id,weapon:'decoy',...xyz(d),remaining:Math.max(0,(d.expiresAt-now)/1000)}))};}
 }

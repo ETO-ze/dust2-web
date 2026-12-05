@@ -19,6 +19,7 @@ export const CROUCH_JUMP_LIFT = 18 * .0254;
 export const AIR_WISH_SPEED = 30 * .0254;
 export const AIR_ACCELERATION = 12;
 let world = null;
+let currentDoors=null;
 let ladders=[];
 const ladderIO={radius:PLAYER_RADIUS,landings:new Map(),floor:floorHeight,clear:isHullClear,
   move(p,dx,dy,dz){
@@ -75,7 +76,8 @@ class MapCollision {
   }
 }
 
-export function initPhysics(positions, surfaceMaterials = null, {mapPatches=true,bulletPositions=null,grenadePositions=null,copyPositions=true,airMovement='legacy',triangleEnabled=null,map=null,collisionKey=null}={}) {
+export function initPhysics(positions, surfaceMaterials = null, {mapPatches=true,bulletPositions=null,grenadePositions=null,copyPositions=true,airMovement='legacy',triangleEnabled=null,map=null,collisionKey=null,doors=null}={}) {
+  currentDoors=doors;
   ladders=map?laddersForMap(map):[];ladderIO.landings.clear();
   ladderIO.collisionKey=collisionKey;
   sourceAirMovement=airMovement==='source';
@@ -104,35 +106,37 @@ export function hullFor(p, height=p.crouch?CROUCH_HEIGHT:STAND_HEIGHT) {
     new Vector3(p.x+PLAYER_RADIUS,p.y+height,p.z+PLAYER_RADIUS));
 }
 
-export function isHullClear(p,height=STAND_HEIGHT){const hit=world?.hullIntersect(hullFor(p,height));return !hit||hit.depth<.025;}
+function hullIntersection(box){
+  const level=world?.hullIntersect(box);
+  const leaf=currentDoors?.()?.hullIntersect(box);
+  return leaf&&(!level||leaf.depth>level.depth)?leaf:level;
+}
+export function isHullClear(p,height=STAND_HEIGHT){const hit=hullIntersection(hullFor(p,height));return !hit||hit.depth<.025;}
 
 export function raycastWorld(origin, direction, maxDistance=300) {
   return raycastChannel(bulletWorld||world,origin,direction,maxDistance);
 }
-export function sightBlocked(origin,direction,distance,transparentTriangle){
-  const collision=bulletWorld||world;
-  if(!collision)return false;
-  ray.origin.set(origin.x,origin.y,origin.z);
-  ray.direction.set(direction.x,direction.y,direction.z).normalize();
-  const opaque=hit=>collision.hitEnabled(hit)&&!transparentTriangle(Math.floor(hit.face.a/3));
-  const first=collision.bvh.raycastFirst(ray,DoubleSide,0,distance);
-  if(!first)return false;
-  if(opaque(first))return true;
-  return collision.bvh.raycast(ray,DoubleSide,0,distance).some(opaque);
-}
 /** First enabled bullet collider, retaining its original channel triangle ID. */
 export function raycastWorldHit(origin,direction,maxDistance=300){
   const collision=bulletWorld||world;if(!collision)return null;
-  const r=new Ray(new Vector3(origin.x,origin.y,origin.z),new Vector3(direction.x,direction.y,direction.z).normalize()),hit=collision.rayIntersect(r);
+  return firstContact(collision,origin,direction,maxDistance);
+}
+function firstContact(collision,origin,direction,maxDistance){
+  ray.origin.copy(origin);ray.direction.copy(direction).normalize();
+  const hit=collision?.rayIntersect(ray);
+  const leaf=currentDoors?.()?.rayHits(ray.origin,ray.direction,Math.min(hit?.distance??Infinity,maxDistance))[0];
+  if(leaf)return leaf;
   if(!hit||hit.distance>maxDistance)return null;
-  return {distance:hit.distance,triangle:Math.floor(hit.face.a/3),point:{x:hit.point.x,y:hit.point.y,z:hit.point.z}};
+  return {distance:hit.distance,triangle:Math.floor(hit.face.a/3),point:hit.point,normal:hit.face.normal};
 }
 function raycastChannel(collision,origin,direction,maxDistance){
-  if (!collision) return null;
-  ray.origin.set(origin.x,origin.y,origin.z);
-  ray.direction.set(direction.x,direction.y,direction.z).normalize();
-  const hit=collision.rayIntersect(ray);
-  return hit && hit.distance<=maxDistance ? hit.distance : null;
+  if(!currentDoors){
+    if(!collision)return null;
+    ray.origin.copy(origin);ray.direction.copy(direction).normalize();
+    const hit=collision.rayIntersect(ray);
+    return hit&&hit.distance<=maxDistance?hit.distance:null;
+  }
+  return firstContact(collision,origin,direction,maxDistance)?.distance??null;
 }
 
 /** Sorted physical crossings, retaining source triangle material after BVH reordering. */
@@ -147,7 +151,8 @@ export function raycastWorldSurfaces(origin,direction,maxDistance=300) {
     result.push({distance:h.distance,point:{x:h.point.x,y:h.point.y,z:h.point.z},normal:{x:h.face.normal.x,y:h.face.normal.y,z:h.face.normal.z},material:collision.surfaceMaterials?.[triangle]||0,triangle});
     if(result.length===48)break;
   }
-  return result;
+  const leaves=currentDoors?.()?.rayHits(r.origin,r.direction,maxDistance);
+  return leaves?.length?[...result,...leaves].sort((a,b)=>a.distance-b.distance).slice(0,48):result;
 }
 
 export function floorHeight(x,z,fromY=80,maxDistance=200) {
@@ -158,7 +163,7 @@ export function floorHeight(x,z,fromY=80,maxDistance=200) {
 function collide(hull,p) {
   let grounded=false;
   for (let i=0;i<3;i++) {
-    const hit=world?.hullIntersect(hull);
+    const hit=hullIntersection(hull);
     if (!hit) break;
     if(hit.walkable&&p.vy<=.1){grounded=true;p.vy=0;}
     for(const contact of hit.contacts){
@@ -184,16 +189,16 @@ function sweepDown(hull,maxDrop){
   // Test the continuous downward sweep before resolving any individual face.
   // Previously a riser pushed the probe sideways before its tread was tested,
   // hiding valid support and permanently blocking even a 12 cm step.
-  const distance=world.sweepDown(hull,maxDrop);
+  const floor=world.sweepDown(hull,maxDrop),leaf=currentDoors?.()?.sweepDown(hull,maxDrop);
+  const distance=leaf==null?floor:floor===null?leaf:Math.min(floor,leaf);
   return distance===null?null:hull.clone().translate(new Vector3(0,-Math.max(0,distance-.0001),0));
 }
 
 /** First collision with an outward-facing surface normal for projectile reflection. */
 export function raycastWorldContact(origin,direction,maxDistance=300){
   const collision=grenadeWorld||world;if(!collision)return null;
-  ray.origin.set(origin.x,origin.y,origin.z);ray.direction.set(direction.x,direction.y,direction.z).normalize();
-  const hit=collision.rayIntersect(ray);if(!hit||hit.distance>maxDistance)return null;
-  const normal=hit.face.normal.clone();if(normal.dot(ray.direction)>0)normal.negate();
+  const hit=firstContact(collision,origin,direction,maxDistance);if(!hit)return null;
+  const normal=new Vector3().copy(hit.normal);if(normal.dot(ray.direction)>0)normal.negate();
   return {distance:hit.distance,normal:{x:normal.x,y:normal.y,z:normal.z}};
 }
 export function raycastGrenadeWorld(origin,direction,maxDistance=300){return raycastChannel(grenadeWorld||world,origin,direction,maxDistance);}
@@ -210,7 +215,7 @@ function updateCrouch(p,wanted){
   // ceiling or the box on which the player is about to land.
   if(!wanted){
     test.translate(new Vector3(0,.0002,0));
-    const hit=world.hullIntersect(test);
+    const hit=hullIntersection(test);
     if(hit&&hit.contacts.some(c=>c.depth>.0003))return;
   }
   p.y=y;p.crouch=Boolean(wanted);p.height=newHeight;
@@ -280,13 +285,13 @@ export function stepPlayer(p,input={},dt=1/60) {
     const before=c.clone();
     motion.set(p.vx,p.vy,p.vz).multiplyScalar(h);
     c.translate(motion);
-    const hit=world.hullIntersect(c);
+    const hit=hullIntersection(c);
     // Source stairs have 0.2–0.4 m risers. Try stepping only from grounded movement.
     let ground=false;
     if(hit&&hit.depth*Math.hypot(hit.normal.x,hit.normal.z)>.0001&&wasGrounded&&!jumped&&Math.hypot(motion.x,motion.z)>.001) {
       const stepped=before.clone();
       stepped.translate(new Vector3(motion.x,STEP_HEIGHT,motion.z));
-      if(!world.hullIntersect(stepped)) {
+      if(!hullIntersection(stepped)) {
         const support=sweepDown(stepped,STEP_HEIGHT+.06);
         if(support){c.copy(support);p.vy=0;ground=true;}
       }

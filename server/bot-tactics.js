@@ -30,7 +30,7 @@ export function tacticalGoal(room,p){
   ai.site=b.site;ai.phase='postplant';ai.watchPoints=watchPoints(p,b.site);
   if(p.team==='T'){ai.role='postplant';return hold(room,p,b.site,true);}
   const active=allies.find(q=>q.id===b.actorId&&b.action==='defuse');
-  const defuser=active||[...allies.filter(q=>q.bot)].sort((a,c)=>Number(c.defuseKit)-Number(a.defuseKit)||range(a,b)-range(c,b))[0];
+  const defuser=active||[...allies.filter(q=>q.bot&&!q.controllerId&&!q.controlledBy)].sort((a,c)=>Number(c.defuseKit)-Number(a.defuseKit)||range(a,b)-range(c,b))[0];
   ai.role=defuser?.id===p.id?'defuser':'retake-cover';return ai.role==='defuser'?point(b):hold(room,p,b.site);
  }
  // Combat steering already takes priority over travel. Briefly seeing an enemy

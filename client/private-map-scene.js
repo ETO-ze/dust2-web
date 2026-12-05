@@ -10,9 +10,10 @@ import {useDownloadedAssets} from './loading.js';
 import {MAP} from '../shared/map-data.js';
 import {decodePrivateMapCollision} from '../shared/private-map-collision.js';
 import {privateMapMemoryReason} from './private-game-config.js';
+import {DoorView} from './private-map-doors.js';
 import {PrivateMapBreakables} from './private-map-breakables.js';
 import {PrivateMapBreakables as BreakableCollisionState} from '../shared/private-map-breakables.js';
-import {privateEntities,qualityEntityRenderMatches} from '../shared/private-map-entities.js';
+import {privateEntities} from '../shared/private-map-entities.js';
 import {PRIVATE_MOVEMENT_MODEL} from '../shared/ladder-movement.js';
 import {privateMapFetcher} from './private-map-download.js';
 import {omitInactiveQualityMeshes} from './quality-map-layout.js';
@@ -70,14 +71,11 @@ export async function createPrivateMapScene(scene,{onProgress=()=>{},signal,flat
   let initialHidden = config.initialHiddenNodeIndices || [];
   const entityPolicy=privateEntities(config.id);
   if(entityPolicy&&(config.id==='de_mirage'||config.movementModel===PRIVATE_MOVEMENT_MODEL||config.breakablesSha256)){
-   const visualMatches = config.flatOnly
-     ? await hashBytes(gltfBytes) === (config.flatBreakableVisuals?.renderSha256 || gltfFile.sha256)
-     : qualityEntityRenderMatches(entityPolicy,qualityHash,files.get('map.bin')?.sha256);
-   if(await hashBytes(new TextEncoder().encode(JSON.stringify(entityPolicy)))!==config.breakablesSha256||!visualMatches||JSON.stringify(config.breakables)!==JSON.stringify(entityPolicy.objects)||JSON.stringify(config.initialHiddenNodeIndices)!==JSON.stringify(entityPolicy.initialHiddenNodeIndices))throw Error('可破坏物配置与当前原始地图不一致');
+   const visualHash = config.flatOnly ? config.flatBreakableVisuals?.renderSha256 : entityPolicy.renderSha256;
+   if(await hashBytes(new TextEncoder().encode(JSON.stringify(entityPolicy)))!==config.breakablesSha256||(qualityHash??await hashBytes(gltfBytes))!==visualHash||JSON.stringify(config.breakables)!==JSON.stringify(entityPolicy.objects)||JSON.stringify(config.initialHiddenNodeIndices)!==JSON.stringify(entityPolicy.initialHiddenNodeIndices))throw Error('可破坏物配置与当前原始地图不一致');
    if (config.flatOnly) {
      visualDefinitions = config.breakables.map(definition => {
-       if(definition.pane)return {...definition, proceduralPane:true, nodeNames:[], nodeIndices:[]};
-       const node = config.flatBreakableVisuals?.nodesById?.[definition.id];
+       const node = config.flatBreakableVisuals.nodesById?.[definition.id];
        if (!Number.isInteger(node) || json.nodes[node]?.name !== definition.id)
          throw Error('极简地图的可破坏物节点与配置不一致');
        const opened=definition.openNodeName?config.flatBreakableVisuals.nodesById?.[definition.openNodeName]:null;
@@ -133,6 +131,7 @@ export async function createPrivateMapScene(scene,{onProgress=()=>{},signal,flat
   }
   for(const texture of textures)texture.anisotropy=4;
   group.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false;});
+  const doorView=config.doors?.length?new DoorView(jobs[0].value,config.doors,config.flatOnly):null;
   const hemisphere=new THREE.HemisphereLight(0xe4edff,0x8f846b,2),sun=new THREE.DirectionalLight(0xffefd6,3);
   sun.position.set(-30,100,30);sun.castShadow=false;
   check();if(config.breakables?.length)breakables=new PrivateMapBreakables({gltf:jobs[0].value,scene,definitions:visualDefinitions,initialHiddenNodeIndices:initialHidden});
@@ -140,7 +139,7 @@ export async function createPrivateMapScene(scene,{onProgress=()=>{},signal,flat
   sky.mount(scene);
   group.userData.renderStats={meshCount,triangles,outlineSegments,inactiveLayoutMeshes,materials:materials.size,textures:textures.size,originalCS2Materials:!flat,style:flat?'flat':'original',lightingParityValidated:false};
   committed=true;onProgress(MAP.name+(flat?' 极简场景已就绪':' 原始场景已就绪'));
-  return {mapData:MAP,positions:collision.positionsByChannel[1],bulletPositions:collision.positionsByChannel[2],grenadePositions:collision.positionsByChannel[4],mapPatches:false,group,breakables,breakableCollision,lights:[hemisphere,sun],spawn:MAP.spawns.T[0],physicsSha256:collision.physicsSha256,loadStats:{...progress.snapshot(),duplicateImages,transport:transport?.stats||null}};
+  return {mapData:MAP,positions:collision.positionsByChannel[1],bulletPositions:collision.positionsByChannel[2],grenadePositions:collision.positionsByChannel[4],mapPatches:false,group,breakables,breakableCollision,doorView,doors:doorView?.doors,lights:[hemisphere,sun],spawn:MAP.spawns.T[0],physicsSha256:collision.physicsSha256,loadStats:{...progress.snapshot(),duplicateImages,transport:transport?.stats||null}};
  }finally{
   parentSignal?.removeEventListener('abort',abort);
   if(!committed){controller.abort();manager.abort();loader?.disposePrivateTextures();breakables?.dispose();disposeScene(loadedRoot);sky?.dispose();if(finishAtlas?.userData.mapTiles)finishAtlas.dispose();}

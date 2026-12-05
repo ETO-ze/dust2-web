@@ -8,8 +8,8 @@
 
 | 文件 | 来源 | 用途 |
 | --- | --- | --- |
-| `game.tgz` 与 `SHA256SUMS.txt` | [本地开服实验版](https://github.com/ETO-ze/dust2-web/releases/tag/selfhost-lab-20261205) | 预构建网页、服务端、启动器、配套源码与本地人机模型 |
-| `maps-v1.tgz` | [九图补丁发行页](https://github.com/ETO-ze/dust2-web/releases/tag/online-v1.4.0-perf.6.2) | 九图地图池、导航、碰撞及雷达，约 240 MB |
+| `game.tgz` 与 `SHA256SUMS.txt` | [一键联机发行版](https://github.com/ETO-ze/dust2-web/releases/tag/online-v1.4.0-perf.7.1) | 预构建网页、服务端、启动器、配套源码与本地人机模型 |
+| `maps-v1.tgz` | [同一版本的九图地图包](https://github.com/ETO-ze/dust2-web/releases/tag/online-v1.4.0-perf.7.1) | 九图地图池、导航、碰撞及雷达 |
 | `media.tgz` | [通用素材发行页](https://github.com/ETO-ze/dust2-web/releases/tag/online-v1.4.0-perf.6) | 探员、装备、声音等共用素材，约 944 MB |
 
 `SHA256SUMS.txt` 一次列出三个文件的校验值。开服包与官网的更新节奏独立。复现本章请使用表中指定的三个附件。
@@ -43,11 +43,14 @@ npm.cmd ci --omit=dev
 
 ## 邀请外地朋友
 
-1. 双击游戏目录中的 `Share-Game.cmd`。它会复用或启动本机九图网关，随后建立 Cloudflare 临时隧道。Windows x64 首次运行会准备连接器并校验下载文件的 SHA-256。已有官方 `cloudflared` 的电脑会使用 PATH 中的程序。
-2. 等待窗口打印 `https://…trycloudflare.com/perf/`。这个大厅地址经过公网健康检查。在房间面板点「邀请」复制带地图和房间码的链接发给朋友，朋友打开链接就能进入该房间。若朋友想自己选房，可以直接打开分享窗口里的大厅地址。
-3. 游戏期间保持电脑联网和分享程序运行。在分享窗口按 Ctrl+C 即可结束分享。另一个终端也可运行以下命令。再次启动会分配新地址，旧邀请需要重新复制。
+1. 在开服电脑的浏览器进入本机九图大厅。建好房后，打开「房间 / 阵营」，点 **开启公网邀请**。游戏自动使用这个大厅的实际端口。Windows x64 首次使用会准备并校验 Cloudflare 连接器。
+2. 看到 **公网邀请已就绪** 后，点 **复制邀请链接**，把完整链接发给朋友。链接包含地图、模式和房间码。朋友用浏览器打开即可加入。也可以在「联机大厅」开启分享并选择「复制大厅链接」，让朋友自行选房。
+3. 分享期间保持开服电脑联网、游戏服务运行。点 **关闭分享** 可以收回整个本机大厅的临时公网入口，已连接的异地好友会断开。本地房间继续运行。再次开启后请复制新链接。
+
+公开游戏服可直接使用房间内的「复制邀请链接」。在较早的本地包里，可以双击 `Share-Game.cmd` 分享默认的 33440 端口。自选端口可在游戏目录使用以下命令，将 33440 换成实际端口。
 
 ```powershell
+node scripts/share-game.mjs start 33440
 node scripts/share-game.mjs status 33440
 node scripts/share-game.mjs stop 33440
 ```
@@ -77,20 +80,20 @@ PORT=33440 node server/performance-maps.js
 | 打开本机页面失败 | 访问 [健康检查](http://127.0.0.1:33440/perf/health)，正常响应含 `"ok":true` 与 `"maps":9`。确认打开的是启动器显示的端口。 |
 | 人物、声音或地图缺失 | 核对三个文件的哈希和解压层级。地图目录下应直接出现 `catalog.json`、`de_dust2`，素材目录下应直接出现 `assets`。 |
 | 可以打开大厅，进房时连接中断 | 确认邀请对应的房间仍在运行，网络及代理支持 HTTPS 与 WSS。临时隧道需要能够连接 Cloudflare 网络。 |
-| 朋友看到 `127.0.0.1` 或 `localhost` | 在开服电脑启动分享，等待出现公网地址，再点击游戏房间里的「邀请」。 |
+| 朋友看到 `127.0.0.1` 或 `localhost` | 在开服电脑的「房间 / 阵营」点「开启公网邀请」，等就绪后复制邀请。 |
 | 高画质选项未开放 | 表中三个包提供完整九图高帧率玩法。原版画质另需与地图签名匹配的原版几何和传输素材，可通过 `PERF_QUALITY_MAP_LIBRARY`、`PERF_QUALITY_TRANSPORT` 指定。 |
 | 更换版本 | 在新目录解压并校验，保留旧目录，等房间无人后切换。游戏内设置可在设置页导出和导入。 |
 
 ## 本地比赛复盘与人机学习
 
-程序包自带可直接对战的人机策略。可选的录像实验室让开发者检查职业比赛中的移动、视角、射击、脚步和道具事件。原始录像和训练缓存保存在开服者电脑上。使用 Python 3.11 或更高版本，并将有权使用的 Vitality 比赛 `.dem` 放入游戏目录的 `replays/`。解析器要求可识别的五名 Vitality 队员和本项目支持的地图。[demoparser2](https://github.com/LaihoE/demoparser)
+程序包自带可直接对战的人机策略。可选的录像实验室让开发者检查职业比赛中的移动、视角、射击、脚步和道具事件。原始录像和训练缓存保存在开服者电脑上。使用 Python 3.11 或更高版本，并将本项目九图范围内的比赛 `.dem` 放入游戏目录的 `replays/`。工具优先学习可识别的 Vitality 阵容，也支持其他队伍的对局。[demoparser2](https://github.com/LaihoE/demoparser)
 
 ```powershell
 py -3 -m pip install demoparser2 pandas polars
 .\Start-Bot-Lab.cmd
 ```
 
-打开 [本机复盘台](http://127.0.0.1:33560/)，选择比赛、回合和选手即可拖动时间轴。程序检查新文件，对同一内容去重，本机按独立系列赛划分训练和验证。至少准备两个独立系列赛，使用可区分的名称，例如 `vitality-vs-9z-m2-mirage.dem` 和 `vitality-vs-fut-m1-anubis.dem`。相同系列赛的多张地图应使用相同的文件名前缀。后台空闲时仅定期检查文件变化。
+启动窗口可以关闭。打开 [本机复盘台](http://127.0.0.1:33560/)，选择比赛、回合和选手，可在战术俯视和选手第一视角中拖动时间轴。原始比赛每个完整回合自动按 tick 读取。程序检查新文件，对同一内容去重，本机按独立系列赛划分训练和验证。至少准备两个独立系列赛，使用可区分的名称，例如 `vitality-vs-9z-m2-mirage.dem` 和 `vitality-vs-fut-m1-anubis.dem`。相同系列赛的多张地图应使用相同的文件名前缀。后台空闲时仅定期检查文件变化。配置更多录像目录、视觉训练和验证方式见[本地人机实验室](VISION-LAB.md)。
 
 ```powershell
 py -3 scripts/bots/replay_lab.py --exact replays/vitality-vs-9z-m2-mirage.dem --round 7
@@ -100,6 +103,6 @@ py -3 scripts/bots/replay_lab.py --exact replays/vitality-vs-9z-m2-mirage.dem --
 
 普通回放按采样间隔展示轨迹，`--exact` 从原生文件逐 tick 导出指定回合。坐标、视角和事件按录像时间对齐。录像无法直接给出选手意图，听声指标记录的是声响后出现明显转向的时间。验证通过的策略写入 `artifacts/bot-lab/policy.json`，新建的房间会读取它。YOLO 在服务端处理游戏自身渲染的人机视野，投掷前继续用游戏的碰撞和飞行轨迹做验证。
 
-需要继续训练视觉模型的开发者，可在本地开服发行页下载可选附件 `vision-lab.zip` 和单独的 SHA-256 校验值。补充包提供初始检查点，按三个独立系列赛训练、验证和测试，并记录候选模型是否优于现有模型。[录像视觉训练说明](https://github.com/ETO-ze/dust2-web/blob/selfhost/lab-20261205/docs/VISION-LAB.md)
-
 [项目首页](../README.md) · [地图与素材来源](ASSETS.md) · [公开游戏](https://cs2.duskrain.cn/perf/)
+
+![房主开启公网邀请后，房间面板中提供复制邀请链接按钮。](screenshots/selfhost-room-invite.webp)

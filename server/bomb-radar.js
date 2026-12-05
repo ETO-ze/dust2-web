@@ -32,3 +32,4 @@ export function isBombSpotted(room) {
   const b=room.bomb,r=room.bombRadar;
   return !!(r?.spotted&&b&&r.bomb===b&&r.state===b.state&&r.x===b.x&&r.y===b.y&&r.z===b.z);
 }
+

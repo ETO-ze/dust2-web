@@ -67,7 +67,7 @@ export class HUD {
     this.radarImage = new Image();
     this.radarImage.onload = () => {
       this.radarReady = true;
-      this.lastRadar = -Infinity;
+
     };
     // Keep nested deployments such as /dust2/ on their own asset path.
     const radarPath = String(MAP.overview?.image || 'assets/valve-dust2/de_dust2_radar_psd.png').replace(/^\/+/, '');
@@ -80,7 +80,7 @@ export class HUD {
     if (element && element.textContent !== content) element.textContent = content;
   }
 
-  update(snapshot, self, { ping = 0, fps = 0, spectating = null, interactKey='E',canTakeBot=false,touch=false, scoreboardKey = 'Tab', menuKey = 'Esc', nextSpectatorKey = '左键', previousSpectatorKey = '右键' } = {}) {
+  update(snapshot, self, { ping = 0, fps = 0, spectating = null, doorAction='', interactKey='E',canTakeBot=false,touch=false, scoreboardKey = 'Tab', menuKey = 'Esc', nextSpectatorKey = '左键', previousSpectatorKey = '右键' } = {}) {
     if (!snapshot || !self) return;
     const time = now();
     if (this.snapshotTime !== snapshot.time || this.lastSnapshot?.room !== snapshot.room) {
@@ -165,7 +165,7 @@ export class HUD {
     if (this.messageBody) this.messageBody.textContent = subtitle;
     if (this.elements['center-message']) this.elements['center-message'].hidden = !title;
 
-    this.updateInteraction(snapshot, self);
+    this.updateInteraction(snapshot,self,doorAction,interactKey,touch);
     const buyLeft = Math.max(0, (number(round.buyEndsAt) - number(snapshot.time)) / 1000 - elapsed);
     const inBuyZone = (MAP.spawns?.[self.team] || []).some(spawn => distanceXZ(self, spawn) < 9 && Math.abs(number(self.y) - number(spawn.y)) < 3);
     this.text('buy-note', mode === 'deathmatch' ? '死斗模式可免费更换武器与补充护甲。' :
@@ -175,7 +175,7 @@ export class HUD {
     this.pruneFeed(time);
   }
 
-  updateInteraction(snapshot, self) {
+  updateInteraction(snapshot,self,doorAction,interactKey,touch) {
     const prompt = this.elements['interact-prompt'];
     if (!prompt) return;
     const bomb = snapshot.bomb || {};
@@ -194,6 +194,7 @@ export class HUD {
         text = '靠近地上的炸弹即可拾取';
       }
     }
+    if(!text&&doorAction)text=touch?'点按右侧按钮'+doorAction:'['+interactKey+'] '+doorAction;
     prompt.hidden = !text;
     this.text('interact-text', text);
     if (this.interactFill) this.interactFill.style.width = `${progress * 100}%`;
@@ -233,13 +234,13 @@ export class HUD {
     for(const team of ['CT','T']){const host=this.elements[`team-roster-${team.toLowerCase()}`];if(!host)continue;const players=(snapshot.players||[]).filter(p=>p.team===team);host.replaceChildren(...Array.from({length:Math.max(5,players.length)},(_,i)=>{const p=players[i],card=document.createElement('div');card.className=`roster-player${p?'':' empty'}${p&&!p.alive?' dead':''}${p?.id===self.id?' self':''}`;card.dataset.team=team;if(!p){card.append(uiIcon(team));card.title='空位';return card;}card.title=`${p.bot?'BOT ':''}${p.name} · ${p.alive?'存活':'阵亡'}`;const assetPreview=AGENT_ASSETS[p.agentId]?.preview,preview=typeof assetPreview==='string'?assetPreview:assetPreview?.file;if(preview){const image=document.createElement('img');image.src=imageAssetURL(preview);image.alt='';image.className='roster-portrait';card.append(image);}else card.append(uiIcon(team));if(!p.alive)card.append(uiIcon('death','阵亡','roster-death'));const label=document.createElement('span');label.textContent=p.name||'玩家';card.append(label);const health=document.createElement('i');health.style.width=`${p.alive?(p.team===self.team?clamp(p.health,0,100):100):0}%`;card.append(health);if(p.hasBomb&&p.team===self.team)card.append(uiIcon('c4','携带炸弹','roster-bomb'));return card;}));}
   }
 
-  radarFrame(snapshot,viewer,focus,time,bombCamera,rotate){
+  radarFrame(snapshot,viewer,focus,time,bombCamera){
     if(!this.context||!viewer||!snapshot)return;
     const turning=focus.yaw!==this.lastRadarYaw;
     if(time-this.lastRadar<(turning?1000/60:1000/30)-.5)return;
     this.lastRadar=time;this.lastRadarYaw=focus.yaw;
     renderMatchRadar({canvas:this.radar,ctx:this.context,map:MAP,image:this.radarReady?this.radarImage:null,
-      snapshot,viewer,focus,time,rotate,receivedAt:this.receivedAt,revealed:this.revealed,bombCamera});
+      snapshot,viewer,focus,time,receivedAt:this.receivedAt,revealed:this.revealed,bombCamera});
   }
 
   event(event, snapshot = this.lastSnapshot, myId = this.myId) {
@@ -319,7 +320,7 @@ export class HUD {
     this.killCards.reset();
     this.seenEvents.clear(); this.revealed.clear(); this.combo = 0; this.lastKillAt = -Infinity;
     for (const entry of this.feed) { clearTimeout(entry.timer); entry.node.remove(); }
-    this.feed = []; this.lastSnapshot = null; this.snapshotTime = null; this.lastRadar = -Infinity;
+    this.feed = []; this.lastSnapshot = null; this.snapshotTime = null;
     this.boardKey='';this.rosterKey='';
     clearTimeout(this.killTimer); this.elements['kill-confirm']?.classList.remove('visible', 'expire');
   }

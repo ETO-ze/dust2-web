@@ -44,10 +44,12 @@ export class MapTacticalGraph {
   }
   alternatives(start,end,count=3) {
     const paths=[],penalties=new Map();
-    for(let i=0;i<count;i++){
+    for(let i=0;i<count+2&&paths.length<count;i++){
       const p=this.route(start,end,{penalties});
-      if(!p||paths.some(old=>old.map(n=>n.id).join(',')===p.map(n=>n.id).join(',')))break;
-      paths.push(p);
+      if(!p)break;
+      const duplicate=paths.some(old=>old.length===p.length&&old.every((n,j)=>n.id===p[j].id));
+      if(!duplicate)paths.push(p);
+      if(p.length<=2)break;
       for(const a of p.slice(1,-1))penalties.set(a.id,(penalties.get(a.id)||0)+8);
     }
     return paths;

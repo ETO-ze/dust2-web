@@ -1,4 +1,5 @@
 import {BOT_LINEUPS} from './bot-lineups.js';
+import {nearbyDemoThrows,demoSupportWindow} from './demo-plays.js';
 import {createThrowProbe,usefulThrow,teammateRisk} from './bot-trajectory.js';
 import {smoothBotAim,angleDifference} from './bot-aim.js';
 import {getWeapon} from '../shared/weapons.js';
@@ -29,16 +30,20 @@ function choose(room,p){
  const ai=p.botAI,now=room.clock();room.utilityClaims||=new Map();
  if(['contact','probe'].includes(ai.phase)||room.attackPlan?.tempo==='fake'&&ai.site==='B'&&now<room.attackPlan.fakeUntil)return null;
  if(room.bomb?.state==='planted'||room.round.phaseEndsAt-now<12000)return null;
- const choices=BOT_LINEUPS.filter(s=>s.team===p.team&&(s.site==='*'||s.site===ai.site)&&(p.team==='CT'?s.lane===ai.role:s.lane===ai.lane||ai.lane==='short'&&s.lane==='mid')&&p.inventory[s.weapon]?.ammo&&distance(p,s.stand)<(p.hasBomb?7:14)&&!room.utilityClaims.has(p.team+':'+s.id)&&(ai.utilityFailures?.get(s.id)||0)<=now);
+ const authored=BOT_LINEUPS.filter(s=>s.team===p.team&&(s.site==='*'||s.site===ai.site)&&(p.team==='CT'?s.lane===ai.role:s.lane===ai.lane||ai.lane==='short'&&s.lane==='mid'));
+ const choices=[...nearbyDemoThrows(room,p,ai.site,p.hasBomb?4:9),...authored].filter(s=>p.inventory[s.weapon]?.ammo&&distance(p,s.stand)<(p.hasBomb?7:14)&&!room.utilityClaims.has(p.team+':'+s.id)&&(ai.utilityFailures?.get(s.id)||0)<=now);
  // Cover sightlines first, clear a close angle with fire, flash just before
  // entry. Claims distribute different throws among the available teammates.
- const order={smokegrenade:0,molotov:1,incgrenade:1,flashbang:2,hegrenade:3};choices.sort((a,b)=>order[a.weapon]-order[b.weapon]||distance(p,a.stand)-distance(p,b.stand));
+ const order={smokegrenade:0,molotov:1,incgrenade:1,flashbang:2,hegrenade:3};choices.sort((a,b)=>order[a.weapon]-order[b.weapon]||Number(b.player===p.challengeProfile?.id&&!!b.player)-Number(a.player===p.challengeProfile?.id&&!!a.player)||distance(p,a.stand)-distance(p,b.stand));
+ const support=demoSupportWindow(room,p,ai.site);
+ const follows=s=>Boolean(support&&s.weapon==='flashbang'&&distance(s.target,support.origin)<20);
+ if(support)choices.sort((a,b)=>Number(follows(b))-Number(follows(a)));
  for(const s of choices){
   if(s.weapon==='hegrenade'&&(!ai.lastKnown||now-ai.lastSeenAt>3000||distance(ai.lastKnown,s.target)>5))continue;
   if(s.weapon==='smokegrenade'&&room.grenades.smokes.some(c=>distance(c,s.target)<5))continue;
   if(s.weapon!=='flashbang'&&teammateRisk(room.grenades,p,s.expected,[...room.players.values()],s.weapon))continue;
   const path=utilityApproach(room,p,s.stand);if(!path)continue;
-  const key=p.team+':'+s.id;room.utilityClaims.set(key,p.id);return {...s,key,expiresAt:now+10000,phase:'approach',plannedAt:now};
+  const key=p.team+':'+s.id;room.utilityClaims.set(key,p.id);return {...s,key,flashAt:follows(s)?support.due:null,expiresAt:now+10000,phase:'approach',plannedAt:now};
  }
  return null;
 }
@@ -90,6 +95,11 @@ export function botUtility(room,p,input,dt){
   // Let the squad's released smoke BLOOM before the entry flash is primed.
   // Failed/missing smoke effects expire; ordinary throw validation still applies.
   if(room.botUtilityTimeline?.canPrime(p,u.weapon)===false)return input;
+  if(u.flashAt!=null){
+   const predicted=now+350+u.result.seconds*1000;
+   if(predicted>u.flashAt+2000)return cancel(room,p,input,'missed-support');
+   if(predicted<u.flashAt)return input;
+  }
   const teammates=[...room.players.values()].filter(q=>u.weapon!=='flashbang'||q!==p);
   if(teammateRisk(room.grenades,p,u.result,teammates,u.weapon)){
    u.teamWaitAt||=now;if(now-u.teamWaitAt<1200)return input;return cancel(room,p,input,'team-risk');

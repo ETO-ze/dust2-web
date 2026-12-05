@@ -15,3 +15,27 @@ export function smoothBotAim(current,target,dt){
   return {yaw:Math.atan2(Math.sin(yaw),Math.cos(yaw)),pitch,
     aligned:Math.hypot(angleDifference(target.yaw,yaw),target.pitch-pitch)<=BOT_AIM.alignedRadians};
 }
+
+const motion=new WeakMap();
+/** Continuous angular velocity for ordinary looking and tracking, reset on a new life or view discontinuity. */
+export function followBotView(p,target,dt){
+  const step=clamp(dt||0,0,.1),yaw=p.yaw||0,pitch=p.pitch||0;
+  let v=motion.get(p);
+  if(!v||v.life!==p.lifeId||Math.abs(angleDifference(yaw,v.yaw))>.08||Math.abs(pitch-v.pitch)>.08){
+    v={life:p.lifeId,yawSpeed:0,pitchSpeed:0};motion.set(p,v);
+  }
+  function advance(delta,field,max,accel){
+    // Reserve enough angle to brake before the target, including this tick.
+    const brake=accel*step;
+    const speedLimit=Math.min(max,Math.sqrt(brake*brake+2*accel*Math.abs(delta))-brake);
+    const wanted=clamp(delta*BOT_AIM.damping,-speedLimit,speedLimit);
+    v[field]+=clamp(wanted-v[field],-accel*step,accel*step);
+    const change=v[field]*step;
+    if(delta*change>=0&&Math.abs(change)>=Math.abs(delta)){v[field]=0;return delta;}
+    return change;
+  }
+  const y=yaw+advance(angleDifference(target.yaw,yaw),'yawSpeed',BOT_AIM.maxYawSpeed,16);
+  v.yaw=Math.atan2(Math.sin(y),Math.cos(y));
+  v.pitch=clamp(pitch+advance(target.pitch-pitch,'pitchSpeed',BOT_AIM.maxPitchSpeed,12),-1.48,1.48);
+  return {yaw:v.yaw,pitch:v.pitch,aligned:Math.hypot(angleDifference(target.yaw,v.yaw),target.pitch-v.pitch)<=BOT_AIM.alignedRadians};
+}
