@@ -20,7 +20,8 @@ test('map gateway revalidates static files separately for gzip and identity',asy
   const closed=once(child,'exit');
   t.after(async()=>{if(child.connected)child.disconnect();await closed;await rm(root,{recursive:true,force:true});});
   const [output]=await once(child.stdout,'data',{signal:AbortSignal.timeout(15000)});
-  const url=output.toString().match(/http:\/\/127\.0\.0\.1:\d+\/perf\//)[0]+'assets/bundle.js';
+  const address=output.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0];
+  const url=new URL('/perf/assets/bundle.js',address);
   const get=(encoding,etag)=>fetch(url,{headers:{'Accept-Encoding':encoding,...(etag?{'If-None-Match':etag}:{})}});
   const compressed=await get('br, gzip');
   assert.equal(compressed.headers.get('content-encoding'),'gzip');

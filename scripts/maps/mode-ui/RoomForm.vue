@@ -74,6 +74,15 @@ function launch() {
         spellcheck="false"
         placeholder="输入好友分享的房间码"
     /></label>
+    <fieldset class="field team-choice">
+      <legend>开局阵营</legend>
+      <div>
+        <label v-for="side in ['T', 'CT']" :key="side" :class="side">
+          <input type="radio" name="starting-team" :value="side" v-model="form.team" />
+          <span>{{ side }}</span>
+        </label>
+      </div>
+    </fieldset>
     <button
       type="button"
       :aria-expanded="expanded"
@@ -81,22 +90,13 @@ function launch() {
       class="more-settings"
       @click="expanded = !expanded"
     >
-      <Icon name="settings" :size="15" />阵营与开局配置<Icon
+      <Icon name="settings" :size="15" />更多开局选项<Icon
         name="down"
         :size="15"
         :class="{ turned: expanded }"
       />
     </button>
     <div v-show="expanded" class="extra-fields" id="more-room-options">
-      <fieldset class="field team-choice">
-        <legend>开局阵营</legend>
-        <div>
-          <label v-for="side in ['T', 'CT']" :key="side" :class="side">
-            <input type="radio" name="starting-team" :value="side" v-model="form.team" />
-            <span>{{ side }}</span>
-          </label>
-        </div>
-      </fieldset>
       <label class="field"
         >开局主武器<select v-model="form.primary">
           <option v-if="form.team === 'T'" value="ak47">AK-47</option>

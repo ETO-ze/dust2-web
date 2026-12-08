@@ -14,6 +14,7 @@ import {
   sceneMode,
   lobbyURL,
   matchURL,
+  engineURL,
   toolNames,
 } from './portal-state.js';
 import { normalizeBotDifficulty } from '../../../shared/bot-difficulty.js';
@@ -168,7 +169,9 @@ async function catalog() {
     if (!maps.value.length) throw Error('empty');
     images.value = pictures.maps || {};
     if (!map.value) selected.value = maps.value[0].id;
-    if (!overlay.value && !returning) history.replaceState(null, '', currentLobby());
+    if (!overlay.value && !returning && (location.pathname !== '/' || location.search)) {
+      history.replaceState(null, '', currentLobby());
+    }
     if (pendingAuto) {
       pendingAuto = false;
       start('join', true);
@@ -236,6 +239,7 @@ function pane(kind, src, target, title, intent) {
 function openTools(id) {
   if (!toolNames.includes(id)) return;
   const url = new URL('/perf/tools/', location.origin);
+  url.searchParams.set('embedded', '1');
   url.searchParams.set('panel', id);
   url.searchParams.set('team', form.team);
   if (map.value) {
@@ -257,8 +261,8 @@ function launch(target, action, code, match, team = form.team) {
   if (!target || overlay.value) return;
   const mode = sceneMode(target, preferred.value);
   const url = matchURL(location.origin, target.id, mode, code),
-    engine = new URL(url);
-  engine.searchParams.set('engine', '1');
+    engine = engineURL(location.origin, target.id, mode);
+  if (isCode(code)) engine.searchParams.set('room', code);
   const name = form.name.trim().slice(0, 20) || 'Player';
   save('dust2.name', name);
   pane('match', engine, url, target.nameZh, {
@@ -383,7 +387,7 @@ onBeforeUnmount(() => {
   <div class="lobby-shell" :inert="!!overlay" v-show="overlay?.kind !== 'match'">
     <header class="top-bar">
       <div class="top-inner">
-        <a class="brand" href="/perf/" aria-label="DUSKRAIN 对战中心" @click.prevent="setTab('play')"
+        <a class="brand" href="/" aria-label="DUSKRAIN 对战中心" @click.prevent="setTab('play')"
           ><span class="brand-mark" aria-hidden="true"
             ><svg viewBox="0 0 32 32" fill="none">
               <path d="m8 7 9 0 7 8-9 10H6l9-10-7-8Z" fill="currentColor" />
@@ -424,13 +428,10 @@ onBeforeUnmount(() => {
       </div>
       <div v-show="tab === 'play'" v-if="map" class="play-layout">
         <div class="play-grid">
-          <MapScene :map="map" :images="images[map.id]" :mode="graphics" @mode="chooseMode" /><RoomForm
-            :form="form"
-            :busy="lookingUp"
-            @launch="start"
-          />
+          <MapScene :map="map" :images="images[map.id]" :mode="graphics" @mode="chooseMode" />
+          <MapPool :maps="maps" :images="images" :selected="selected" @pick="pick" />
+          <RoomForm :form="form" :busy="lookingUp" @launch="start" />
         </div>
-        <MapPool :maps="maps" :images="images" :selected="selected" @pick="pick" />
       </div>
       <LocalShare v-if="tab === 'rooms' && !overlay" />
       <RoomDirectory

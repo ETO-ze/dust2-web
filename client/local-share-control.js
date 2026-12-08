@@ -1,7 +1,7 @@
 const hosts = new Set(['127.0.0.1', 'localhost', '[::1]']);
 export function isLocalSharePage(url) {
   const page = new URL(url);
-  return page.protocol === 'http:' && hosts.has(page.hostname) && page.pathname.startsWith('/perf/');
+  return page.protocol === 'http:' && hosts.has(page.hostname) && (page.pathname==='/' || page.pathname.startsWith('/perf/'));
 }
 
 export function mountLocalShare(container, {lobby=false} = {}) {
@@ -60,7 +60,7 @@ export function mountLocalShare(container, {lobby=false} = {}) {
   };
   copy.onclick = async () => {
     if (state?.phase !== 'ready' || !state.origin) return;
-    const url = state.origin + '/perf/';
+    const url = state.origin + '/';
     try { await navigator.clipboard.writeText(url); message.textContent = '大厅链接已复制'; }
     catch { window.prompt('复制大厅邀请链接', url); }
   };

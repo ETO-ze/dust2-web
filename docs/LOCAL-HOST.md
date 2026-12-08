@@ -39,7 +39,7 @@ npm.cmd ci --omit=dev
 .\Start-Performance.cmd
 ```
 
-启动器默认打开 [本机地图池](http://127.0.0.1:33440/perf/)。选择地图、模式和人机数量，展开「阵营与开局配置」选择 T 或 CT，再创建房间。本机试玩只需游戏服务。
+启动器默认打开 [本机地图池](http://127.0.0.1:33440/)。选择地图、模式和人机数量，展开「阵营与开局配置」选择 T 或 CT，再创建房间。本机试玩只需游戏服务。
 
 ## 邀请外地朋友
 
@@ -103,6 +103,6 @@ py -3 scripts/bots/replay_lab.py --exact replays/vitality-vs-9z-m2-mirage.dem --
 
 普通回放按采样间隔展示轨迹，`--exact` 从原生文件逐 tick 导出指定回合。坐标、视角和事件按录像时间对齐。录像无法直接给出选手意图，听声指标记录的是声响后出现明显转向的时间。验证通过的策略写入 `artifacts/bot-lab/policy.json`，新建的房间会读取它。YOLO 在服务端处理游戏自身渲染的人机视野，投掷前继续用游戏的碰撞和飞行轨迹做验证。
 
-[项目首页](../README.md) · [地图与素材来源](ASSETS.md) · [公开游戏](https://cs2.duskrain.cn/perf/)
+[项目首页](../README.md) · [地图与素材来源](ASSETS.md) · [公开游戏](https://cs2.duskrain.cn/)
 
 ![房主开启公网邀请后，房间面板中提供复制邀请链接按钮。](screenshots/selfhost-room-invite.webp)

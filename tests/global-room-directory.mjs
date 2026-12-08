@@ -10,11 +10,14 @@ test('cross-map links preserve the graphics preference and only start the chosen
     ['quality', true, '/perf/quality/'], ['performance', true, '/perf/'], ['quality', false, '/perf/'],
   ]) {
     const url = new URL(directoryJoinPath({...room, qualityAvailable}, graphics), 'https://game.test');
-    assert.equal(url.pathname, prefix + 'play/de_mirage/');
+    assert.equal(url.pathname, '/');
+    assert.equal(url.searchParams.get('map'),'de_mirage');
+    assert.equal(url.searchParams.get('mode'),prefix.includes('quality')?'quality':'performance');
     const changes = [], replace = value => changes.push(value.href);
     assert.deepEqual(consumeDirectoryJoin(url, replace), {code:'ABCD', mode:'deathmatch'});
     assert.equal(changes.length, 1);
-    assert.equal(url.search, '?room=ABCD');
+    assert.equal(url.searchParams.get('room'),'ABCD');
+    assert.equal(url.searchParams.has('join'),false);
     assert.equal(consumeDirectoryJoin(url, replace), null);
     assert.equal(changes.length, 1);
   }
@@ -72,14 +75,14 @@ test('all human rooms show map, mode, names, replaceable bot seats and map-speci
   assert.match(mirage.children[0].children[0].textContent, /荒漠迷城 · 团队死斗/);
   assert.match(mirage.children[0].children[1].textContent, /9 名人机 · 可加入 9 人/);
   assert.equal(mirage.children[0].children[2].textContent, '在线玩家　' + room.players[0]);
-  assert.match(mirage.children[1].href, /^\/perf\/quality\//);
+  assert.match(mirage.children[1].href, /^\/\?map=de_mirage&mode=quality&/);
   assert.equal(nuke.children[1].textContent, '重新加入 · 高帧率');
-  assert.match(nuke.children[1].href, /^\/perf\/play\/de_nuke\//);
+  assert.match(nuke.children[1].href, /^\/\?map=de_nuke&mode=performance&/);
   assert.equal(full.children[1].tag, 'span');
   assert.equal(full.children[1].textContent, '已满员');
   graphics = 'performance';
   directory.render();
-  assert.match(list.children[0].children[1].href, /^\/perf\/play\//);
+  assert.match(list.children[0].children[1].href, /^\/\?map=de_\w+&mode=performance&/);
   directory.dispose();
 });
 

@@ -10,7 +10,9 @@ import { BotUtilityTimeline } from '../server/bot-utility-timeline.js';
 test('old room invites require confirmation, directory joins consume explicit intent and the engine stays private', () => {
   const host = 'https://test.invalid',
     shared = matchURL(host, 'de_mirage', 'quality', 'ROOM42');
-  assert.equal(shared.pathname, '/perf/quality/play/de_mirage/');
+  assert.equal(shared.pathname, '/');
+  assert.equal(shared.searchParams.get('mode'),'quality');
+  assert.deepEqual(readEntry(new URL('/perf/quality/play/de_mirage/?room=ROOM42',host)),readEntry(shared));
   assert.equal(readEntry(shared).autoJoin, false);
   const directory = new URL(shared);
   directory.searchParams.set('matchMode', 'deathmatch');

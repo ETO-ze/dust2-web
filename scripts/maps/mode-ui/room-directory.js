@@ -12,13 +12,15 @@ function availableRooms(rooms) {
 export function directoryJoinPath(room, graphics) {
   if (!mapId.test(room.mapId) || !roomCode.test(room.code) || !Object.hasOwn(modeLabels, room.mode)) return null;
   const quality = graphics === 'quality' && room.qualityAvailable;
-  const params = new URLSearchParams({room:room.code, join:'1', matchMode:room.mode});
-  return '/perf/' + (quality ? 'quality/' : '') + 'play/' + room.mapId + '/?' + params;
+  const params = new URLSearchParams({map:room.mapId, mode:quality?'quality':'performance', room:room.code, join:'1', matchMode:room.mode});
+  return '/?' + params;
 }
 
 // A plain ?room= invitation keeps its usual confirmation. Only directory links start a join.
 export function consumeDirectoryJoin(url, replace) {
-  if (!/^\/perf\/(?:quality\/)?play\/de_[a-z0-9_]+\/$/.test(url.pathname) || url.searchParams.get('join') !== '1') return null;
+  const inGame=/^\/perf\/(?:quality\/)?play\/de_[a-z0-9_]+\/$/.test(url.pathname) ||
+    url.pathname==='/' && mapId.test(url.searchParams.get('map')||'');
+  if (!inGame || url.searchParams.get('join') !== '1') return null;
   const code = url.searchParams.get('room'), mode = url.searchParams.get('matchMode');
   url.searchParams.delete('join');
   url.searchParams.delete('matchMode');

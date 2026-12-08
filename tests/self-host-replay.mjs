@@ -8,7 +8,7 @@ import {selectPrivateRoute} from '../server/private-map-navigation.js';
 const model={turns:{step:{q:[250,500,750]}},bursts:{rifle:{q:[2,2,2]}},pauses:{rifle:{q:[450,450,450]}}};
 test('a loopback invite navigates to the shared room and strips the private engine flag',async()=>{
  const host='https://one-two.trycloudflare.com',url=new URL(await roomInvite({page:'http://127.0.0.1:33557/perf/play/de_dust2/?engine=1',room:'JT2AB',mode:'deathmatch',loadStatus:async()=>Response.json({origin:host})}));
- assert.equal(url.origin,host);assert.equal(url.pathname,'/perf/play/de_dust2/');assert.deepEqual(Object.fromEntries(url.searchParams),{room:'JT2AB',join:'1',matchMode:'deathmatch'});
+ assert.equal(url.origin,host);assert.equal(url.pathname,'/');assert.deepEqual(Object.fromEntries(url.searchParams),{map:'de_dust2',mode:'performance',room:'JT2AB',join:'1',matchMode:'deathmatch'});
  assert.equal(validShareOrigin(host+'.example'),false);
  await assert.rejects(roomInvite({page:'http://localhost:3000/perf/play/de_train/',room:'ROOM4',loadStatus:async()=>Response.json({origin:null})}));
  const direct=await roomInvite({page:host+'/perf/quality/play/de_mirage/',room:'ABC999',loadStatus:()=>assert.fail()});assert.equal(new URL(direct).origin,host);

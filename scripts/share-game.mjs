@@ -140,7 +140,7 @@ export async function serve(root, port, signal) {
       if(!published && Date.now()>deadline) throw startupError(reason || '公网健康检查超时，请检查 DNS、出站网络或稍后重试。');
       if(origin&&!published) {
         try { await validateGame(origin); published=true; } catch {}
-        if(published) console.log('好友大厅 '+origin+'/perf/\n房主可从此地址开房，在房间面板复制邀请链接。按 Ctrl+C 停止分享。');
+        if(published) console.log('好友大厅 '+origin+'/\n房主可从此地址开房，在房间面板复制邀请链接。按 Ctrl+C 停止分享。');
       }
       if(published) await publish();
       await delay(published?2000:600);
@@ -160,7 +160,7 @@ export async function main(args) {
   if(!Number.isInteger(port)||port<1024||port>65535||!['start','stop','status'].includes(action))
     throw Error('用法：node scripts/share-game.mjs start|status|stop [九图端口]');
   if(action==='start')return serve(root,port);
-  if(action==='status'){const origin=await shareStatus(root,port);console.log(origin?origin+'/perf/':'暂无可用邀请链接');return;}
+  if(action==='status'){const origin=await shareStatus(root,port);console.log(origin?origin+'/':'暂无可用邀请链接');return;}
   if(await requestShareStop(root,port)) console.log('已请求关闭此游戏的临时分享。');
   else console.log('此端口没有正在运行的分享任务。');
 }

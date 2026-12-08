@@ -174,10 +174,20 @@ const server=http.createServer(async(req,res)=>{
   }
   const url=new URL(req.url,'http://localhost');
   let p=url.pathname;
-  if(p==='/perf'||p==='/'){res.writeHead(302,{Location:'/perf/'}).end();return;}
+  if(['/perf','/perf/','/index.html','/private.html','/portal-tools.html','/perf/index.html','/perf/private.html'].includes(p)){
+    res.writeHead(308,{Location:'/'+url.search}).end();return;
+  }
   const portalHTML=path.join(dist,'scripts/maps/mode-ui/index.html');
-  if(p==='/perf/'){file(req,res,portalHTML);return;}
-  if(p==='/perf/tools/'){file(req,res,path.join(dist,'portal-tools.html'));return;}
+  if(p==='/'){file(req,res,portalHTML);return;}
+  const legacy=/^\/play\/(de_[a-z0-9]+)(?:\/(?:index\.html|private\.html|portal-tools\.html)?)?$/.exec(p);
+  if(legacy&&maps.has(legacy[1])){
+    url.searchParams.set('map',legacy[1]);if(!url.searchParams.has('mode'))url.searchParams.set('mode',qualityPacks.has(legacy[1])?'quality':'performance');
+    res.writeHead(308,{Location:'/'+url.search}).end();return;
+  }
+  if(p==='/perf/tools/'){
+    if(url.searchParams.get('embedded')!=='1'||req.headers['sec-fetch-dest']==='document'){res.writeHead(308,{Location:'/'+url.search}).end();return;}
+    file(req,res,path.join(dist,'portal-tools.html'));return;
+  }
   if(p==='/perf/rooms.json'){json(res,200,await performanceRooms());return;}
   if(p==='/perf/graphics.json'){
     json(res,200,{maps:PERFORMANCE_MAPS.filter(({id})=>maps.has(id)).map(({id})=>({
@@ -236,7 +246,10 @@ const server=http.createServer(async(req,res)=>{
   }
   const play=/^\/perf\/play\/(de_[a-z0-9]+)\/(|private-map\.json|health)$/.exec(p);
   if(play&&maps.has(play[1])&&(!quality||qualityPacks.has(play[1]))){
-    if(!play[2] && url.searchParams.get('engine')!=='1'){file(req,res,portalHTML);return;}
+    if(!play[2] && (url.searchParams.get('engine')!=='1' || req.headers['sec-fetch-dest']==='document')){
+      url.searchParams.set('map',play[1]);url.searchParams.set('mode',quality?'quality':'performance');
+      res.writeHead(308,{Location:'/'+url.search}).end();return;
+    }
     if(!play[2]){let html=fs.readFileSync(path.join(dist,'private.html'),'utf8').replace('<!-- MAP_LIBRARY_BASE -->','<base href="/perf/">');
       if(!html.includes('<base href="/perf/">'))html=html.replace('<head>','<head><base href="/perf/">');
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'}).end(req.method==='HEAD'?undefined:html);return;}
@@ -275,7 +288,7 @@ server.on('upgrade',async(req,socket,head)=>{
     });
   }catch{socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');}
 });
-server.listen(port,'127.0.0.1',()=>console.log('Performance map pool: http://127.0.0.1:'+server.address().port+'/perf/'));
+server.listen(port,'127.0.0.1',()=>console.log('Performance map pool: http://127.0.0.1:'+server.address().port+'/'));
 function shutdown(){localShare.shutdown();clearInterval(reap);for(const w of workers.values())w.child.kill();server.close();}
 for(const signal of ['SIGINT','SIGTERM'])process.once(signal,shutdown);
 if(process.send)process.once('disconnect',shutdown);

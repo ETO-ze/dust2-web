@@ -18,7 +18,7 @@ export function readEntry(url, saved = {}) {
     code: isCode(code) ? code : '',
     match: params.get('matchMode') === 'deathmatch' ? 'deathmatch' : 'defuse',
     autoJoin: Boolean(
-      path &&
+      (path || url.pathname === '/') &&
         isCode(code) &&
         params.get('join') === '1' &&
         ['defuse', 'deathmatch'].includes(params.get('matchMode'))
@@ -31,7 +31,7 @@ export function sceneMode(map, preferred) {
 }
 
 export function lobbyURL(origin, { map, mode, tab, code }) {
-  const url = new URL('/perf/', origin);
+  const url = new URL('/', origin);
   if (isMap(map)) url.searchParams.set('map', map);
   if (isMode(mode)) url.searchParams.set('mode', mode);
   if (tabs.includes(tab) && tab !== 'play') url.searchParams.set('tab', tab);
@@ -42,11 +42,16 @@ export function lobbyURL(origin, { map, mode, tab, code }) {
 // The public URL can be shared. The embedded engine marker never goes into an invitation.
 export function matchURL(origin, map, graphics, code) {
   if (!isMap(map) || !isMode(graphics)) throw new Error('地图入口无效');
+  return lobbyURL(origin, {map, mode:graphics, code});
+}
+
+export function engineURL(origin, map, graphics) {
+  if (!isMap(map) || !isMode(graphics)) throw new Error('地图入口无效');
   const url = new URL(
     '/perf/' + (graphics === 'quality' ? 'quality/' : '') + 'play/' + map + '/',
     origin
   );
-  if (isCode(code)) url.searchParams.set('room', code);
+  url.searchParams.set('engine', '1');
   return url;
 }
 

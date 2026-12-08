@@ -1,12 +1,12 @@
 param([switch]$NoBrowser, [ValidateRange(1024,65535)] [int]$Port = 33440)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
-$url = "http://127.0.0.1:$Port/perf/"
+$url = "http://127.0.0.1:$Port/"
 $preview = Join-Path $repo 'artifacts\performance-maps'
 
 function Test-Preview {
     try {
-        $status = Invoke-RestMethod -Uri ($url + 'health') -TimeoutSec 2
+        $status = Invoke-RestMethod -Uri ($url + 'perf/health') -TimeoutSec 2
         return ($status.ok -eq $true -and $status.maps -eq 9)
     } catch { return $false }
 }
