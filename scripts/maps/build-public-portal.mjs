@@ -14,3 +14,4 @@ await build({root,configFile:false,publicDir:false,base:'/portal-client/',plugin
  outDir,emptyOutDir:false,target:'es2022',rolldownOptions:{input:path.join(root,'scripts/maps/mode-ui/index.html')}
 }});
 await fs.rename(path.join(outDir,'scripts/maps/mode-ui/index.html'),path.join(outDir,'index.html'));
+await fs.copyFile(path.join(root,'public/sw.js'),path.join(outDir,'sw.js'));

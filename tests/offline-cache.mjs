@@ -166,6 +166,15 @@ for(const prefix of ['/dust2/','/'])test(`offline shell follows minified imports
   if(prefix!=='/')assert.equal(await f.dispatch('https://example.test/'),undefined);
 });
 
+test('an installed lobby follows an online redirect from its retired entry',async()=>{
+  const f=await workerFixture('/');await f.install();
+  const response={type:'opaqueredirect',status:0,ok:false};
+  f.routes.set(f.base+'index.html?room=ROOM12',{clone:()=>response});
+  assert.equal(await f.dispatch('index.html?room=ROOM12','navigate'),response);
+  f.routes.clear();
+  assert.match(await(await f.dispatch('index.html','navigate')).text(),/Offline lobby v1/);
+});
+
 test('interrupted shell update retains the previous complete offline lobby',async()=>{
   const f=await workerFixture();await f.install();
   f.put('','<title>v2 incomplete</title><script src="assets/missing.js"></script>','text/html');

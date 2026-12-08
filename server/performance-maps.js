@@ -28,7 +28,7 @@ const qualityPacks=findQualityPacks(root,maps,
 const workers=new Map();
 const idleMs=120000, maxWorkers=2;
 const heavy=new Set(['de_inferno','de_cache','de_ancient','de_train']);
-const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.html':'text/html; charset=utf-8','.json':'application/json','.gltf':'model/gltf+json','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.avif':'image/avif','.webp':'image/webp','.svg':'image/svg+xml','.hdr':'application/octet-stream','.ogg':'audio/ogg','.mp3':'audio/mpeg','.woff2':'font/woff2','.ttf':'font/ttf'};
+const types={'.webmanifest':'application/manifest+json','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.html':'text/html; charset=utf-8','.json':'application/json','.gltf':'model/gltf+json','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.avif':'image/avif','.webp':'image/webp','.svg':'image/svg+xml','.hdr':'application/octet-stream','.ogg':'audio/ogg','.mp3':'audio/mpeg','.woff2':'font/woff2','.ttf':'font/ttf'};
 const json=(res,code,data)=>res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(data));
 function file(req,res,location,immutable=false){
   if(!fs.existsSync(location)||!fs.statSync(location).isFile()){res.writeHead(404).end();return;}
@@ -179,6 +179,10 @@ const server=http.createServer(async(req,res)=>{
   }
   const portalHTML=path.join(dist,'scripts/maps/mode-ui/index.html');
   if(p==='/'){file(req,res,portalHTML);return;}
+  if(p==='/sw.js'||p==='/manifest.webmanifest'||/^\/icons\/icon-(192|512)\.png$/.test(p)){
+    const name=p.slice(1),source=path.join(publicDir,name);
+    file(req,res,fs.existsSync(source)?source:path.join(dist,name));return;
+  }
   const legacy=/^\/play\/(de_[a-z0-9]+)(?:\/(?:index\.html|private\.html|portal-tools\.html)?)?$/.exec(p);
   if(legacy&&maps.has(legacy[1])){
     url.searchParams.set('map',legacy[1]);if(!url.searchParams.has('mode'))url.searchParams.set('mode',qualityPacks.has(legacy[1])?'quality':'performance');

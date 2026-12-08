@@ -73,7 +73,14 @@ self.addEventListener('fetch',event=>{
   if(request.mode==='navigate'){
     if(url.pathname!==SCOPE.pathname&&url.pathname!==new URL('index.html',SCOPE).pathname)return;
     event.respondWith((async()=>{
-      try{const response=await fetch(request);if(!response.ok)throw new Error('大厅暂时不可用');event.waitUntil(cacheShellResponse(response.clone()).catch(()=>{}));return response;}
+      try{
+        const response=await fetch(request);
+        // Navigations use manual redirects. Chrome exposes the response as
+        // opaqueredirect with status 0 and follows it after respondWith returns.
+        if(response.type==='opaqueredirect')return response;
+        if(!response.ok)throw new Error('大厅暂时不可用');
+        event.waitUntil(cacheShellResponse(response.clone()).catch(()=>{}));return response;
+      }
       catch{const cache=await caches.open(SHELL);return await cache.match(HOME)||new Response('<!doctype html><meta charset="utf-8"><title>Dust II</title><h1>尚未保存离线大厅</h1><p>请联网打开一次；多人对战需要网络。</p>',{status:503,headers:{'content-type':'text/html; charset=utf-8'}});}
     })());return;
   }

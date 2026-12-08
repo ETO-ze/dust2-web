@@ -15,14 +15,16 @@ test('one lobby serves the root, preserves old room invitations and embeds the m
     writeFile(path.join(ui,'index.html'),'<main>Lobby</main>'),
     writeFile(path.join(root,'private.html'),'<head></head><main>Match</main>'),
     writeFile(path.join(root,'portal-tools.html'),'<main>Settings</main>'),
+    writeFile(path.join(root,'sw.js'),'/* updated worker */'),
   ]);
-  const server=spawn(process.execPath,['server/performance-maps.js'],{env:{...process.env,PORT:'0',PERF_MAP_ROOT:root,PERF_GAME_DIST:root},stdio:['ignore','pipe','inherit','ipc']});
+  const server=spawn(process.execPath,['server/performance-maps.js'],{env:{...process.env,PORT:'0',PERF_MAP_ROOT:root,PERF_GAME_DIST:root,PERF_PUBLIC_DIR:root},stdio:['ignore','pipe','inherit','ipc']});
   const closed=once(server,'exit');
   t.after(async()=>{if(server.connected)server.disconnect();await closed;await rm(root,{recursive:true,force:true});});
   const [line]=await once(server.stdout,'data',{signal:AbortSignal.timeout(10000)});
   const origin=line.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0];
   const get=(p,headers={})=>fetch(new URL(p,origin),{redirect:'manual',headers});
   assert.equal(await (await get('/')).text(),'<main>Lobby</main>');
+  assert.equal(await (await get('/sw.js')).text(),'/* updated worker */');
   for(const entry of ['/perf','/perf/','/index.html','/play/de_train/','/play/de_train/index.html','/perf/play/de_train/']){
     const res=await get(entry+'?room=ROOM42&join=1&matchMode=deathmatch');
     assert.equal(res.status,308);
