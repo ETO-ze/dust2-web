@@ -8,18 +8,18 @@
 
 | 文件 | 来源 | 用途 |
 | --- | --- | --- |
-| `game.tgz` 与 `SHA256SUMS.txt` | [一键联机发行版](https://github.com/ETO-ze/dust2-web/releases/tag/online-v1.4.0-perf.7.1) | 预构建网页、服务端、启动器、配套源码与本地人机模型 |
-| `maps-v1.tgz` | [同一版本的九图地图包](https://github.com/ETO-ze/dust2-web/releases/tag/online-v1.4.0-perf.7.1) | 九图地图池、导航、碰撞及雷达 |
+| `game.tgz` 与 `SHA256SUMS-doors.txt` | [一键联机发行版](https://github.com/ETO-ze/dust2-web/releases/tag/online-v1.4.0-perf.7.1) | 预构建网页、服务端、启动器、配套源码与本地人机模型 |
+| `maps-v1-doors.tgz` | [修复互动门的九图地图包](https://github.com/ETO-ze/dust2-web/releases/download/online-v1.4.0-perf.7.1/maps-v1-doors.tgz) | 九图地图池、导航、碰撞及雷达 |
 | `media.tgz` | [通用素材发行页](https://github.com/ETO-ze/dust2-web/releases/tag/online-v1.4.0-perf.6) | 探员、装备、声音等共用素材，约 944 MB |
 
-`SHA256SUMS.txt` 一次列出三个文件的校验值。开服包与官网的更新节奏独立。复现本章请使用表中指定的三个附件。
+在发行页下载 [校验文件](https://github.com/ETO-ze/dust2-web/releases/download/online-v1.4.0-perf.7.1/SHA256SUMS-doors.txt)，可同时核对三个压缩包。已安装同版的玩家可在关闭本地房间后，将新地图包解压到现有的 `game/maps-v1`。开服包与官网的更新节奏独立。复现本章请使用表中指定的三个附件。
 
 ## Windows 开服
 
 在压缩包所在目录打开 PowerShell。先核对文件，以下命令在缺包或校验失败时会报出文件名。
 
 ```powershell
-Get-Content .\SHA256SUMS.txt | ForEach-Object {
+Get-Content .\SHA256SUMS-doors.txt | ForEach-Object {
     $expected, $file = $_ -split '\s+', 2
     if ((Get-FileHash -LiteralPath $file -Algorithm SHA256 -ErrorAction Stop).Hash -ne $expected) {
         throw "SHA-256 mismatch: $file"
@@ -32,7 +32,7 @@ Get-Content .\SHA256SUMS.txt | ForEach-Object {
 ```powershell
 New-Item -ItemType Directory -Force -Path game,game/maps-v1,game/public | Out-Null
 tar -xzf game.tgz -C game
-tar -xzf maps-v1.tgz -C game/maps-v1
+tar -xzf maps-v1-doors.tgz -C game/maps-v1
 tar -xzf media.tgz -C game/public
 cd game
 npm.cmd ci --omit=dev
@@ -59,12 +59,12 @@ node scripts/share-game.mjs stop 33440
 
 ## Linux 或 macOS
 
-先按平台安装 Node.js 和官方 `cloudflared`，保持 `cloudflared --version` 可用即可分享。Linux 使用 `sha256sum -c SHA256SUMS.txt`，macOS 使用 `shasum -a 256 -c SHA256SUMS.txt`。[连接器下载](https://developers.cloudflare.com/tunnel/downloads/)
+先按平台安装 Node.js 和官方 `cloudflared`，保持 `cloudflared --version` 可用即可分享。Linux 使用 `sha256sum -c SHA256SUMS-doors.txt`，macOS 使用 `shasum -a 256 -c SHA256SUMS-doors.txt`。[连接器下载](https://developers.cloudflare.com/tunnel/downloads/)
 
 ```sh
 mkdir -p game/maps-v1 game/public
 tar -xzf game.tgz -C game
-tar -xzf maps-v1.tgz -C game/maps-v1
+tar -xzf maps-v1-doors.tgz -C game/maps-v1
 tar -xzf media.tgz -C game/public
 cd game
 npm ci --omit=dev

@@ -3,16 +3,21 @@ import argparse
 import hashlib
 import json
 import subprocess
+import sys
 import tarfile
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(root/'scripts/maps'))
+from door_visuals import validate_archive
 ap = argparse.ArgumentParser()
 ap.add_argument("dist", type=Path)
 ap.add_argument("output", type=Path)
 ap.add_argument("--media",type=Path,required=True,help="Verified shared media.tgz from online-v1.4.0-perf.6")
 ap.add_argument("--maps", type=Path, help="Map archive distributed with this program")
 args = ap.parse_args()
+if args.maps:
+    validate_archive(args.maps)
 dist, output = args.dist.resolve(), args.output.resolve()
 output.mkdir(parents=True, exist_ok=True)
 entries = {}
@@ -25,7 +30,7 @@ def add(file, name=None):
 for name in ("Share-Game.cmd","Start-Performance.cmd","Start-Bot-Lab.cmd","LICENSE.md","THIRD-PARTY-NOTICES.md",
              "package.json","package-lock.json","vite.config.js","index.html","private.html","portal-tools.html",
              "scripts/start-performance.ps1","scripts/share-game.mjs","scripts/package-selfhost.py",
-             "scripts/maps/navigation-movement.mjs","scripts/maps/load-private-physics.mjs","scripts/maps/transport-schema.mjs",
+             "scripts/maps/navigation-movement.mjs","scripts/maps/load-private-physics.mjs","scripts/maps/transport-schema.mjs","scripts/maps/door_visuals.py",
              "scripts/weapon-assets/list-packaged-skins.mjs","scripts/demos/probe-camera-poses.py","scripts/demos/measure-camera-poses.mjs",
              "docs/LOCAL-HOST.md","docs/ASSETS.md","public/sw.js","public/manifest.webmanifest"):
     add(root/name)
@@ -63,12 +68,14 @@ with tarfile.open(asset.with_suffix(".part"),"w:gz",compresslevel=4) as tar:
     for name,f in sorted(entries.items()):tar.add(f,name,recursive=False)
 asset.with_suffix(".part").replace(asset)
 with asset.open("rb") as stream:digest=hashlib.file_digest(stream,"sha256").hexdigest()
-maps_hash = "88ebc7f9cc72436171eb34ff8e4bdcf40a365c9476478ca9f39395f9bed60ba8"
+maps_hash = "342eb0be0326d723a780e7d5cc6e3360d3989fe32465249a0c54481a862a419a"
+maps_filename = "maps-v1-doors.tgz"
 if args.maps:
+    maps_filename = args.maps.name
     with args.maps.open("rb") as stream:
         maps_hash = hashlib.file_digest(stream, "sha256").hexdigest()
 (output/"SHA256SUMS.txt").write_text(digest+"  game.tgz\n"+
-    maps_hash+"  maps-v1.tgz\n"+
+    maps_hash+"  "+maps_filename+"\n"+
     "b64df5d70e072d95a44f188b09473b0482d375ded2cef8c8ee0bac5ceaaff9ba  media.tgz\n",encoding="ascii")
 print(len(entries),"files",asset.stat().st_size,"bytes",digest)
 

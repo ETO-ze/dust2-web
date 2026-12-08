@@ -5,6 +5,7 @@ import hashlib
 import json
 import pathlib
 import shutil
+from door_visuals import definitions_for, validate_leaves
 
 def read(path):
     return json.loads(path.read_bytes())
@@ -52,6 +53,7 @@ def main():
         policy=read(folder/'entity-collision-policy.json')
         audit=read(folder/'navigation-audit.json')
         model=read(folder/'render/map.gltf')
+        validate_leaves(model, definitions_for(mapdata), mapdata['id'])
         assert not model.get('images') and not model.get('textures')
         validate_model(model,folder/'render/map.bin')
         assert all(r['passed'] for r in audit['routes']) and len(audit['routes'])==4

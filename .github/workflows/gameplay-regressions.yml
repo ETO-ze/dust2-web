@@ -54,6 +54,8 @@ jobs:
           node --test tests/c4-blast.mjs tests/rotating-radar.mjs
           tests/round-mvp.mjs tests/room-cosmetics.mjs
           tests/private-map-glass.mjs tests/private-map-ladders.mjs
+      - name: Check that interactive doors are renderable in map archives
+        run: python3 tests/door-visuals.py
       - name: Build both web game entry points
         env:
           DUSTII_REVIEW_BUILD: '1'
