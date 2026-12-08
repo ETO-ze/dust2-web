@@ -8,7 +8,7 @@
 - 地图构建和本地开服包都会校验互动门是否挂在可见场景中，门扇标识和可绘制网格须与同版本的服务器定义一致。
 - 使用 Chrome 实测四图进房、核子危机重复进房和炼狱小镇高画质进房。逐扇检查了开关位置，并以三个本地客户端验证了中途加入、通行和回合重置。
 - 本地部署使用 [修复后的九图地图包](https://github.com/ETO-ze/dust2-web/releases/download/online-v1.4.0-perf.7.1/maps-v1-doors.tgz) 和 [SHA-256 校验文件](https://github.com/ETO-ze/dust2-web/releases/download/online-v1.4.0-perf.7.1/SHA256SUMS-doors.txt)。
-- 公网部署状态：等待全部房间清空。
+- 北京时间 2026-12-08 21:35 公网已上线。验证了唯一大厅入口、九图目录、四图模型与压缩资源；在公网 Chrome 连续两次进入核子危机，并核对了 WSS 建房、加入、退出及房间释放。
 
 ## 2026-12-08 · 统一游戏入口
 
