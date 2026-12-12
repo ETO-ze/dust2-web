@@ -1,6 +1,6 @@
 # Third-party notices
 
-The MIT license covers the original source code and documentation contributed to dust2-web. Third-party components and content retain their respective licenses and copyrights.
+The [Dust2 Web Noncommercial License](LICENSE.md) covers the original project materials identified there. Commercial use requires prior written permission from the relevant rights holders. Third-party components and content retain their respective licenses and copyrights.
 
 ## Counter-Strike content
 

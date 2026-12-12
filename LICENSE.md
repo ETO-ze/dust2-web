@@ -1,21 +1,27 @@
-MIT License
+# Dust2 Web 非商业使用许可
 
 Copyright (c) 2026 the dust2-web contributors
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+**仅限非商业使用。未经相关权利人事先书面许可，禁止商用。**
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+本许可适用于随本许可发布、且项目权利人有权授权的原创代码、文档和原创美术资源（合称“本项目”）。本许可同样约束下列活动中使用的本项目修改版及其可识别的部分。
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+## 允许的使用
+
+在遵守以下条件的前提下，您可以在全球范围内免费、非独占地为非商业目的使用、运行、复制、研究、修改、展示和分发本项目。例如，您可以个人游玩、学习开发、与朋友联机，或开设不以商业收益为目的的免费社区服务器。
+
+## 商业使用限制
+
+商业使用指为了获取直接或间接经济利益或商业优势而使用本项目。未取得相关权利人的事先书面授权，不得出售或出租本项目、收费提供部署或托管服务、运营收费服务器、销售会员或虚拟物品、通过广告或推广分成变现，或将本项目用于商业产品、服务或营销活动。免费提供访问的同时通过上述方式获益，也属于商业使用。
+
+## 分发条件
+
+分发本项目或其修改版时，须保留版权声明、完整的本许可和适用的第三方声明，明确标注所做修改，并将本许可原样随受本许可约束的部分一并提供。您不得向他人授予本许可未授予的商业使用权。
+
+## 权利边界
+
+本许可不改变此前已按其他许可（包括 MIT）发布的版本所授予的权利。第三方代码、模型、地图、贴图、音频、字体及单独授权的内容继续适用各自的许可和权利声明，详见[第三方声明](THIRD-PARTY-NOTICES.md)。本许可不授予任何商标权，不限制法律规定无须许可即可行使的权利。未明确授予的权利由相关权利人保留。
+
+## 免责声明
+
+本项目按现状提供。在适用法律允许的范围内，权利人不作任何明示或默示的保证，也不对因使用或无法使用本项目而造成的损失承担责任。
