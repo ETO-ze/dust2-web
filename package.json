@@ -2,7 +2,7 @@
   "name": "dust2-web",
   "version": "1.4.0-perf.7.1",
   "private": true,
-  "license": "SEE LICENSE IN LICENSE.md",
+  "license": "UNLICENSED",
   "type": "module",
   "description": "Dust2 inspired personal browser FPS with authoritative multiplayer and bots",
   "scripts": {

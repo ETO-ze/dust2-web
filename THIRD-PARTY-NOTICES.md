@@ -1,6 +1,6 @@
 # Third-party notices
 
-The [Dust2 Web Noncommercial License](LICENSE.md) covers the original project materials identified there. Commercial use requires prior written permission from the relevant rights holders. Third-party components and content retain their respective licenses and copyrights.
+All rights to the original project materials are reserved. See the [rights notice](LICENSE.md). Third-party components and content retain their respective licenses and copyrights.
 
 ## Counter-Strike content
 

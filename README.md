@@ -1,5 +1,7 @@
 # DUSKRAIN · 网页战术对战
 
+> **保留全部权利，未授予商业或非商业使用许可。** 本仓库公开展示，下载链接及教程不构成授权。详见[权利声明](LICENSE.md)。
+
 Dust2 Web 是一款在浏览器中游玩的 5 对 5 第一人称对战游戏。从大厅加入现有房间，或自己选地图、画面模式和人机数量开一局。
 
 [进入游戏](https://cs2.duskrain.cn/) · [用自己的电脑开服并邀请朋友](docs/LOCAL-HOST.md)
@@ -50,4 +52,4 @@ Dust2 Web 的公开联机对局运行在 **雨云云服务器（RainYun）** 上
 
 九图服务器和浏览器客户端在同一发行页提供。发布附件附带 SHA-256 校验文件，安装步骤与本地验证方法见[九图运行说明](docs/NINE-MAPS-LOBBY.md)。另可下载[Android 与 Windows 在线客户端](https://github.com/ETO-ze/dust2-web/releases/tag/online-v1.2.0-cdn.1)及[独立离线版](https://github.com/ETO-ze/dust2-web/releases/tag/offline-v0.2.0)。
 
-本项目由 GPT-6 参与开发。触控、离线运行与部分人机设计参考了 [dust2-offline](https://github.com/henhaogame/dust2-offline)。本项目与 Valve 无隶属关系。**仅限非商业使用，未经书面授权禁止商用。** 详见[非商业使用许可](LICENSE.md)。地图、音乐、外观及第三方组件的来源和使用条件见[第三方声明](THIRD-PARTY-NOTICES.md)与[素材来源](docs/ASSETS.md)。
+本项目由 GPT-6 参与开发。触控、离线运行与部分人机设计参考了 [dust2-offline](https://github.com/henhaogame/dust2-offline)。本项目与 Valve 无隶属关系。详见[权利声明](LICENSE.md)。地图、音乐、外观及第三方组件的来源和使用条件见[第三方声明](THIRD-PARTY-NOTICES.md)与[素材来源](docs/ASSETS.md)。
