@@ -5,7 +5,8 @@ import assignments from './map-finishes/assignments.json' with {type:'json'};
 import arena from './arena-finishes/palette.json' with {type:'json'};
 import plates from './plane-finishes.json' with {type:'json'};
 
-let texturePromise, arenaPixels;
+let texturePromise;
+const arenaPixels = new Map();
 async function unpack({side, finishes, packed}) {
   const source = atob(packed);
   const compressed = new Uint8Array(source.length);
@@ -45,14 +46,17 @@ function makeTexture(pixels, side, finishes, profiles) {
   return texture;
 }
 
-export async function loadFlatSurfaceDetail(mapId) {
+export async function loadFlatSurfaceDetail(mapId, {compact = false} = {}) {
   if (Object.hasOwn(arena.mapLayers, mapId)) {
     // Keep the decoded tiles shared while each map owns a disposable GPU texture.
-    arenaPixels ??= import('./arena-finishes/shared.js').then(unpack).catch(error => {
-      arenaPixels = undefined;
-      throw error;
-    });
-    const {pixels, side, finishes} = await arenaPixels;
+    if (!arenaPixels.has(compact)) {
+      const source = compact ? import('./arena-finishes/compact.js') : import('./arena-finishes/shared.js');
+      arenaPixels.set(compact, source.then(unpack).catch(error => {
+        arenaPixels.delete(compact);
+        throw error;
+      }));
+    }
+    const {pixels, side, finishes} = await arenaPixels.get(compact);
     const texture = makeTexture(pixels, side, finishes, {[mapId]:[0,4,1,1,[1,1,1]]});
     texture.name = mapId + ' arena surfaces';
     texture.userData.mapTiles = true;
@@ -91,6 +95,14 @@ const finishUniforms = `
     float crossGrain = textureGrad(uSurfaceDetail,vec3(crossUV(p)+vec2(.27,.63),layer),crossUV(dx),crossUV(dy)).r;
     return mix(first,crossGrain,.28);
   }
+  // The architectural panels have hard edges. One projection per face keeps
+  // its seams straight and avoids multi-axis texture reads on sloped surfaces.
+  float panelFinish(vec3 p, vec3 dx, vec3 dy, vec3 n, float layer) {
+    vec3 a = abs(n);
+    if (a.y >= max(a.x,a.z)) return textureGrad(uSurfaceDetail,vec3(p.xz,layer),dx.xz,dy.xz).r;
+    if (a.x >= a.z) return textureGrad(uSurfaceDetail,vec3(p.zy,layer),dx.zy,dy.zy).r;
+    return textureGrad(uSurfaceDetail,vec3(p.xy,layer),dx.xy,dy.xy).r;
+  }
   float directionalFinish(vec3 p, vec3 dx, vec3 dy, float layer) {
     vec3 normal = abs(cross(dx,dy));
     float largest = max(max(normal.x,normal.y),max(normal.z,1e-20));
@@ -128,7 +140,8 @@ const arenaUniforms = `
     float facing=dot(normal,uArenaKey);
     float orientation=.75+.17*smoothstep(-.50,-.10,facing)
                          +.12*smoothstep(.33,.71,facing)+.075*normal.y;
-    return pigment*plate*orientation;
+    // Baked occlusion keeps doorways and deep recesses readable at range.
+    return mix(pigment*plate*orientation,source, .26 + .18*chroma);
   }
   vec3 arenaNormal(vec3 n) {
     return n * inversesqrt(max(dot(n,n),1e-20));
@@ -150,13 +163,13 @@ export function applySurfaceDetail(material, texture, mapId) {
   const finishes = texture.userData.finishes;
   const local = texture.userData.mapTiles === true;
   const rules = local ? assignments[mapId] || {} : {};
-  material.customProgramCacheKey = () => (local ? 'dust2-plane-finishes-v3-' : 'dust2-architectural-surfaces-v4-') + finishes.length;
+  material.customProgramCacheKey = () => (local ? 'dust2-plane-finishes-v4-' : 'dust2-architectural-surfaces-v4-') + finishes.length;
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, {
       uSurfaceDetail: {value:texture},
       uFinishScale: {value:finishes.map(([,metres]) => 1 / metres)},
       uFinishContrast: {value:finishes.map(([, ,contrast]) => contrast)},
-      uTagLayer: {value:[rules.plainConcrete ? 3 : profile[0],1,2,rules.plasterWall ? 0 : 3,profile[1],rules.brickWall ? 0 : 5]},
+      uTagLayer: {value:local ? [rules.plainConcrete ? 3 : 0,1,2,3,4,5] : [rules.plainConcrete ? 3 : profile[0],1,2,rules.plasterWall ? 0 : 3,profile[1],rules.brickWall ? 0 : 5]},
       uFloorSlabs: {value:!!rules.floorSlabs},
       uMapFinish: {value:new Vector4(...profile.slice(0,4))},
       uGrainPigment: {value:new Vector3(...profile[4])},
@@ -199,10 +212,8 @@ export function applySurfaceDetail(material, texture, mapId) {
           float minor = length(cross(dx,dy)) / max(max(length(dx),length(dy)),1e-10);
           float visibility = 1. - smoothstep(.15,.5,minor);
           if (visibility > 0.) {
-            bool alignedGrain = ${local ? 'true' : 'tag == 2 || tag == 3 || tag == 6'};
-            float detail = alignedGrain
-              ? directionalFinish(position,dx,dy,float(layer))
-              : continuousFinish(position,dx,dy,float(layer));
+            float detail = ${local ? 'panelFinish(position,dx,dy,normal,float(layer))'
+              : '(tag == 2 || tag == 3 || tag == 6) ? directionalFinish(position,dx,dy,float(layer)) : continuousFinish(position,dx,dy,float(layer))'};
             float strength = visibility * uFinishContrast[layer] * uMapFinish.w;
             diffuseColor.rgb *= vec3(1.) + uGrainPigment * (2.*detail - 1.) * strength;
           }

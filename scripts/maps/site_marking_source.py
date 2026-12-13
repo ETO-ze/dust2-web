@@ -31,12 +31,15 @@ def source_file(library, extra, map_id, digest):
 def attribute(doc, buffer, number):
     accessor = doc['accessors'][number]
     view = doc['bufferViews'][accessor['bufferView']]
-    dtype = np.dtype({5121: 'u1', 5123: '<u2', 5125: '<u4', 5126: '<f4'}[accessor['componentType']])
+    dtype = np.dtype({5121: 'u1', 5122: '<i2', 5123: '<u2', 5125: '<u4', 5126: '<f4'}[accessor['componentType']])
     width = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[accessor['type']]
     values = np.ndarray((accessor['count'], width), dtype, buffer,
                         offset=view.get('byteOffset', 0) + accessor.get('byteOffset', 0),
                         strides=(view.get('byteStride', dtype.itemsize * width), dtype.itemsize))
-    return values.astype('f8') / np.iinfo(dtype).max if accessor.get('normalized') else values
+    if not accessor.get('normalized'):
+        return values
+    normalized = values.astype('f8') / np.iinfo(dtype).max
+    return np.maximum(normalized, -1.0) if dtype.kind == 'i' else normalized
 
 
 def world_coords(xyz):
@@ -94,9 +97,11 @@ def paint_ranges(folder, refs):
         patch = np.array(ref['sourceSurface'])[:, :3].reshape(-1, 3, 3)
         low, high = patch.min((0, 1)) - .025, patch.max((0, 1)) + .025
         for node in doc['nodes']:
-            if not node.get('name', '').startswith('tile_'):
+            if 'mesh' not in node or not node.get('name', '').startswith('tile_'):
                 continue
             p = doc['meshes'][node['mesh']]['primitives'][0]
+            if 'COLOR_0' not in p['attributes']:
+                continue
             pos = attribute(doc, buf, p['attributes']['POSITION'])
             world = world_coords(pos * node.get('scale', [1, 1, 1]) + node.get('translation', [0, 0, 0]))
             indices = attribute(doc, buf, p['indices']).reshape(-1, 3)

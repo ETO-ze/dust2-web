@@ -1,6 +1,6 @@
 # Third-party notices
 
-All rights to the original project materials are reserved. See the [rights notice](LICENSE.md). Third-party components and content retain their respective licenses and copyrights.
+The MIT license covers the original source code and documentation contributed to dust2-web. Third-party components and content retain their respective licenses and copyrights.
 
 ## Counter-Strike content
 
@@ -9,6 +9,10 @@ Counter-Strike and Dust II names, Valve map geometry, models, textures, animatio
 ## Libraries, fonts and other assets
 
 Three.js, three-mesh-bvh, ws and Vite provide license notices in their packages. The Kenney and Quaternius CC0 notices apply to their respective assets. Barlow is distributed under the SIL Open Font License 1.1. Its copyright and license are included in `scripts/maps/mode-ui/type/OFL.txt`. Asset-specific sources and notices are listed in `docs/ASSETS.md` in the source tree and `licenses/ASSET-SOURCES.md` in the Windows portable package.
+
+## Match review data
+
+The round review files in `server/data/team-rounds/` contain processed event and position data. Round records link back to the source matches on HLTV and Stratbase. Source recordings and third-party marks are not covered by the project's MIT license.
 
 ## Server-side agent vision
 
@@ -19,3 +23,31 @@ Projectile world models in `client/assets/utility-world` use the game's extracte
 ## Android GeckoView test package
 
 The optional Android GeckoView test package includes the unmodified Mozilla GeckoView engine `157.0.20260924084938`. Its covered source is available under the [Mozilla Public License 2.0](https://www.mozilla.org/en-US/MPL/2.0/), with third-party components retaining their accompanying notices. The engine's license notices remain in the packaged Mozilla resources. Corresponding upstream sources are the [Firefox 157.0 source archive](https://archive.mozilla.org/pub/firefox/releases/157.0/source/firefox-157.0.source.tar.xz) and [GeckoView Java sources](https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview/157.0.20260924084938/geckoview-157.0.20260924084938-sources.jar).
+
+## csgo-sharecode
+
+[csgo-sharecode](https://github.com/akiver/csgo-sharecode) 7.0.1 is used for crosshair codes.
+
+~~~text
+The MIT License (MIT)
+
+Copyright (c) 2017-present AkiVer
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+~~~

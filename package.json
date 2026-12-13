@@ -2,7 +2,7 @@
   "name": "dust2-web",
   "version": "1.4.0-perf.7.1",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "description": "Dust2 inspired personal browser FPS with authoritative multiplayer and bots",
   "scripts": {
@@ -22,6 +22,7 @@
     "cdn:test": "node --test tests/cdn-*.test.mjs"
   },
   "dependencies": {
+    "csgo-sharecode": "7.0.1",
     "onnxruntime-web": "1.22.0",
     "three": "0.185.1",
     "three-mesh-bvh": "0.9.14",

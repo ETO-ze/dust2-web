@@ -2,6 +2,7 @@ import {getWeapon} from '../shared/weapons.js';
 import {EQUIPMENT,equipmentPrice} from '../shared/equipment.js';
 import {MAP} from '../shared/map-data.js';
 import {challengeUtilityOrder} from './bot-challenge.js';
+import evidence from './data/match-economy.json' with {type:'json'};
 
 export const BUY_LABELS=Object.freeze({pistol:'手枪局',full:'全起',force:'强起',half:'半起',eco:'ECO'});
 const primary=p=>Object.keys(p.inventory||{}).find(id=>getWeapon(id).slot===1);
@@ -18,14 +19,32 @@ export function planTeamBuy(room,team){
   const armed=players.filter(p=>primary(p)).length;
   const reserves=players.map(p=>Math.max(0,target-retainedValue(p)-income));
   const nextBudgets=players.map((p,i)=>Math.max(0,Math.min(p.money*.55,p.money-reserves[i],1400)));
-  let kind=affordable>=Math.ceil(players.length*.8)?'full':lastInvestmentRound(room,team)?'force':armed>=Math.ceil(players.length*.6)?'force':nextBudgets.reduce((a,b)=>a+b,0)/Math.max(1,players.length)>=350?'half':'eco';
-  if(room.match.period!=='overtime'&&[1,13].includes(room.round.number))kind='pistol';
+  const teamSize=players.length;
+  const cash=players.reduce((sum,p)=>sum+p.money,0)/Math.max(teamSize,1);
+  const bracket=[1550,2400,3300,4200].filter(amount=>cash>=amount).length;
+  const saved=players.filter(p=>retainedValue(p)>=2150).length;
+  const nextFull=players.filter(p=>p.money+retainedValue(p)+income>=target).length>=Math.ceil(teamSize*.8);
+  const counts=evidence.buy[[team,bracket,Math.min(saved,2),Number(nextFull)].join('/')]||[0,0];
+  const samples=counts[0]+counts[1];
+  const proForce=teamSize===5&&samples>=8&&(counts[1]+1)/(samples+2)>=.65;
+  const hasBuy=affordable>=Math.ceil(teamSize*.8);
+  const canEquip=players.filter(p=>primary(p)||p.money>=(team==='CT'?1900:1700)).length>=Math.ceil(teamSize*.8);
+  const previous=room.teamBuys?.[team];
+  const rebuilding=previous?.round===room.round.number-1&&['eco','force'].includes(previous.kind);
+  const protectNext=nextFull&&armed===0&&(rebuilding||income>=2900&&cash<3600);
+  let kind,reason;
+  if(hasBuy){kind='full';reason='full-loadout';}
+  else if(lastInvestmentRound(room,team)){kind='force';reason='last-investment';}
+  else if(armed>=Math.ceil(teamSize*.6)){kind='force';reason='retained-primaries';}
+  else if(proForce&&canEquip&&!protectNext){kind='force';reason='similar-pro-buys';}
+  else{kind=nextBudgets.reduce((a,b)=>a+b,0)/Math.max(1,teamSize)>=350?'half':'eco';reason='protect-next-buy';}
+  if(room.match.period!=='overtime'&&[1,13].includes(room.round.number)){kind='pistol';reason='pistol-round';}
   const budgets=Object.fromEntries(players.map((p,i)=>[p.id,Math.floor(['full','force','pistol'].includes(kind)?p.money:kind==='half'?nextBudgets[i]:Math.min(200,nextBudgets[i]))]));
-  return {kind,label:BUY_LABELS[kind],round:room.round.number,income,budgets};
+  return {kind,label:BUY_LABELS[kind],round:room.round.number,income,budgets,reason};
 }
 export function buyForTeam(room){
-  room.teamBuys={};
-  if(room.mode!=='defuse')return;
+  if(room.mode!=='defuse'){room.teamBuys={};return;}
+  room.teamBuys??={};
   for(const team of ['CT','T']){
     const plan=planTeamBuy(room,team);room.teamBuys[team]=plan;
     const bots=[...room.players.values()].filter(p=>p.bot&&!p.controllerId&&!p.controlledBy&&p.team===team).sort((a,b)=>a.seat-b.seat);
@@ -50,7 +69,7 @@ export function buyForTeam(room){
         if(p.armor<80)buy('armor');
         if(plan.kind==='full'||plan.kind==='force')buy('helmet');
         if(team==='CT'&&plan.kind!=='half'&&[...room.players.values()].filter(q=>q.team==='CT'&&q.defuseKit).length<2)buy('defusekit');
-        for(const id of p.challengeProfile?challengeUtilityOrder(room,p):['smokegrenade','flashbang',team==='T'?'molotov':'incgrenade','hegrenade'])buy(id);
+        for(const id of (p.challengeProfile?challengeUtilityOrder(room,p):['smokegrenade','flashbang',team==='T'?'molotov':'incgrenade','hegrenade']))buy(id);
       }
       room.selectSlot(p,primary(p)?1:2);p.input.slot=p.slot;
     }
@@ -66,18 +85,63 @@ export function settleEconomy(room,winner,reason){
   }
   for(const [id,side]of Object.entries(room.teamSides))room.lossLevels[id]=Math.max(0,Math.min(4,room.lossLevels[id]+(side===winner?-1:1)));
 }
+const metres=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+function walkDistance(room,p,to){
+  const graph=room.privateMap?.graph;
+  if(!graph)return metres(p,to);
+  const cache=room.saveDistances??=new Map();
+  const key=[p.lifeId,p.id,...[p.x,p.y,p.z,to.x,to.y,to.z].map(v=>Math.floor(v/2))].join('/');
+  if(cache.has(key))return cache.get(key);
+  const path=graph.route(p,to);
+  let d=Infinity;
+  if(path?.length){
+    d=metres(p,path[0])+metres(path.at(-1),to);
+    for(let i=1;i<path.length;i++)d+=metres(path[i-1],path[i]);
+  }
+  if(cache.size>=2048)cache.clear();
+  cache.set(key,d);return d;
+}
 export function saveGoal(room,p){
-  if(p.team!=='CT'||room.bomb.state!=='planted'||!primary(p)||getWeapon(primary(p)).price<1700)return null;
-  const bomb=room.bomb,now=room.clock(),distance=Math.hypot(p.x-bomb.x,p.z-bomb.z),remaining=(bomb.explodesAt-now)/1000;
-  if(bomb.action==='defuse'&&bomb.actorId)return null;
-  const living=[...room.players.values()].filter(q=>q.alive),allies=living.filter(q=>q.team===p.team).length,enemies=living.length-allies;
-  const impossible=remaining<distance/6.35+(p.defuseKit?room.rules.defuseKitSeconds:room.rules.defuseSeconds)+1;
-  const hopeless=allies<=2&&enemies>=allies+2&&remaining<25&&distance>14&&!lastInvestmentRound(room,p.team);
-  if(!impossible&&!hopeless)return null;
-  if(p.botAI.saveGoal)return p.botAI.saveGoal;
-  // Alive counts and the planted bomb are public; cover avoids only fresh seen contacts.
-  const sightings=[...(room.teamSightings?.CT?.values()||[])].filter(s=>now-s.at<6000);
-  const candidates=[...(MAP.spawns.CT||[]),...(MAP.spawns.T||[])].map(s=>room.nearestNav(s)||s).filter(s=>Math.hypot(s.x-bomb.x,s.z-bomb.z)>35&&!sightings.some(e=>Math.hypot(s.x-e.x,s.z-e.z)<12));
-  candidates.sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z));
-  const chosen=candidates[0];return chosen?(p.botAI.saveGoal={x:chosen.x,y:chosen.y,z:chosen.z}):null;
+  const bomb=room.bomb,ct=p.team==='CT',now=room.clock(),gun=primary(p);
+  if(room.mode!=='defuse'||room.round.phase!=='live'||!p.alive||!gun||getWeapon(gun).price<1700||
+    lastInvestmentRound(room,p.team)||bomb.actorId&&bomb.action||ct!==(bomb.state==='planted'))return null;
+  const remaining=((ct?bomb.explodesAt:room.round.phaseEndsAt)-now)/1000;
+  if(!Number.isFinite(remaining)||remaining<=0||remaining>(ct?40:28))return null;
+  const living=[...room.players.values()].filter(q=>q.alive),allies=living.filter(q=>q.team===p.team);
+  const opponents=living.length-allies.length;
+  if(!opponents)return null;
+  const map=room.privateMap?.meta||MAP,sites=Object.values(map.sites);
+  let danger;
+  if(ct){
+    const teamNear=allies.some(q=>metres(q,bomb)<8&&walkDistance(room,q,bomb)/5+(q.defuseKit?room.rules.defuseKitSeconds:room.rules.defuseSeconds)+.35<remaining);
+    if(teamNear)return null;
+    const noTime=allies.every(q=>Math.max(0,walkDistance(room,q,bomb)-1.5)/6.35+(q.defuseKit?room.rules.defuseKitSeconds:room.rules.defuseSeconds)+.35>remaining);
+    const unfavourable=allies.length<=2&&opponents-allies.length>=2&&remaining<=25&&walkDistance(room,p,bomb)>=16;
+    if(!noTime&&!unfavourable)return null;
+    danger=[bomb];
+  }else{
+    // T survivors receive no loss income on timeout. Saving must preserve enough
+    // equipment to justify that cost, and a teammate with a viable plant takes priority.
+    if(getWeapon(gun).price+(p.armor>=80?650:0)+(p.helmet?350:0)<=lossIncome(room,'T'))return null;
+    const carrier=allies.find(q=>q.hasBomb);
+    const dropped=bomb.state==='dropped';
+    if(!carrier&&!dropped)return null;
+    const from=carrier||bomb;
+    const d=room.siteAt?.(from)?0:Math.min(...sites.map(site=>Math.max(0,walkDistance(room,from,site)-(site.radius||3))));
+    const pickup=carrier?0:Math.min(...allies.map(q=>walkDistance(room,q,bomb)));
+    const slack=remaining-(d+pickup)/5.5-room.rules.plantSeconds;
+    if(slack>=0&&!(allies.length===1&&opponents>=3&&d+pickup>=16&&slack<4))return null;
+    danger=sites;
+  }
+  const reports=room.privateBots?.perception?.eligibleReports?.(p)||[];
+  const sightings=[...(room.teamSightings?.[p.team]?.values()||[]),...reports.map(r=>({...r.point,at:r.at}))].filter(s=>now-s.at<6000);
+  const safe=q=>danger.every(t=>metres(q,t)>(ct?35:15))&&!sightings.some(s=>metres(q,s)<12);
+  if(p.botAI.saveGoal&&safe(p.botAI.saveGoal))return p.botAI.saveGoal;
+  const candidates=[...(map.spawns[p.team]||[]),...(map.spawns[ct?'T':'CT']||[])].filter(safe)
+    .sort((a,b)=>metres(p,a)-metres(p,b));
+  for(const q of candidates){
+    if(!Number.isFinite(walkDistance(room,p,q)))continue;
+    return p.botAI.saveGoal={x:q.x,y:q.y,z:q.z};
+  }
+  return null;
 }

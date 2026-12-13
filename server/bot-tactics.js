@@ -24,9 +24,9 @@ function hold(room,p,site,reposition=false){
 export function tacticalGoal(room,p){
  const now=room.clock(),ai=p.botAI,b=room.bomb,allies=team(room,p),report=room.teamIntel?.[p.team];
  if(room.round.phase==='ended'){ai.phase='recover';ai.role='recover';return hold(room,p,ai.site||'A');}
+ const saving=saveGoal(room,p);if(saving){ai.role='save';ai.phase='save';ai.watchPoints=[];return saving;}
  if(ai.utility?.phase==='approach')return point(ai.utility.stand);
  if(b.state==='planted'){
-  const saving=saveGoal(room,p);if(saving){ai.role='save';ai.phase='save';ai.watchPoints=[];return saving;}
   ai.site=b.site;ai.phase='postplant';ai.watchPoints=watchPoints(p,b.site);
   if(p.team==='T'){ai.role='postplant';return hold(room,p,b.site,true);}
   const active=allies.find(q=>q.id===b.actorId&&b.action==='defuse');

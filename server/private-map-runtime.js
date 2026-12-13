@@ -23,7 +23,11 @@ export function loadPrivateMapRuntime(directory,{id,libraryUrl=''}={}) {
  const player=loadPrivatePhysics(directory,1),bullet=loadPrivatePhysics(directory,2),grenade=loadPrivatePhysics(directory,4);
  const navigationSha256=sha(navBytes),auditSha256=sha(auditBytes);
  if(audit.schemaVersion!==2||audit.sourceSha256!==meta.sourceSha256||audit.physicsSha256!==player.physicsSha256||audit.maskSha256!==player.maskSha256||audit.policySha256!==player.policySha256||audit.navigationSha256!==navigationSha256)throw Error('Private navigation evidence does not match current source, geometry, and collision policy');
- const breakablePolicy=privateEntities(meta.id);
+ // Older flat Cache packs have no independently drawn covers. Keep their existing
+ // manifest compatible until their own models are upgraded. Source exports carry both nodes.
+ const legacyCache = meta.id==='de_cache' && !fs.existsSync(path.join(directory,'raw/map.gltf')) &&
+   !fs.existsSync(path.join(directory,'flat-breakables.json'));
+ const breakablePolicy=legacyCache?null:privateEntities(meta.id);
  if(breakablePolicy&&(breakablePolicy.sourceSha256!==meta.sourceSha256||breakablePolicy.physicsSha256!==player.physicsSha256||breakablePolicy.maskSha256!==player.maskSha256||breakablePolicy.groupsSha256!==sha(fs.readFileSync(path.join(compiled,'physics-groups.json')))))throw Error('Breakable policy does not match original map');
  const breakables=breakablePolicy?.objects||[],sourceTrianglesByChannel={1:player.sourceTriangles,2:bullet.sourceTriangles,4:grenade.sourceTriangles};
  let activeBreakables=new PrivateMapBreakables(breakables,sourceTrianglesByChannel);
@@ -33,7 +37,7 @@ export function loadPrivateMapRuntime(directory,{id,libraryUrl=''}={}) {
  const identity={...(doors.length?{doorsSha256:sha(JSON.stringify(doors))}:{}),mapId:meta.id,metadataSha256:sha(metadataBytes),sourceSha256:meta.sourceSha256,physicsSha256:player.physicsSha256,maskSha256:player.maskSha256,policySha256:player.policySha256,navigationSha256,auditSha256,movementModel:PRIVATE_MOVEMENT_MODEL,laddersSha256:sha(JSON.stringify(laddersForMap(meta))),jumpLinksSha256:sha(JSON.stringify(jumpLinks)),...(breakablePolicy?{breakablesSha256:sha(JSON.stringify(breakablePolicy))}:{})};
  const mapSignature=sha(JSON.stringify(identity));
  configurePrivateMap(meta,nav,{...identity,mapSignature});
- initPhysics(player.positions,null,{map:meta,doors:doors.length?()=>activeDoors:null,collisionKey:()=>activeBreakables.collisionKey(),mapPatches:false,bulletPositions:bullet.positions,grenadePositions:grenade.positions,copyPositions:false,airMovement:'source',triangleEnabled:(channel,index)=>activeBreakables.triangleEnabled(channel,index)});
+ initPhysics(player.positions,null,{map:meta,doors:doors.length?()=>activeDoors:null,collisionKey:()=>activeBreakables.collisionKey(),mapPatches:false,bulletPositions:bullet.positions,bulletMaterials:bullet.surfaceMaterials,grenadePositions:grenade.positions,copyPositions:false,airMovement:'source',triangleEnabled:(channel,index)=>activeBreakables.triangleEnabled(channel,index)});
  const stands=new Map(audit.standPoints.map(n=>[n.id,n])),accepted=new Set(audit.acceptedEdges),nodes=nav.map(n=>({...n,...stands.get(n.id)}));
  const jumpEdges=new Set(jumpLinks.map(link=>`${link.navFrom}>${link.navTo}`));
  for(const link of jumpLinks){const from=nodes.find(n=>n.id===link.navFrom),to=nodes.find(n=>n.id===link.navTo);if(!from||!to||!stands.has(from.id)||!stands.has(to.id))throw Error('Jump link has no validated navigation anchor');if(!from.neighbors.includes(to.id))from.neighbors=[...from.neighbors,to.id];}

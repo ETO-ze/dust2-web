@@ -60,17 +60,22 @@ export class MapPerception {
   return publish?this.publish(observer.team,sighting):sighting;
  }
  casualty(player){if(this.reports[player.team])this.publish(player.team,{kind:'casualty',point:pos(player),confidence:.6,uncertainty:3,listenerId:player.id,ttl:6000});}
- attention(player){
-  const now=this.clock();if(now<(player.flashBlindUntil||0))return null;
+ eligibleReports(player){
+  const now=this.clock();if(now<(player.flashBlindUntil||0))return [];
   // Individual hearing has its own onset. Teammate calls arrive later and
   // carry a frozen estimate. A repeated sound must not restart the call.
-  let best=null,score=0;
-  for(const r of this.snapshot(player.team)){
+  return this.snapshot(player.team).filter(r=>{
    if(r.kind==='sound'){
-    if(now-r.firstAt<650)continue;
+    if(now-r.firstAt<650)return false;
     const ai=player.botAI;
-    if(ai?.heardPoint&&distance(ai.heardPoint,r.point)<5&&now<ai.heardReadyAt)continue;
+    if(ai?.heardPoint&&distance(ai.heardPoint,r.point)<5&&now<ai.heardReadyAt)return false;
    }
+   return true;
+  });
+ }
+ attention(player){
+  let best=null,score=0;
+  for(const r of this.eligibleReports(player)){
    const weight=r.confidence*(r.kind==='visual'?1.3:r.kind==='casualty'?.9:.8);
    if(weight>score&&weight>.16){best=r;score=weight;}
   }

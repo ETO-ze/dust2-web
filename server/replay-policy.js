@@ -28,6 +28,44 @@ export function heardDelay(policy,kind,difficulty,random){
 }
 const scoped=new Set(['awp','ssg08','scar20','g3sg1']);
 const rifles=new Set(['ak47','m4a1','m4a4','galilar','famas','aug','sg553','mp9','mac10','mp7','mp5sd','ump45','p90','bizon']);
+const proRifles=new Set(['ak47','m4a1','m4a4','galilar','famas','aug','sg553']);
+export function recordedWeaponStyle(style,weapon){
+  const band=scoped.has(weapon.id)?'scope':weapon.slot===2?'pistol':proRifles.has(weapon.id)?'rifle':null;
+  const row=style?.weapons?.[band];
+  return row?.samples>=6?row:null;
+}
+const distanceBand=r=>r<12?'near':r<26?'mid':'far';
+const elevationBand=h=>h>=2.5?'up':h<=-2.5?'down':'level';
+const blend=(base,condition,weight)=>condition.map((v,i)=>base?.length===3?base[i]+weight*(v-base[i]):v);
+export function recordedDuelStyle(state,weapon,range,height=0){
+  const style=state.filmStyle??state.film?.book?.styles?.[state.film?.name];
+  const individual=recordedWeaponStyle(style,weapon),book=state.film?.book?.gunplay;
+  if(!Number.isFinite(range)||!book)return individual;
+  const kind=scoped.has(weapon.id)?'scope':weapon.slot===2?'pistol':proRifles.has(weapon.id)?'rifle':null;
+  if(!kind)return individual;
+  const band=distanceBand(range),slope=elevationBand(height);
+  // Game inventory IDs distinguish the two M4 models differently from demos.
+  const id=weapon.id==='m4a1'?'m4a1s':weapon.id;
+  const key=[state.film.name,id,band,slope].join('/');
+  if(state.duelStyle?.book===book&&state.duelStyle.key===key)return state.duelStyle.value;
+  const group=book.team||{},personal=book.players?.[state.film.name]||{};
+  const value={...individual,contextBurst:false};
+  const check=book.validation?.[kind];
+  const weakBurst=check?.n>=8&&check.conditionedMae>check.baselineMae+.15;
+  for(const [row,support] of [[group[kind+'/'+band],18],[group['gun/'+id+'/'+band],14],
+    [group[kind+'/'+band+'/'+slope],20],[personal['gun/'+id+'/'+band],16]]){
+    if(!row||row.n<6)continue;
+    for(const field of ['bursts','pauses','moving','settle']){
+      const n=row.counts?.[field];
+      if(!(n>=6)||!Array.isArray(row[field])||row[field].length!==3||field==='bursts'&&weakBurst)continue;
+      value[field]=blend(value[field],row[field],n/(n+support));
+      if(field==='bursts')value.contextBurst=true;
+    }
+  }
+  const fitted=value.bursts||value.settle||value.moving||value.pauses?value:individual;
+  state.duelStyle={key,book,value:fitted};
+  return fitted;
+}
 export function recognizeDuel(state,target,now,skill,random=Math.random){
   const id=target?.id??null;
   const sameLife=id!==null&&state.recognizedId===id&&state.recognizedLife===target.lifeId;
@@ -48,7 +86,7 @@ export function recognizeDuel(state,target,now,skill,random=Math.random){
   }
   return changed&&id!==null;
 }
-export function replayTrigger(policy,state,weapon,target,now,random=Math.random,range=null){
+export function replayTrigger(policy,state,weapon,target,now,random=Math.random,range=null,height=0){
   const kind=scoped.has(weapon.id)?'scope':weapon.slot===2?'pistol':rifles.has(weapon.id)?'rifle':null;
   if(!kind||!policy?.bursts?.[kind])return Math.floor(now/150)%7<5;
   let b=state.burst;
@@ -56,9 +94,16 @@ export function replayTrigger(policy,state,weapon,target,now,random=Math.random,
   if(b.release){b.release=false;return false;}
   if(now<b.next)return false;
   if(b.left===0){
-    const band=Number.isFinite(range)?(range<12?'near':range<26?'mid':'far'):null;
-    const row=policy.burstRanges?.[kind+'/'+band]||policy.bursts[kind];
-    const count=sample(row,random),pause=sample(policy.pauses?.[kind],random);
+    const band=Number.isFinite(range)?distanceBand(range):null;
+    const individual=recordedDuelStyle(state,weapon,range,height);
+    const generic=policy.burstRanges?.[kind+'/'+band];
+    let row=generic||policy.bursts[kind];
+    if(individual?.bursts?.length===3){
+      const mix=generic?.q?.length===3&&!individual.contextBurst;
+      row={q:mix?blend(individual.bursts,generic.q,Math.min(.7,(generic.samples||0)/((generic.samples||0)+35))):individual.bursts};
+    }
+    const pauseRow=individual?.pauses?.length===3?{q:individual.pauses}:policy.pauses?.[kind];
+    const count=sample(row,random),pause=sample(pauseRow,random);
     b.left=clamp(Math.round(count??1),1,kind==='scope'?2:10);
     b.pause=clamp(pause??350,170,1200);
   }

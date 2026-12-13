@@ -1,4 +1,4 @@
-import {worldWeaponMount,placeWorldWeapon,poseDualPistols} from './world-weapon-mount.js';
+import {worldWeaponMount,placeWorldWeapon,poseDualPistols,fitSupportingHand} from './world-weapon-mount.js';
 import {playerAnimationClips} from './player-animation-clips.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -75,19 +75,20 @@ export class PlayerModel{
         if(id==='knife'){part(.033,.014,.19,0xb8bfb5,0,0,-.045);part(.045,.032,.09,0x30392e,0,0,.095);part(.085,.021,.015,0x65705b,0,0,.045);}
         else{part(.055,.065,spec.length*.48,0x31382f,0,0,.01);part(.022,.022,spec.length*.36,0x222923,0,.017,-spec.length*.32);part(.035,.10,.045,0x383d31,...spec.grip);}
       }
-      if(!this.nativeAgent)visual.position.set(...spec.grip).multiplyScalar(-1);visual.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});retainSkin(visibleSkin);this.weaponCache.set(cacheKey,{...spec,visual,resources,skinId:visibleSkin,mount:this.nativeAgent?worldWeaponMount(visual,this.model,id):null,worldGrips:worldGripBindings(visual,this.arms)});
+      if(!this.nativeAgent)visual.position.set(...spec.grip).multiplyScalar(-1);visual.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});retainSkin(visibleSkin);this.weaponCache.set(cacheKey,{...spec,visual,resources,skinId:visibleSkin,mount:this.nativeAgent?worldWeaponMount(visual,this.model,id,getWeapon(id).slot===1):null,worldGrips:worldGripBindings(visual,this.arms)});
     }
     this.weaponSpec=this.weaponCache.get(cacheKey);this.gun.add(this.weaponSpec.visual);
     this.weaponCache.delete(cacheKey);this.weaponCache.set(cacheKey,this.weaponSpec);
     while(this.weaponCache.size>4){const key=this.weaponCache.keys().next().value,item=this.weaponCache.get(key);this.weaponCache.delete(key);disposeInstanceSkeletons(item.visual);item.visual.removeFromParent();item.resources.forEach(r=>r.dispose());releaseSkin(item.skinId);}
   }
-  solveArm(side,target,handQuaternion){
+  solveArm(side,target,handQuaternion,preserveElbow=false){
     const arm=this.arms[side];if(!arm?.UpperArm||!arm.LowerArm||!arm.Wrist)return;
     const upper=arm.UpperArm,lower=arm.LowerArm,wrist=arm.Wrist;
     const a=upper.getWorldPosition(new THREE.Vector3()),b=lower.getWorldPosition(new THREE.Vector3()),c=wrist.getWorldPosition(new THREE.Vector3());
     const l1=a.distanceTo(b),l2=b.distanceTo(c);if(l1<.001||l2<.001)return;
     const direction=target.clone().sub(a),distance=THREE.MathUtils.clamp(direction.length(),Math.abs(l1-l2)+.001,l1+l2-.001);direction.normalize();
-    const bend=new THREE.Vector3(side==='R'?.75:-.75,-1,.20).applyQuaternion(this.group.getWorldQuaternion(new THREE.Quaternion()));bend.addScaledVector(direction,-bend.dot(direction)).normalize();
+    const bend=new THREE.Vector3(side==='R'?.75:-.75,-1,.20).applyQuaternion(this.group.getWorldQuaternion(new THREE.Quaternion()));if(preserveElbow)bend.copy(b).sub(a);
+    bend.addScaledVector(direction,-bend.dot(direction)).normalize();
     const along=(l1*l1+distance*distance-l2*l2)/(2*distance),height=Math.sqrt(Math.max(0,l1*l1-along*along));
     const elbow=a.clone().addScaledVector(direction,along).addScaledVector(bend,height),end=a.clone().addScaledVector(direction,distance);
     const rotate=(bone,from,to)=>{const correction=new THREE.Quaternion().setFromUnitVectors(from.normalize(),to.normalize()),world=bone.getWorldQuaternion(new THREE.Quaternion()).premultiply(correction);bone.quaternion.copy(bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(world));bone.updateWorldMatrix(false,true);};
@@ -116,6 +117,15 @@ export class PlayerModel{
       this.gun.updateWorldMatrix(false,true);
       if(this.weaponSpec.mount.left)poseDualPistols(this);
       if(!this.weaponSpec.worldGrips.length)placeWorldWeapon(this.gun,this.weaponSpec.mount);
+      if(this.weaponSpec.mount.support && !p.reloadRemaining && p.alive){
+        const arm=this.arms.L;
+        if(arm?.UpperArm && arm.LowerArm && arm.Wrist){
+          this.supportRest ??= [arm.UpperArm,arm.LowerArm,arm.Wrist].map(bone=>({bone,q:new THREE.Quaternion()}));
+          for(const part of this.supportRest)part.q.copy(part.bone.quaternion);
+          this.supportFitted=true;
+          fitSupportingHand(this,this.weaponSpec.mount.support);
+        }
+      }
       updateWorldGrips(this.weaponSpec.worldGrips);return;
     }
     const pitch=Number.isFinite(p.pitch)?p.pitch:0,aim=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),pitch);this.gun.quaternion.copy(aim);
@@ -156,6 +166,7 @@ export class PlayerModel{
     const stateChanged=this.dead===p.alive||this.weaponId!==p.weapon||this.crouched!==!!p.crouch;
     if(!stateChanged&&this.animationElapsed<1/animationRate)return;
     dt=this.animationElapsed;this.animationElapsed=0;
+    if(this.supportFitted){for(const part of this.supportRest)part.bone.quaternion.copy(part.q);this.supportFitted=false;}
     if(this.aimRestQuaternion&&this.nativeAimBone){this.nativeAimBone.quaternion.copy(this.aimRestQuaternion);this.aimRestQuaternion=null;}
     this.dead=!p.alive;const moving=Math.hypot(p.vx,p.vz)>.7;let animation=this.nativeAgent?choosePlayerAnimation(p,getWeapon(p.weapon)):!p.alive?'Death':moving?(p.weapon==='knife'?'Run':'Run_Shoot'):(p.weapon==='knife'?'Idle_Sword':'Idle_Gun_Pointing');if(this.nativeAgent&&p.alive&&UTILITY_IDS.includes(p.weapon)&&(p.grenadeState?.state==='primed'||this.throwRemaining>0))animation='lower/'+animation;this.animate(animation);this.updateGrenadePose(p,dt);if(this.mixer)this.mixer.update(dt);
     if(!this.nativeAgent)this.model.scale.y=THREE.MathUtils.lerp(this.model.scale.y,p.crouch?.66:1,Math.min(1,dt*16));

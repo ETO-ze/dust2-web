@@ -31,7 +31,7 @@ export class RoomMenu {
     const host=snapshot.hostId===myId,container=this.element.querySelector('.room-teams');container.replaceChildren();
     for(const team of ['CT','T']){
       const column=document.createElement('section');column.className='room-team '+team.toLowerCase();
-      const heading=document.createElement('h3');heading.textContent=`${team==='CT'?'反恐精英':'恐怖分子'} · ${snapshot.seats[team].filter(s=>s.playerId).length} / 5`;column.append(heading);
+      const heading=document.createElement('h3');heading.textContent=`${team} · ${snapshot.seats[team].filter(s=>s.playerId).length} / 5`;column.append(heading);
       for(const seat of snapshot.seats[team]){
         const row=document.createElement('div');row.className='room-seat'+(seat.playerId===myId?' is-self':'');row.dataset.team=team;row.dataset.seat=seat.seat;
         const number=document.createElement('span');number.className='seat-number';number.textContent=String(seat.seat+1).padStart(2,'0');row.append(number);

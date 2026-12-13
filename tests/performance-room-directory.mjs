@@ -96,7 +96,10 @@ test('directory follows real map workers and shared graphics rooms', {skip:!inst
   assert.equal(rejected.reply.code,'ROOM_UNAVAILABLE');
   await leave(rejected.socket);
   await Promise.all([guest.socket,...seats].map(leave));
-  const reopened = (await waitRooms(rows => rows.some(row => row.id === shared.id && row.humans === 1))).find(row => row.id === shared.id);
+  // Closing WebSockets leave the public roster before the server's close
+  // handlers release their seats and restore the room owner's two bots.
+  const reopened = (await waitRooms(rows => rows.some(row =>
+    row.id === shared.id && row.humans === 1 && row.bots === 2))).find(row => row.id === shared.id);
   assert.deepEqual(reopened.players,['FPS']);
   assert.equal(reopened.joinable,true);
   assert.equal(reopened.bots,2);

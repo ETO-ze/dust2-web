@@ -11,7 +11,7 @@ import {normalizeClarity,renderPixelRatio,flatDrawingBuffer,normalizeFlatScale} 
 import {mobileDevice} from './device-profile.js';
 import './mobile-layout.css';
 import {mountMobileShell} from './mobile-shell.js';
-import {normalizeVideo,viewportSize} from '../shared/video-settings.js';
+import {normalizeVideo,matchVideoSettings,viewportSize,gameDisplayOrigin} from '../shared/video-settings.js';
 import {TouchControls,mountTouchSettings} from './touch-controls.js';
 import {mountLobby} from './lobby.js';
 import {preferences} from './persistence.js';
@@ -22,15 +22,17 @@ import './style.css';
 import './controls.css';
 import './interface.css';
 import './cs2-hud.css';
+import './menu-polish.css';
 import { GameControls, formatBinding } from './controls.js';
 import { MatchView } from './match-view.js';
 import { RuntimeDiagnostics, disconnectMessage } from './runtime-diagnostics.js';
-import { CS2_BASE_FOV, cs2FovToVertical, mouseRadiansPerCount, DEFAULT_CROSSHAIR, normalizeCrosshair } from '../shared/cs2-settings.js';
+import { CS2_BASE_FOV, cs2FovToVertical, matchMouseDelta, clampLookPitch, DONK_VIEWMODEL, savedCrosshair, normalizeViewmodel } from '../shared/cs2-settings.js';
 import { Crosshair } from './crosshair.js';
 import {mountBotSettings} from './bot-settings.js';
 import {normalizeBotDifficulty,botDifficultyName} from '../shared/bot-difficulty.js';
 import { mountSettings } from './settings-ui.js';
 import { WeaponShop } from './shop.js';
+import './shop-feed-polish.css';
 import {LoadoutMenu} from './loadout-menu.js';
 import { AgentMenu } from './agent-menu.js';
 import { loadAgent,loadAgentArms,loadedPlayerAsset,requestAgent } from './player-assets.js';
@@ -81,7 +83,7 @@ renderer.setPixelRatio(1);renderer.setSize(innerWidth,innerHeight);renderer.shad
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(cs2FovToVertical(CS2_BASE_FOV),innerWidth/innerHeight,.045,400);camera.rotation.order='YXZ';
 const gunScene=new THREE.Scene();
-const gunCamera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.025,10);gunCamera.rotation.order='YXZ';gunScene.add(gunCamera);
+const gunCamera=new THREE.PerspectiveCamera(cs2FovToVertical(DONK_VIEWMODEL.fov),innerWidth/innerHeight,.025,10);gunCamera.rotation.order='YXZ';gunScene.add(gunCamera);
 const weaponLighting=createWeaponLighting(renderer,gunScene);
 function rebuildWeaponEnvironment(){weaponLighting.rebuild();}
 const hud=new HUD();
@@ -135,10 +137,11 @@ function saveBotPreference(value){preferredBotDifficulty=normalizeBotDifficulty(
 if($('home-bot-difficulty')){$('home-bot-difficulty').value=preferredBotDifficulty;$('home-bot-difficulty').addEventListener('change',event=>{saveBotPreference(event.target.value);if(preferredBotDifficulty==='vitality'&&Number($('bots').value)<5)$('bots').value='5';});}
 const videoDefaults=privateMap?{aspect:'4:3',display:'stretch'}:normalizeVideo();
 const privateVideo=Boolean(privateMap&&!privateMap.publicPool);
-let video=normalizeVideo(privateVideo?{...videoDefaults,...storedSettings.privateVideo}:storedSettings),viewport=viewportSize(innerWidth,innerHeight,video);
+let video=matchVideoSettings(storedSettings,privateVideo),viewport=viewportSize(innerWidth,innerHeight,video);
 let sensitivity=Math.max(.05,Math.min(20,Number(storedSettings.sensitivity)||1));
 let zoomSensitivity=Math.max(.05,Math.min(5,Number(storedSettings.zoomSensitivity)||1));
-let crosshairSettings=normalizeCrosshair(storedSettings.crosshair||DEFAULT_CROSSHAIR);
+let crosshairSettings=savedCrosshair(storedSettings.crosshair);
+let viewmodelSettings=normalizeViewmodel(storedSettings.viewmodel);
 let quality=entryRenderQuality(preferences.getItem('dust2.quality.v2'),privateMap,storedSettings.renderQualityByStyle);
 let brightness=Math.max(60,Math.min(160,Number(preferences.getItem('dust2.brightness'))||100));
 let utilityId='hegrenade';
@@ -147,7 +150,7 @@ let zoomLevel=0, resumeZoom=0, zoomResumeAt=0, lastSlot=2, jumpId=0, reloadId=0;
 let touchControls=null,touchPlaying=false,mobileShell=null;
 const mobileAim=new MobileAim({storage:preferences,raycast:raycastWorld});
 const chat=new GameChat({send,onOpen:()=>{clearGameInput();sendInput(currentInput());$('scoreboard').hidden=true;document.exitPointerLock?.();},onClose:()=>lockPointer()});
-const crosshair=new Crosshair($('crosshair'),{settings:crosshairSettings,getViewport:()=>viewport});
+const crosshair=new Crosshair($('crosshair'),{settings:crosshairSettings,getViewport:()=>viewport,aimSurface:canvas,scopeViewport:$('hud')});
 const controls=new GameControls({target:window,storage:preferences,enabled:(action)=>{
   if(!connected||$('loadout-menu')?.hidden===false||$('touch-layout-editor')?.hidden===false||$('settings-menu')?.hidden===false||$('skin-menu')?.hidden===false||$('offline-menu')?.hidden===false||$('agent-menu')?.hidden===false||$('room-menu')?.hidden===false)return false;
   if(chat.opened)return false;
@@ -161,16 +164,17 @@ const shop=new WeaponShop($('buy-menu'),{buy:async weapon=>{
   if(!connected){shop.result({ok:false,message:'连接已断开，请重新加入。'});return;}
   send({type:'buy',weapon});
 },refund:weapon=>send({type:'refund',weapon}),request:weapon=>send({type:'requestWeapon',weapon}),donate:(playerId,weapon)=>send({type:'donateWeapon',playerId,weapon}),close:()=>toggleBuy()});
-const settingsUI=mountSettings({controls,crosshair,videoDefaults,getSettings:()=>({sensitivity,zoomSensitivity,crosshair:crosshairSettings,quality,brightness,mobileClarity,flatRenderScale,botDifficulty:preferredBotDifficulty,...video}),onSettings:values=>{
+const settingsUI=mountSettings({controls,crosshair,videoDefaults,getSettings:()=>({sensitivity,zoomSensitivity,viewmodel:viewmodelSettings,crosshair:crosshairSettings,quality,brightness,mobileClarity,flatRenderScale,botDifficulty:preferredBotDifficulty,...video}),onSettings:values=>{
   if(values.aspect!==undefined||values.display!==undefined){video=normalizeVideo({...video,...values});resizeViewport();}
   if(values.flatRenderScale!==undefined){flatRenderScale=normalizeFlatScale(values.flatRenderScale);resizeViewport();}
   if(values.mobileClarity!==undefined){mobileClarity=normalizeClarity(values.mobileClarity);resizeViewport();}
   if(values.sensitivity!==undefined)sensitivity=values.sensitivity;
   if(values.zoomSensitivity!==undefined)zoomSensitivity=values.zoomSensitivity;
   if(values.crosshair)crosshairSettings=values.crosshair;
+  if(values.viewmodel){viewmodelSettings=normalizeViewmodel(values.viewmodel);if(viewWeapon)viewWeapon.placement=viewmodelSettings;}
   if(values.quality!==undefined)setQuality(values.quality);
   if(values.brightness!==undefined)setBrightness(values.brightness);
-  preferences.setItem('dust2.cs-settings.v1',JSON.stringify({...preferences.readJSON('dust2.cs-settings.v1'),sensitivity,zoomSensitivity,crosshair:crosshairSettings,quality,brightness,mobileClarity,flatRenderScale,botDifficulty:preferredBotDifficulty,...(privateVideo?{privateVideo:video}:video)}));
+  preferences.setItem('dust2.cs-settings.v1',JSON.stringify({...preferences.readJSON('dust2.cs-settings.v1'),sensitivity,zoomSensitivity,crosshair:crosshairSettings,quality,brightness,mobileClarity,flatRenderScale,botDifficulty:preferredBotDifficulty,viewmodel:viewmodelSettings,...(privateVideo?{privateVideo:video}:video)}));
   $('sensitivity').value=sensitivity;$('sens-value').textContent=sensitivity.toFixed(2);
 }});
 const botSettings=mountBotSettings(settingsUI,{getState:()=>({connected,host:snapshot?.hostId===connectionId,value:connected?snapshot?.botDifficulty:preferredBotDifficulty}),onChange:value=>{if(connected)send({type:'setBotDifficulty',botDifficulty:value});else saveBotPreference(value);}});
@@ -348,7 +352,7 @@ async function loadGame(audioUnlocked, directoryNavigation=false){
   const mapResult=mapResultCache;
   if(mapResult.breakables){const sounds=await import('./private-breakable-audio.js');await sounds.preparePrivateBreakableAudio(audio,signal,mapResult.breakables.entries.values());mapResult.breakables.onBroken=e=>sounds.playPrivateBreakableAudio(audio,e,{x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw:camera.rotation.y});}
   $('load-label').textContent='建立碰撞与武器动作';await paint();const collisionStart=performance.now();
-  initPhysics(mapResult.positions,null,privateMap?{map:privateMap.movementModel===PRIVATE_MOVEMENT_MODEL?MAP:null,doors:()=>mapResult.doors,collisionKey:()=>mapResult.breakableCollision.collisionKey(),mapPatches:false,airMovement:'source',triangleEnabled:(channel,index)=>mapResult.breakableCollision.triangleEnabled(channel,index),copyPositions:false,bulletPositions:mapResult.bulletPositions,grenadePositions:mapResult.grenadePositions}:undefined);viewWeapon ||= new ViewWeapon(gunCamera);applyQuality();
+  initPhysics(mapResult.positions,null,privateMap?{map:privateMap.movementModel===PRIVATE_MOVEMENT_MODEL?MAP:null,doors:()=>mapResult.doors,collisionKey:()=>mapResult.breakableCollision.collisionKey(),mapPatches:false,airMovement:'source',triangleEnabled:(channel,index)=>mapResult.breakableCollision.triangleEnabled(channel,index),copyPositions:false,bulletPositions:mapResult.bulletPositions,grenadePositions:mapResult.grenadePositions}:undefined);viewWeapon ||= new ViewWeapon(gunCamera,viewmodelSettings);applyQuality();
   if(privateMap)diagnostics.event('private-map-collision-ready',{durationMs:Math.round(performance.now()-collisionStart)});
   if(privateMap)privateLoadProgress('编译原图着色器（显卡准备）',{phase:'gpu-compile'});else $('load-label').textContent='预热场景与武器着色器';await paint();const shaderStart=performance.now();
   const spawn=MAP.spawns[$('team').value==='CT'?'CT':'T'][0];camera.position.set(spawn.x,spawn.y+1.62,spawn.z);
@@ -671,14 +675,19 @@ $('resume-button').addEventListener('click',lockPointer);
 $('invite-button').addEventListener('click',invite);$('pause-invite').addEventListener('click',invite);
 $('leave-button').addEventListener('click',()=>{connected=false;socket?.close();socket=null;showMenu();const q=new URL(location.href);q.searchParams.delete('room');history.replaceState(null,'',q);$('menu-status').textContent='已退出房间，可以开始新的对局。';});
 $('credits-button').addEventListener('click',()=>$('credits').hidden=false);$('close-credits').addEventListener('click',()=>$('credits').hidden=true);
-$('sensitivity').addEventListener('change',e=>{const n=Number(e.target.value);if(!Number.isFinite(n)||n<.05||n>20){e.target.value=sensitivity;return;}sensitivity=n;$('sens-value').textContent=sensitivity.toFixed(2);preferences.setItem('dust2.cs-settings.v1',JSON.stringify({sensitivity,zoomSensitivity,crosshair:crosshairSettings,quality,brightness,mobileClarity,flatRenderScale,botDifficulty:preferredBotDifficulty,...video}));document.getElementById('cs-sensitivity').value=sensitivity;});
+$('sensitivity').addEventListener('change',e=>{const n=Number(e.target.value);if(!Number.isFinite(n)||n<.05||n>20){e.target.value=sensitivity;return;}sensitivity=n;$('sens-value').textContent=sensitivity.toFixed(2);preferences.setItem('dust2.cs-settings.v1',JSON.stringify({...preferences.readJSON('dust2.cs-settings.v1'),sensitivity,zoomSensitivity,crosshair:crosshairSettings,quality,brightness,mobileClarity,flatRenderScale,botDifficulty:preferredBotDifficulty,...(privateVideo?{privateVideo:video}:video)}));document.getElementById('cs-sensitivity').value=sensitivity;});
 $('volume').addEventListener('input',e=>{volume=Number(e.target.value);audio.setVolume(volume);$('vol-value').textContent=`${Math.round(volume*100)}%`;preferences.setItem('dust2.volume',volume);});
 $('quality').addEventListener('change',e=>setQuality(e.target.value));
 document.addEventListener('pointerlockchange',()=>{document.body.classList.toggle('mouse-captured',document.pointerLockElement===canvas);if(touchControls?.enabled){syncTouchSurface();return;}if(document.pointerLockElement!==canvas){clearGameInput();mouseFire=false;resetScope();if(connected&&$('buy-menu').hidden&&!chat.opened&&snapshot?.match?.status!=='ended')$('pause-menu').hidden=false;}else $('pause-menu').hidden=true;});
 const pointerMenus=[roomMenu.element,agentsUI.element,$('menu'),$('pause-menu'),$('buy-menu'),settingsUI.element,skins.element,offlineMenu.element,$('touch-layout-editor')].filter(Boolean);
 const pointerGuard=new MutationObserver(()=>{if(pointerMenus.some(menu=>!menu.hidden)){if(document.pointerLockElement===canvas)document.exitPointerLock();if(touchPlaying){touchPlaying=false;clearGameInput();}}syncTouchSurface();});
 pointerMenus.forEach(menu=>pointerGuard.observe(menu,{attributes:true,attributeFilter:['hidden']}));
-document.addEventListener('mousemove',e=>{if(document.pointerLockElement!==canvas||!self?.alive)return;const fov=zoomFov();lookYaw-=e.movementX*mouseRadiansPerCount(sensitivity,'yaw',fov,zoomSensitivity);lookPitch=THREE.MathUtils.clamp(lookPitch-e.movementY*mouseRadiansPerCount(sensitivity,'pitch',fov,zoomSensitivity),-1.48,1.48);});
+document.addEventListener('mousemove',e=>{
+  if(document.pointerLockElement!==canvas||!self?.alive)return;
+  const delta=matchMouseDelta(e.movementX,e.movementY,sensitivity,zoomFov(),zoomSensitivity);
+  lookYaw+=delta.yaw;
+  lookPitch=clampLookPitch(lookPitch+delta.pitch);
+});
 document.addEventListener('contextmenu',e=>{if(document.pointerLockElement===canvas)e.preventDefault();});
 function suspendInput(){touchPlaying=false;clearGameInput();if(connected&&self)sendInput({...currentInput(),cancelGrenade:true});fixed=0;networkAcc=0;lastTime=performance.now();}
 window.addEventListener('blur',()=>{suspendInput();mouseFire=false;resetScope();document.exitPointerLock?.();document.body.classList.remove('mouse-captured');if(connected&&snapshot?.match?.status!=='ended')$('pause-menu').hidden=false;syncTouchSurface();});
@@ -691,11 +700,16 @@ function resizeViewport(){
    : {width:viewport.width,height:viewport.height,ratio:renderPixelRatio({...viewport,dpr:devicePixelRatio,mobile:mobileDevice(),quality,clarity:mobileClarity})};
  renderer.setPixelRatio(buffer.ratio);
  renderer.setSize(buffer.width,buffer.height,false);
+ // Three floors the drawing buffer but rounds gl.viewport at fractional DPR.
+ // Bind the full buffer exactly so the camera ray reaches its displayed centre.
+ renderer.setViewport(0,0,(canvas.width+.00001)/buffer.ratio,(canvas.height+.00001)/buffer.ratio);
  const dimensions = $('cs-render-dimensions');
  if (dimensions) dimensions.textContent = renderer.domElement.width + ' × ' + renderer.domElement.height;
- canvas.style.inset='auto';canvas.style.left='50%';canvas.style.top='50%';canvas.style.width=viewport.displayWidth+'px';canvas.style.height=viewport.displayHeight+'px';
- crosshair.refreshLayout();
+ const origin=gameDisplayOrigin(width,height,viewport,globalThis.visualViewport?.offsetLeft,globalThis.visualViewport?.offsetTop);
+ document.body.style.setProperty('--game-left',origin.left+'px');document.body.style.setProperty('--game-top',origin.top+'px');
+ Object.assign(canvas.style,{inset:'auto',left:'var(--game-left)',top:'var(--game-top)',width:viewport.displayWidth+'px',height:viewport.displayHeight+'px',transform:'none'});
  for(const [key,value]of Object.entries({'--game-width':viewport.width+'px','--game-height':viewport.height+'px','--game-scale-x':viewport.displayWidth/viewport.width,'--game-scale-y':viewport.displayHeight/viewport.height}))document.body.style.setProperty(key,String(value));
+ crosshair.refreshLayout();
 }
 window.addEventListener('resize',()=>{resizeViewport();if(touchControls?.enabled){clearGameInput();touchControls.clear();}});globalThis.visualViewport?.addEventListener('resize',resizeViewport);resizeViewport();
 function syncTouchSurface(){touchControls?.setActive(touchPlaying&&gameSurfaceActive()&&snapshot?.match?.status!=='ended');}
@@ -743,7 +757,14 @@ function frame(now){
   recoil=Math.max(0,recoil-dt*.15);
   const mobileLook=mobileAim.update({now,dt,enabled:controlsEnabled(),touch:touchControls.enabled,self,players:renderPlayers,weapon:getWeapon(self.weapon),zoom:zoomLevel,fov:zoomFov(),yaw:lookYaw,pitch:lookPitch,origin:eyePosition(self),smokes:snapshot.smokes||[],blind:utilityEffects.flashRemaining>0,snapshotAge:now-lastSnapshotAt,firing:mouseFire||pendingFirePress,recoil});lookYaw=mobileLook.yaw;lookPitch=mobileLook.pitch;
   const input=currentInput();
-  while(fixed>=1/60){if(self.alive){if(movementSupported)movementPrediction.step(self,input,['live','ended'].includes(snapshot.round.phase));else if(['live','ended'].includes(snapshot.round.phase))stepPlayer(self,input,1/60);}localShoot(input,1/60);fixed-=1/60;}
+  while(fixed>=1/60){
+    if(self.alive){
+      const canMove=['live','ended'].includes(snapshot.round.phase);
+      if(movementSupported)movementPrediction.step(self,input,canMove,snapshot.players);
+      else if(canMove)stepPlayer(self,input,1/60,snapshot.players);
+    }
+    localShoot(input,1/60);fixed-=1/60;
+  }
   if(networkAcc>=1/30){networkAcc%=1/30;sendInput(input);}
   if(pingAcc>=2){pingAcc=0;send({type:'ping',time:performance.now()});}
   if(self.grounded&&controlsEnabled()&&Math.hypot(self.vx,self.vz)>.8&&(self.stepDistance||0)-lastStep>(self.crouch?2.6:1.8)){audio.step();lastStep=self.stepDistance;}
@@ -768,7 +789,7 @@ function frame(now){
   const renderWeapon=getWeapon(viewed.weapon),fullScope=renderZoom>0&&renderWeapon.zoomStyle==='scope',optic=renderZoom>0&&renderWeapon.zoomStyle==='optic';
   const accuracy=accuracyForShot(renderWeapon,viewed,renderZoom).total;
   scopeOverlay.update({width:viewport.width,height:viewport.height,weapon:renderWeapon,zoomLevel:renderZoom,accuracy,verticalFov:camera.fov});
-  crosshair.update({scoped:fullScope||optic,alive:viewed.alive,zoomStyle:renderWeapon.zoomStyle,bombCamera:!!bombCamera,
+  crosshair.update({scoped:fullScope||optic,alive:viewed.alive,zoomStyle:renderWeapon.zoomStyle,scopeBlur:scopeOverlay.blur,bombCamera:!!bombCamera,
     spread:accuracy*viewport.height/(2*Math.tan(camera.fov*Math.PI/360))});
 
   mapResultCache?.doorView?.update();
@@ -794,4 +815,4 @@ const recovery=document.createElement('div');recovery.id='graphics-recovery';rec
 $('reload-graphics').onclick=()=>location.reload();$('graphics-report').onclick=()=>diagnostics.download();
 canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();contextLost=true;diagnostics.event('webgl-context-lost',resourceMetrics());clearGameInput();mouseFire=false;resetScope();document.exitPointerLock?.();recovery.hidden=false;});
 canvas.addEventListener('webglcontextrestored',()=>{try{rebuildWeaponEnvironment();applyQuality();contextLost=false;diagnostics.event('webgl-context-restored');recovery.hidden=true;if(connected)$('pause-menu').hidden=false;}catch(error){diagnostics.event('graphics-recovery-failed',{message:String(error.message).slice(0,300)});}});
-window.__dust2={getDiagnostics:()=>diagnostics.report(),getStatus:()=>({mobileAim:mobileAim.diagnostics(),mobileShell:mobileShell?.status(),touch:touchControls?{enabled:touchControls.enabled,active:touchControls.active,axes:{...touchControls.axes},pointers:touchControls.input.pointers.size,settings:touchControls.settings,throwMode:touchControls.throwMode}:null,inputState:{fire:controls.down('fire'),altFire:controls.down('altFire'),crouch:controls.down('crouch'),interact:controls.down('interact')},audio:{lastUtility:audio.lastUtility,drawCount:audio.drawCount||0,lastDraw:audio.lastDraw,heavySwingCount:audio.heavySwingCount||0,lastKnife:audio.lastKnife},viewModel:{id:viewWeapon?.id,skinId:viewWeapon?.skinId,agentId:viewWeapon?.agentId,waiting:viewWeapon?.waiting||false,visible:viewWeapon?.group.visible||false,action:viewWeapon?.active?.actionName,actionTime:viewWeapon?.active?.current?.time,actionDuration:viewWeapon?.active?.current?.getClip().duration},music:matchAudio.status(),loaded,connected,contextLost,spectatingId:spectating?.id||null,resources:resourceMetrics(),room,mode,myId,connectionId,fps:Math.round(fps),ping,player:self?{...self}:null,players:snapshot?.players||[],round:snapshot?.round,match:snapshot?.match,hostId:snapshot?.hostId,desiredBots:snapshot?.desiredBots,botDifficulty:snapshot?.botDifficulty,seats:snapshot?.seats,droppedWeapons:snapshot?.droppedWeapons||[],bomb:snapshot?.bomb,mapDoors:mapResultCache?.doorView?.status()||[],mapBreakables:mapResultCache?.breakables?.status()||null,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,mapVersion:MAP.version,mapRenderStats:mapResultCache?.group?.userData.renderStats,sky:scene.userData.sky,zoomLevel,zoomFov:zoomFov(),cameraFov:camera.fov,cameraPosition:{x:camera.position.x,y:camera.position.y,z:camera.position.z},cameraAim:{yaw:camera.rotation.y,pitch:camera.rotation.x},lastShot:lastShotEvidence,shooting:{...shotPrediction.status(),lastSentInputSeq,shotId,snapshotAgeMs:Math.round(performance.now()-lastSnapshotAt)},renderPlayers:remotePlayers.sample(performance.now()),viewTime:remotePlayers.viewTime,movement:movementPrediction.status(),settings:{sensitivity,zoomSensitivity,crosshair:crosshairSettings,quality,brightness,mobileClarity,flatRenderScale,botDifficulty:preferredBotDifficulty,...video},bindings:controls.getBindings(),jumpId,reloadId,utilityId,agentLoadout:{...agentsUI.loadout},grenades:snapshot?.grenades||[],smokes:snapshot?.smokes||[],fires:snapshot?.fires||[],decoys:snapshot?.decoys||[],defuseKits:snapshot?.defuseKits||[]})};
+window.__dust2={getDiagnostics:()=>diagnostics.report(),getStatus:()=>({mobileAim:mobileAim.diagnostics(),mobileShell:mobileShell?.status(),touch:touchControls?{enabled:touchControls.enabled,active:touchControls.active,axes:{...touchControls.axes},pointers:touchControls.input.pointers.size,settings:touchControls.settings,throwMode:touchControls.throwMode}:null,inputState:{fire:controls.down('fire'),altFire:controls.down('altFire'),crouch:controls.down('crouch'),interact:controls.down('interact')},audio:{lastUtility:audio.lastUtility,drawCount:audio.drawCount||0,lastDraw:audio.lastDraw,heavySwingCount:audio.heavySwingCount||0,lastKnife:audio.lastKnife},viewModel:{verticalFov:gunCamera.fov,placement:viewmodelSettings,id:viewWeapon?.id,skinId:viewWeapon?.skinId,agentId:viewWeapon?.agentId,waiting:viewWeapon?.waiting||false,visible:viewWeapon?.group.visible||false,action:viewWeapon?.active?.actionName,actionTime:viewWeapon?.active?.current?.time,actionDuration:viewWeapon?.active?.current?.getClip().duration},music:matchAudio.status(),loaded,connected,contextLost,spectatingId:spectating?.id||null,resources:resourceMetrics(),room,mode,myId,connectionId,fps:Math.round(fps),ping,player:self?{...self}:null,players:snapshot?.players||[],round:snapshot?.round,match:snapshot?.match,hostId:snapshot?.hostId,desiredBots:snapshot?.desiredBots,botDifficulty:snapshot?.botDifficulty,seats:snapshot?.seats,droppedWeapons:snapshot?.droppedWeapons||[],bomb:snapshot?.bomb,mapDoors:mapResultCache?.doorView?.status()||[],mapBreakables:mapResultCache?.breakables?.status()||null,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,mapVersion:MAP.version,mapRenderStats:mapResultCache?.group?.userData.renderStats,sky:scene.userData.sky,zoomLevel,zoomFov:zoomFov(),cameraFov:camera.fov,cameraPosition:{x:camera.position.x,y:camera.position.y,z:camera.position.z},cameraAim:{yaw:camera.rotation.y,pitch:camera.rotation.x},lastShot:lastShotEvidence,shooting:{...shotPrediction.status(),lastSentInputSeq,shotId,snapshotAgeMs:Math.round(performance.now()-lastSnapshotAt)},renderPlayers:remotePlayers.sample(performance.now()),viewTime:remotePlayers.viewTime,movement:movementPrediction.status(),settings:{sensitivity,zoomSensitivity,crosshair:crosshairSettings,quality,brightness,mobileClarity,flatRenderScale,botDifficulty:preferredBotDifficulty,...video},bindings:controls.getBindings(),jumpId,reloadId,utilityId,agentLoadout:{...agentsUI.loadout},grenades:snapshot?.grenades||[],smokes:snapshot?.smokes||[],fires:snapshot?.fires||[],decoys:snapshot?.decoys||[],defuseKits:snapshot?.defuseKits||[]})};

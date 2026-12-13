@@ -1,0 +1,1912 @@
+{
+  "version": 1,
+  "maps": {
+    "de_dust2": {
+      "identity": {
+        "sourceSha256": "51d6bb432b6553bfae6c38219a527c5de2464a2b107080f2b8be7d8427ebb885",
+        "physicsSha256": "83075b2101da704f69270df22f6ff03da561a5df26a5b556a5e43ef043abf21b",
+        "navigationSha256": "6b6beff28a7f2b5705fcdf712a33b1f92061867b277d8523f099c5b7028e1000",
+        "auditSha256": "da7932ac51a306b623cd23fd230099de024fa0fe5a165ef75874984ffdd880ff"
+      },
+      "reviewedRounds": 8,
+      "candidates": 1076,
+      "tested": 10,
+      "points": [
+        {
+          "edge": "215>190",
+          "mode": "jump",
+          "type": "ascent",
+          "samples": 4,
+          "examples": [
+            {
+              "demo": "vitality-vs-9z-m3-dust2.dem",
+              "round": 22,
+              "side": "T",
+              "player": "mezii",
+              "tick": 185256
+            },
+            {
+              "demo": "vitality-vs-9z-m3-dust2.dem",
+              "round": 22,
+              "side": "T",
+              "player": "apEX",
+              "tick": 185312
+            }
+          ],
+          "result": {
+            "ticks": 33,
+            "airborne": 21,
+            "crouched": 22,
+            "rise": 1.91
+          }
+        },
+        {
+          "edge": "628>556",
+          "mode": "walk",
+          "type": "drop",
+          "samples": 2,
+          "examples": [
+            {
+              "demo": "vitality-vs-9z-m3-dust2.dem",
+              "round": 22,
+              "side": "T",
+              "player": "flameZ",
+              "tick": 187656
+            },
+            {
+              "demo": "vitality-vs-9z-m3-dust2.dem",
+              "round": 22,
+              "side": "T",
+              "player": "ZywOo",
+              "tick": 189008
+            }
+          ],
+          "result": {
+            "ticks": 25,
+            "airborne": 14,
+            "crouched": 0,
+            "rise": 0
+          }
+        },
+        {
+          "edge": "1527>1490",
+          "mode": "crouch",
+          "type": "crouch",
+          "samples": 1,
+          "examples": [
+            {
+              "demo": "vitality-vs-9z-m3-dust2.dem",
+              "round": 1,
+              "side": "CT",
+              "player": "flameZ",
+              "tick": 3875
+            }
+          ],
+          "result": {
+            "ticks": 25,
+            "airborne": 10,
+            "crouched": 25,
+            "rise": 0
+          }
+        },
+        {
+          "edge": "1778>1779",
+          "mode": "jump",
+          "type": "jump",
+          "samples": 1,
+          "examples": [
+            {
+              "demo": "vitality-vs-9z-m3-dust2.dem",
+              "round": 11,
+              "side": "CT",
+              "player": "ropz",
+              "tick": 85527
+            }
+          ],
+          "result": {
+            "ticks": 49,
+            "airborne": 46,
+            "crouched": 48,
+            "rise": 1.9
+          }
+        },
+        {
+          "edge": "307>244",
+          "mode": "jump",
+          "type": "ascent",
+          "samples": 4,
+          "examples": [
+            {
+              "demo": "vitality-vs-9z-m3-dust2.dem",
+              "round": 13,
+              "side": "T",
+              "player": "apEX",
+              "tick": 113183
+            },
+            {
+              "demo": "vitality-vs-9z-m3-dust2.dem",
+              "round": 22,
+              "side": "T",
+              "player": "ZywOo",
+              "tick": 185376
+            }
+          ],
+          "result": {
+            "ticks": 83,
+            "airborne": 66,
+            "crouched": 67,
+            "rise": 2.66
+          }
+        },
+        {
+          "edge": "2236>1955",
+          "mode": "jump",
+          "type": "ascent",
+          "samples": 3,
+          "examples": [
+            {
+              "demo": "vitality-vs-9z-m3-dust2.dem",
+              "round": 7,
+              "side": "CT",
+              "player": "mezii",
+              "tick": 52393
+            },
+            {
+              "demo": "vitality-vs-9z-m3-dust2.dem",
+              "round": 12,
+              "side": "CT",
+              "player": "mezii",
+              "tick": 92903
+            }
+          ],
+          "result": {
+            "ticks": 27,
+            "airborne": 19,
+            "crouched": 19,
+            "rise": 1.97
+          }
+        },
+        {
+          "edge": "295>377",
+          "mode": "jump",
+          "type": "ascent",
+          "samples": 3,
+          "examples": [
+            {
+              "demo": "vitality-vs-9z-m3-dust2.dem",
+              "round": 22,
+              "side": "T",
+              "player": "ZywOo",
+              "tick": 186968
+            },
+            {
+              "demo": "vitality-vs-9z-m3-dust2.dem",
+              "round": 18,
+              "side": "T",
+              "player": "apEX",
+              "tick": 151715
+            }
+          ],
+          "result": {
+            "ticks": 30,
+            "airborne": 21,
+            "crouched": 22,
+            "rise": 1.89
+          }
+        },
+        {
+          "edge": "678>677",
+          "mode": "jump",
+          "type": "ascent",
+          "samples": 3,
+          "examples": [
+            {
+              "demo": "vitality-vs-9z-m3-dust2.dem",
+              "round": 13,
+              "side": "T",
+              "player": "ropz",
+              "tick": 113135
+            },
+            {
+              "demo": "vitality-vs-9z-m3-dust2.dem",
+              "round": 13,
+              "side": "T",
+              "player": "flameZ",
+              "tick": 113095
+            }
+          ],
+          "result": {
+            "ticks": 48,
+            "airborne": 43,
+            "crouched": 44,
+            "rise": 1.9
+          }
+        }
+      ]
+    },
+    "de_mirage": {
+      "identity": {
+        "sourceSha256": "e66cdf1ae6a976f6f6ba510a2addd04b25a4c1cfd811f51f1ef13f0954e6e350",
+        "physicsSha256": "f76f6fd83d4283e308ca89340dff8d5e7fc60d8c34ea21d13ab20eda23a51399",
+        "navigationSha256": "b2589d2cdfb168c99fae5e170ea9538ed76030e545bb46af2e06a02a5759469b",
+        "auditSha256": "80feb1ddce23ff2401c0ad2de13a4e736560368dbe67ccc1b04d2a705b4a98b5"
+      },
+      "reviewedRounds": 8,
+      "candidates": 724,
+      "tested": 14,
+      "points": [
+        {
+          "edge": "1493>1419",
+          "mode": "jump",
+          "type": "ascent",
+          "samples": 6,
+          "examples": [
+            {
+              "demo": "vitality-vs-9z-m2-mirage.dem",
+              "round": 13,
+              "side": "CT",
+              "player": "apEX",
+              "tick": 106742
+            },
+            {
+              "demo": "vitality-vs-9z-m2-mirage.dem",
+              "round": 13,
+              "side": "CT",
+              "player": "flameZ",
+              "tick": 108414
+            }
+          ],
+          "result": {
+            "ticks": 32,
+            "airborne": 20,
+            "crouched": 21,
+            "rise": 1.8
+          }
+        },
+        {
+          "edge": "724>743",
+          "mode": "walk",
+          "type": "drop",
+          "samples": 8,
+          "examples": [
+            {
+              "demo": "vitality-vs-9z-m2-mirage.dem",
+              "round": 6,
+              "side": "T",
+              "player": "flameZ",
+              "tick": 35934
+            },
+            {
+              "demo": "vitality-vs-9z-m2-mirage.dem",
+              "round": 6,
+              "side": "T",
+              "player": "mezii",
+              "tick": 35958
+            }
+          ],
+          "result": {
+            "ticks": 23,
+            "airborne": 12,
+            "crouched": 0,
+            "rise": 0
+          }
+        },
+        {
+          "edge": "738>673",
+          "mode": "crouch",
+          "type": "crouch",
+          "samples": 2,
+          "examples": [
+            {
+              "demo": "sample-2026-02-09_de_mirage_FURIA_13-11_Team_Vitality.zip",
+              "round": 18,
+              "side": "T",
+              "player": "mezii",
+              "tick": 140855
+            },
+            {
+              "demo": "sample-2026-02-09_de_mirage_FURIA_13-11_Team_Vitality.zip",
+              "round": 18,
+              "side": "T",
+              "player": "flameZ",
+              "tick": 142695
+            }
+          ],
+          "result": {
+            "ticks": 9,
+            "airborne": 0,
+            "crouched": 9,
+            "rise": 0.42
+          }
+        },
+        {
+          "edge": "1589>1579",
+          "mode": "jump",
+          "type": "jump",
+          "samples": 0,
+          "result": {
+            "ticks": 36,
+            "airborne": 24,
+            "crouched": 25,
+            "rise": 1.13
+          }
+        },
+        {
+          "edge": "1385>1417",
+          "mode": "jump",
+          "type": "ascent",
+          "samples": 3,
+          "examples": [
+            {
+              "demo": "sample-2026-02-09_de_mirage_FURIA_13-11_Team_Vitality.zip",
+              "round": 13,
+              "side": "T",
+              "player": "apEX",
+              "tick": 103613
+            },
+            {
+              "demo": "vitality-vs-9z-m2-mirage.dem",
+              "round": 6,
+              "side": "T",
+              "player": "ropz",
+              "tick": 36214
+            }
+          ],
+          "result": {
+            "ticks": 44,
+            "airborne": 39,
+            "crouched": 40,
+            "rise": 1.9
+          }
+        },
+        {
+          "edge": "973>963",
+          "mode": "walk",
+          "type": "drop",
+          "samples": 3,
+          "examples": [
+            {
+              "demo": "sample-2026-02-09_de_mirage_FURIA_13-11_Team_Vitality.zip",
+              "round": 13,
+              "side": "T",
+              "player": "mezii",
+              "tick": 103333
+            },
+            {
+              "demo": "sample-2026-02-09_de_mirage_FURIA_13-11_Team_Vitality.zip",
+              "round": 18,
+              "side": "T",
+              "player": "flameZ",
+              "tick": 145367
+            }
+          ],
+          "result": {
+            "ticks": 20,
+            "airborne": 10,
+            "crouched": 0,
+            "rise": 0
+          }
+        },
+        {
+          "edge": "387>412",
+          "mode": "walk",
+          "type": "drop",
+          "samples": 2,
+          "examples": [
+            {
+              "demo": "vitality-vs-9z-m2-mirage.dem",
+              "round": 6,
+              "side": "T",
+              "player": "flameZ",
+              "tick": 37734
+            },
+            {
+              "demo": "vitality-vs-9z-m2-mirage.dem",
+              "round": 11,
+              "side": "T",
+              "player": "flameZ",
+              "tick": 81200
+            }
+          ],
+          "result": {
+            "ticks": 23,
+            "airborne": 13,
+            "crouched": 0,
+            "rise": 0
+          }
+        },
+        {
+          "edge": "864>836",
+          "mode": "jump",
+          "type": "ascent",
+          "samples": 2,
+          "examples": [
+            {
+              "demo": "vitality-vs-9z-m2-mirage.dem",
+              "round": 6,
+              "side": "T",
+              "player": "mezii",
+              "tick": 41502
+            },
+            {
+              "demo": "vitality-vs-9z-m2-mirage.dem",
+              "round": 13,
+              "side": "CT",
+              "player": "apEX",
+              "tick": 108406
+            }
+          ],
+          "result": {
+            "ticks": 27,
+            "airborne": 17,
+            "crouched": 17,
+            "rise": 1.9
+          }
+        }
+      ]
+    },
+    "de_inferno": {
+      "identity": {
+        "sourceSha256": "bfe3d8a996feb43962b11a51acd76068fd001f793fa750f7df5cf7d9d23a9d89",
+        "physicsSha256": "c7905b9e0e97d8391feb7acf7d7e0e9bd9a63f090e2cce7fb1fa75a6cac05b4a",
+        "navigationSha256": "a59f9c432d35a4eb8baaa8ba9506143ee8d8b87169fbb7cb445c85d54d6f04c6",
+        "auditSha256": "8e20e34172050ccbd822bdeb905184d2e6f8560cbd400d064ba206001f7ec573"
+      },
+      "reviewedRounds": 8,
+      "candidates": 969,
+      "tested": 10,
+      "points": [
+        {
+          "edge": "2422>2411",
+          "mode": "jump",
+          "type": "ascent",
+          "samples": 3,
+          "examples": [
+            {
+              "demo": "sample-2026-02-09_de_inferno_Team_Vitality_13-8_FURIA.zip",
+              "round": 14,
+              "side": "CT",
+              "player": "apEX",
+              "tick": 119311
+            },
+            {
+              "demo": "vitality-vs-9z-m1-inferno.dem",
+              "round": 8,
+              "side": "CT",
+              "player": "apEX",
+              "tick": 63726
+            }
+          ],
+          "result": {
+            "ticks": 22,
+            "airborne": 18,
+            "crouched": 18,
+            "rise": 1.9
+          }
+        },
+        {
+          "edge": "1479>1505",
+          "mode": "walk",
+          "type": "drop",
+          "samples": 2,
+          "examples": [
+            {
+              "demo": "sample-2026-02-09_de_inferno_Team_Vitality_13-8_FURIA.zip",
+              "round": 14,
+              "side": "CT",
+              "player": "flameZ",
+              "tick": 119687
+            },
+            {
+              "demo": "vitality-vs-9z-m1-inferno.dem",
+              "round": 8,
+              "side": "CT",
+              "player": "flameZ",
+              "tick": 58726
+            }
+          ],
+          "result": {
+            "ticks": 20,
+            "airborne": 13,
+            "crouched": 0,
+            "rise": 0
+          }
+        },
+        {
+          "edge": "2183>2252",
+          "mode": "crouch",
+          "type": "crouch",
+          "samples": 1,
+          "examples": [
+            {
+              "demo": "sample-2026-02-09_de_inferno_Team_Vitality_13-8_FURIA.zip",
+              "round": 14,
+              "side": "CT",
+              "player": "mezii",
+              "tick": 123455
+            }
+          ],
+          "result": {
+            "ticks": 22,
+            "airborne": 9,
+            "crouched": 22,
+            "rise": 0
+          }
+        },
+        {
+          "edge": "283>284",
+          "mode": "jump",
+          "type": "jump",
+          "samples": 5,
+          "examples": [
+            {
+              "demo": "vitality-vs-9z-m1-inferno.dem",
+              "round": 13,
+              "side": "T",
+              "player": "mezii",
+              "tick": 115117
+            },
+            {
+              "demo": "vitality-vs-9z-m1-inferno.dem",
+              "round": 13,
+              "side": "T",
+              "player": "apEX",
+              "tick": 117245
+            }
+          ],
+          "result": {
+            "ticks": 57,
+            "airborne": 48,
+            "crouched": 49,
+            "rise": 3.13
+          }
+        },
+        {
+          "edge": "417>467",
+          "mode": "jump",
+          "type": "jump",
+          "samples": 4,
+          "examples": [
+            {
+              "demo": "vitality-vs-9z-m1-inferno.dem",
+              "round": 13,
+              "side": "T",
+              "player": "flameZ",
+              "tick": 114637
+            },
+            {
+              "demo": "sample-2026-02-09_de_inferno_Team_Vitality_13-8_FURIA.zip",
+              "round": 9,
+              "side": "T",
+              "player": "mezii",
+              "tick": 72662
+            }
+          ],
+          "result": {
+            "ticks": 63,
+            "airborne": 52,
+            "crouched": 54,
+            "rise": 1.9
+          }
+        },
+        {
+          "edge": "1406>1483",
+          "mode": "jump",
+          "type": "ascent",
+          "samples": 3,
+          "examples": [
+            {
+              "demo": "sample-2026-02-09_de_inferno_Team_Vitality_13-8_FURIA.zip",
+              "round": 13,
+              "side": "CT",
+              "player": "ZywOo",
+              "tick": 113142
+            },
+            {
+              "demo": "sample-2026-02-09_de_inferno_Team_Vitality_13-8_FURIA.zip",
+              "round": 14,
+              "side": "CT",
+              "player": "ZywOo",
+              "tick": 118415
+            }
+          ],
+          "result": {
+            "ticks": 44,
+            "airborne": 39,
+            "crouched": 40,
+            "rise": 1.9
+          }
+        },
+        {
+          "edge": "1728>1703",
+          "mode": "jump",
+          "type": "jump",
+          "samples": 3,
+          "examples": [
+            {
+              "demo": "sample-2026-02-09_de_inferno_Team_Vitality_13-8_FURIA.zip",
+              "round": 14,
+              "side": "CT",
+              "player": "mezii",
+              "tick": 118631
+            },
+            {
+              "demo": "vitality-vs-9z-m1-inferno.dem",
+              "round": 9,
+              "side": "CT",
+              "player": "flameZ",
+              "tick": 71446
+            }
+          ],
+          "result": {
+            "ticks": 65,
+            "airborne": 53,
+            "crouched": 54,
+            "rise": 1.9
+          }
+        },
+        {
+          "edge": "103>98",
+          "mode": "walk",
+          "type": "drop",
+          "samples": 2,
+          "examples": [
+            {
+              "demo": "vitality-vs-9z-m1-inferno.dem",
+              "round": 13,
+              "side": "T",
+              "player": "apEX",
+              "tick": 116941
+            },
+            {
+              "demo": "sample-2026-02-09_de_inferno_Team_Vitality_13-8_FURIA.zip",
+              "round": 3,
+              "side": "T",
+              "player": "flameZ",
+              "tick": 15386
+            }
+          ],
+          "result": {
+            "ticks": 19,
+            "airborne": 10,
+            "crouched": 0,
+            "rise": 0
+          }
+        }
+      ]
+    },
+    "de_nuke": {
+      "identity": {
+        "sourceSha256": "ab56860b13c86ead3f0f17f1488e4cec44ac0208dbfdda9f1fecb5d5e769d4a7",
+        "physicsSha256": "9daae8f8ecfb52c92edfc10d096701e51f3ea24897b050158826bca9136082ab",
+        "navigationSha256": "ae3bd3f92e135774e3c863a1f3d4e2fa83dc0b7656165cb59a71d04e214abfb9",
+        "auditSha256": "fba19791b3f00e77c941715856f88b1f9479e9942759e5c595d27aad6bb9651c"
+      },
+      "reviewedRounds": 8,
+      "candidates": 924,
+      "tested": 17,
+      "points": [
+        {
+          "edge": "1431>1183",
+          "mode": "jump",
+          "type": "ascent",
+          "samples": 2,
+          "examples": [
+            {
+              "demo": "vitality-vs-fut-m3-nuke.dem",
+              "round": 17,
+              "side": "T",
+              "player": "ZywOo",
+              "tick": 132949
+            },
+            {
+              "demo": "vitality-vs-fut-m3-nuke.dem",
+              "round": 16,
+              "side": "T",
+              "player": "flameZ",
+              "tick": 122184
+            }
+          ],
+          "result": {
+            "ticks": 56,
+            "airborne": 43,
+            "crouched": 44,
+            "rise": 2.97
+          }
+        },
+        {
+          "edge": "2137>1781",
+          "mode": "walk",
+          "type": "drop",
+          "samples": 2,
+          "examples": [
+            {
+              "demo": "sample-2026-02-09_de_nuke_FURIA_2-13_Team_Vitality.zip",
+              "round": 9,
+              "side": "CT",
+              "player": "ZywOo",
+              "tick": 50407
+            },
+            {
+              "demo": "vitality-vs-fut-m3-nuke.dem",
+              "round": 11,
+              "side": "CT",
+              "player": "apEX",
+              "tick": 71420
+            }
+          ],
+          "result": {
+            "ticks": 26,
+            "airborne": 12,
+            "crouched": 0,
+            "rise": 0.04
+          }
+        },
+        {
+          "edge": "1716>1753",
+          "mode": "crouch",
+          "type": "crouch",
+          "samples": 0,
+          "result": {
+            "ticks": 39,
+            "airborne": 13,
+            "crouched": 39,
+            "rise": 0
+          }
+        },
+        {
+          "edge": "1391>1214",
+          "mode": "jump",
+          "type": "jump",
+          "samples": 0,
+          "result": {
+            "ticks": 51,
+            "airborne": 47,
+            "crouched": 51,
+            "rise": 1.45
+          }
+        },
+        {
+          "edge": "2183>2177",
+          "mode": "walk",
+          "type": "drop",
+          "samples": 2,
+          "examples": [
+            {
+              "demo": "vitality-vs-fut-m3-nuke.dem",
+              "round": 9,
+              "side": "CT",
+              "player": "apEX",
+              "tick": 57737
+            },
+            {
+              "demo": "vitality-vs-fut-m3-nuke.dem",
+              "round": 11,
+              "side": "CT",
+              "player": "ZywOo",
+              "tick": 71484
+            }
+          ],
+          "result": {
+            "ticks": 21,
+            "airborne": 9,
+            "crouched": 0,
+            "rise": 0
+          }
+        },
+        {
+          "edge": "1171>1131",
+          "mode": "jump",
+          "type": "ascent",
+          "samples": 2,
+          "examples": [
+            {
+              "demo": "vitality-vs-fut-m3-nuke.dem",
+              "round": 9,
+              "side": "CT",
+              "player": "flameZ",
+              "tick": 58201
+            },
+            {
+              "demo": "vitality-vs-fut-m3-nuke.dem",
+              "round": 11,
+              "side": "CT",
+              "player": "flameZ",
+              "tick": 71908
+            }
+          ],
+          "result": {
+            "ticks": 46,
+            "airborne": 43,
+            "crouched": 45,
+            "rise": 1.9
+          }
+        },
+        {
+          "edge": "1801>1837",
+          "mode": "walk",
+          "type": "drop",
+          "samples": 1,
+          "examples": [
+            {
+              "demo": "vitality-vs-fut-m3-nuke.dem",
+              "round": 1,
+              "side": "CT",
+              "player": "ropz",
+              "tick": 1538
+            }
+          ],
+          "result": {
+            "ticks": 25,
+            "airborne": 14,
+            "crouched": 0,
+            "rise": 0
+          }
+        },
+        {
+          "edge": "247>313",
+          "mode": "walk",
+          "type": "drop",
+          "samples": 1,
+          "examples": [
+            {
+              "demo": "sample-2026-02-09_de_nuke_FURIA_2-13_Team_Vitality.zip",
+              "round": 9,
+              "side": "CT",
+              "player": "ropz",
+              "tick": 49479
+            }
+          ],
+          "result": {
+            "ticks": 24,
+            "airborne": 15,
+            "crouched": 0,
+            "rise": 0
+          }
+        }
+      ]
+    },
+    "de_ancient": {
+      "identity": {
+        "sourceSha256": "6e54d22ff86709d71843b52febbfe6fcd48633a20b6a2b25c6ffbdf0b796d712",
+        "physicsSha256": "1a9a2ea9aa1b52929a48d3e3aad09e1d788feeba1a9945e134b08577129b9477",
+        "navigationSha256": "ce6b5d0683883578ecbbbdf676177a8872b660a352bdd00a04344fc9b38048b9",
+        "auditSha256": "9cdb1c8ed60e3d7556324eb7e63936ec6d4218c0289bf0106d483c67ef90a574"
+      },
+      "reviewedRounds": 8,
+      "candidates": 351,
+      "tested": 8,
+      "points": [
+        {
+          "edge": "293>337",
+          "mode": "jump",
+          "type": "ascent",
+          "samples": 2,
+          "examples": [
+            {
+              "demo": "furia-vs-vitality-m2-ancient.dem",
+              "round": 14,
+              "side": "T",
+              "player": "apEX",
+              "tick": 108763
+            },
+            {
+              "demo": "furia-vs-vitality-m2-ancient.dem",
+              "round": 12,
+              "side": "CT",
+              "player": "flameZ",
+              "tick": 84398
+            }
+          ],
+          "result": {
+            "ticks": 51,
+            "airborne": 44,
+            "crouched": 45,
+            "rise": 2.84
+          }
+        },
+        {
+          "edge": "32>55",
+          "mode": "walk",
+          "type": "drop",
+          "samples": 1,
+          "examples": [
+            {
+              "demo": "furia-vs-vitality-m2-ancient.dem",
+              "round": 9,
+              "side": "CT",
+              "player": "flameZ",
+              "tick": 55364
+            }
+          ],
+          "result": {
+            "ticks": 28,
+            "airborne": 16,
+            "crouched": 0,
+            "rise": 0
+          }
+        },
+        {
+          "edge": "1061>1195",
+          "mode": "crouch",
+          "type": "crouch",
+          "samples": 0,
+          "result": {
+            "ticks": 33,
+            "airborne": 19,
+            "crouched": 33,
+            "rise": 0.13
+          }
+        },
+        {
+          "edge": "738>731",
+          "mode": "jump",
+          "type": "jump",
+          "samples": 2,
+          "examples": [
+            {
+              "demo": "furia-vs-vitality-m2-ancient.dem",
+              "round": 1,
+              "side": "CT",
+              "player": "ZywOo",
+              "tick": 1411
+            },
+            {
+              "demo": "furia-vs-vitality-m2-ancient.dem",
+              "round": 8,
+              "side": "CT",
+              "player": "ropz",
+              "tick": 43629
+            }
+          ],
+          "result": {
+            "ticks": 56,
+            "airborne": 51,
+            "crouched": 54,
+            "rise": 1.48
+          }
+        },
+        {
+          "edge": "1426>1441",
+          "mode": "walk",
+          "type": "drop",
+          "samples": 1,
+          "examples": [
+            {
+              "demo": "furia-vs-vitality-m2-ancient.dem",
+              "round": 16,
+              "side": "T",
+              "player": "flameZ",
+              "tick": 124284
+            }
+          ],
+          "result": {
+            "ticks": 27,
+            "airborne": 16,
+            "crouched": 0,
+            "rise": 0
+          }
+        },
+        {
+          "edge": "657>699",
+          "mode": "walk",
+          "type": "drop",
+          "samples": 1,
+          "examples": [
+            {
+              "demo": "furia-vs-vitality-m2-ancient.dem",
+              "round": 22,
+              "side": "T",
+              "player": "flameZ",
+              "tick": 175260
+            }
+          ],
+          "result": {
+            "ticks": 25,
+            "airborne": 16,
+            "crouched": 0,
+            "rise": 0
+          }
+        },
+        {
+          "edge": "1873>1913",
+          "mode": "jump",
+          "type": "ascent",
+          "samples": 1,
+          "examples": [
+            {
+              "demo": "furia-vs-vitality-m2-ancient.dem",
+              "round": 22,
+              "side": "T",
+              "player": "ropz",
+              "tick": 176284
+            }
+          ],
+          "result": {
+            "ticks": 42,
+            "airborne": 36,
+            "crouched": 37,
+            "rise": 1.9
+          }
+        },
+        {
+          "edge": "1192>1316",
+          "mode": "walk",
+          "type": "drop",
+          "samples": 1,
+          "examples": [
+            {
+              "demo": "furia-vs-vitality-m2-ancient.dem",
+              "round": 13,
+              "side": "T",
+              "player": "mezii",
+              "tick": 102866
+            }
+          ],
+          "result": {
+            "ticks": 21,
+            "airborne": 11,
+            "crouched": 0,
+            "rise": 0
+          }
+        }
+      ]
+    },
+    "de_anubis": {
+      "identity": {
+        "sourceSha256": "bca91cee11592c65c2869c599769232f29335458376ed90431a013b58c938e07",
+        "physicsSha256": "af7736429912911e1faeeebf5a077fcc7a628f91c9f3409fd19ad317ed6fb65a",
+        "navigationSha256": "ead719e20edf3e6718afd732ae39ee7e4288e237e317f0b5d79c457829b38c61",
+        "auditSha256": "6ea247ebc224784ef92866138655a3045e2669ca66e9fa1fc95c9ac6048e885b"
+      },
+      "reviewedRounds": 8,
+      "candidates": 722,
+      "tested": 11,
+      "points": [
+        {
+          "edge": "2246>2311",
+          "mode": "jump",
+          "type": "ascent",
+          "samples": 3,
+          "examples": [
+            {
+              "demo": "vitality-vs-fut-m1-anubis.dem",
+              "round": 1,
+              "side": "T",
+              "player": "ZywOo",
+              "tick": 5130
+            },
+            {
+              "demo": "vitality-vs-fut-m1-anubis.dem",
+              "round": 7,
+              "side": "T",
+              "player": "ZywOo",
+              "tick": 59220
+            }
+          ],
+          "result": {
+            "ticks": 78,
+            "airborne": 66,
+            "crouched": 68,
+            "rise": 1.95
+          }
+        },
+        {
+          "edge": "1251>1154",
+          "mode": "walk",
+          "type": "drop",
+          "samples": 4,
+          "examples": [
+            {
+              "demo": "vitality-vs-fut-m1-anubis.dem",
+              "round": 13,
+              "side": "CT",
+              "player": "flameZ",
+              "tick": 120542
+            },
+            {
+              "demo": "vitality-vs-fut-m1-anubis.dem",
+              "round": 18,
+              "side": "CT",
+              "player": "mezii",
+              "tick": 161829
+            }
+          ],
+          "result": {
+            "ticks": 19,
+            "airborne": 9,
+            "crouched": 0,
+            "rise": 0
+          }
+        },
+        {
+          "edge": "821>773",
+          "mode": "crouch",
+          "type": "crouch",
+          "samples": 0,
+          "result": {
+            "ticks": 34,
+            "airborne": 0,
+            "crouched": 34,
+            "rise": 0.9
+          }
+        },
+        {
+          "edge": "2062>2097",
+          "mode": "jump",
+          "type": "jump",
+          "samples": 2,
+          "examples": [
+            {
+              "demo": "vitality-vs-fut-m1-anubis.dem",
+              "round": 1,
+              "side": "T",
+              "player": "ropz",
+              "tick": 6418
+            },
+            {
+              "demo": "vitality-vs-fut-m1-anubis.dem",
+              "round": 1,
+              "side": "T",
+              "player": "apEX",
+              "tick": 6338
+            }
+          ],
+          "result": {
+            "ticks": 29,
+            "airborne": 23,
+            "crouched": 24,
+            "rise": 2.02
+          }
+        },
+        {
+          "edge": "983>1022",
+          "mode": "walk",
+          "type": "drop",
+          "samples": 3,
+          "examples": [
+            {
+              "demo": "vitality-vs-fut-m1-anubis.dem",
+              "round": 1,
+              "side": "T",
+              "player": "ropz",
+              "tick": 2178
+            },
+            {
+              "demo": "vitality-vs-fut-m1-anubis.dem",
+              "round": 1,
+              "side": "T",
+              "player": "apEX",
+              "tick": 3298
+            }
+          ],
+          "result": {
+            "ticks": 20,
+            "airborne": 9,
+            "crouched": 0,
+            "rise": 0
+          }
+        },
+        {
+          "edge": "266>279",
+          "mode": "walk",
+          "type": "drop",
+          "samples": 3,
+          "examples": [
+            {
+              "demo": "vitality-vs-fut-m1-anubis.dem",
+              "round": 6,
+              "side": "T",
+              "player": "ropz",
+              "tick": 45823
+            },
+            {
+              "demo": "vitality-vs-fut-m1-anubis.dem",
+              "round": 6,
+              "side": "T",
+              "player": "flameZ",
+              "tick": 47047
+            }
+          ],
+          "result": {
+            "ticks": 19,
+            "airborne": 9,
+            "crouched": 0,
+            "rise": 0
+          }
+        },
+        {
+          "edge": "439>535",
+          "mode": "jump",
+          "type": "ascent",
+          "samples": 2,
+          "examples": [
+            {
+              "demo": "vitality-vs-fut-m1-anubis.dem",
+              "round": 1,
+              "side": "T",
+              "player": "apEX",
+              "tick": 4034
+            },
+            {
+              "demo": "vitality-vs-fut-m1-anubis.dem",
+              "round": 11,
+              "side": "T",
+              "player": "apEX",
+              "tick": 95157
+            }
+          ],
+          "result": {
+            "ticks": 28,
+            "airborne": 19,
+            "crouched": 19,
+            "rise": 1.9
+          }
+        },
+        {
+          "edge": "2091>2111",
+          "mode": "jump",
+          "type": "ascent",
+          "samples": 2,
+          "examples": [
+            {
+              "demo": "vitality-vs-fut-m1-anubis.dem",
+              "round": 13,
+              "side": "CT",
+              "player": "ZywOo",
+              "tick": 124182
+            },
+            {
+              "demo": "vitality-vs-fut-m1-anubis.dem",
+              "round": 14,
+              "side": "CT",
+              "player": "flameZ",
+              "tick": 128898
+            }
+          ],
+          "result": {
+            "ticks": 26,
+            "airborne": 22,
+            "crouched": 23,
+            "rise": 1.9
+          }
+        }
+      ]
+    },
+    "de_cache": {
+      "identity": {
+        "sourceSha256": "a53d4294883fb2c51025cfa3d4208fa396494f9492ebd51ea7138e8a231aefcd",
+        "physicsSha256": "e1b05ef5ad1428487581e25f2c05be654f56f43247bc4d113bcc3ad108d70e9a",
+        "navigationSha256": "e00cd08eeab3fa518b8b9eb7a7c83bd10aee8a1962d9f0c9352c796fb5988adc",
+        "auditSha256": "b4546ba0e912742cc592aaaf3a7c1d2de2bf6905b94e8b527a4f42e1c39f4446"
+      },
+      "reviewedRounds": 8,
+      "candidates": 663,
+      "tested": 9,
+      "points": [
+        {
+          "edge": "221>293",
+          "mode": "jump",
+          "type": "ascent",
+          "samples": 3,
+          "examples": [
+            {
+              "demo": "cache-jkq50siz0t.sbr.zip",
+              "round": 17,
+              "side": "CT",
+              "player": "flameZ",
+              "tick": 124705
+            },
+            {
+              "demo": "cache-jkq50siz0t.sbr.zip",
+              "round": 14,
+              "side": "CT",
+              "player": "flameZ",
+              "tick": 103231
+            }
+          ],
+          "result": {
+            "ticks": 26,
+            "airborne": 19,
+            "crouched": 20,
+            "rise": 1.78
+          }
+        },
+        {
+          "edge": "1628>1558",
+          "mode": "walk",
+          "type": "drop",
+          "samples": 2,
+          "examples": [
+            {
+              "demo": "cache-jkq50siz0t.sbr.zip",
+              "round": 13,
+              "side": "CT",
+              "player": "apEX",
+              "tick": 99558
+            },
+            {
+              "demo": "cache-jkq50siz0t.sbr.zip",
+              "round": 14,
+              "side": "CT",
+              "player": "ZywOo",
+              "tick": 103255
+            }
+          ],
+          "result": {
+            "ticks": 23,
+            "airborne": 13,
+            "crouched": 0,
+            "rise": 0
+          }
+        },
+        {
+          "edge": "1225>1039",
+          "mode": "crouch",
+          "type": "crouch",
+          "samples": 0,
+          "result": {
+            "ticks": 35,
+            "airborne": 15,
+            "crouched": 35,
+            "rise": 0.38
+          }
+        },
+        {
+          "edge": "1187>1188",
+          "mode": "jump",
+          "type": "jump",
+          "samples": 3,
+          "examples": [
+            {
+              "demo": "cache-jkq50siz0t.sbr.zip",
+              "round": 13,
+              "side": "CT",
+              "player": "flameZ",
+              "tick": 99598
+            },
+            {
+              "demo": "cache-jkq50siz0t.sbr.zip",
+              "round": 17,
+              "side": "CT",
+              "player": "ZywOo",
+              "tick": 128297
+            }
+          ],
+          "result": {
+            "ticks": 34,
+            "airborne": 24,
+            "crouched": 25,
+            "rise": 1.94
+          }
+        },
+        {
+          "edge": "325>427",
+          "mode": "jump",
+          "type": "ascent",
+          "samples": 2,
+          "examples": [
+            {
+              "demo": "cache-jkq50siz0t.sbr.zip",
+              "round": 17,
+              "side": "CT",
+              "player": "apEX",
+              "tick": 128281
+            },
+            {
+              "demo": "cache-jkq50siz0t.sbr.zip",
+              "round": 18,
+              "side": "CT",
+              "player": "apEX",
+              "tick": 133871
+            }
+          ],
+          "result": {
+            "ticks": 49,
+            "airborne": 44,
+            "crouched": 45,
+            "rise": 2.8
+          }
+        },
+        {
+          "edge": "1843>1769",
+          "mode": "walk",
+          "type": "drop",
+          "samples": 1,
+          "examples": [
+            {
+              "demo": "cache-jkq50siz0t.sbr.zip",
+              "round": 13,
+              "side": "CT",
+              "player": "apEX",
+              "tick": 99822
+            }
+          ],
+          "result": {
+            "ticks": 28,
+            "airborne": 16,
+            "crouched": 0,
+            "rise": 0
+          }
+        },
+        {
+          "edge": "1634>1464",
+          "mode": "walk",
+          "type": "drop",
+          "samples": 1,
+          "examples": [
+            {
+              "demo": "cache-jkq50siz0t.sbr.zip",
+              "round": 6,
+              "side": "T",
+              "player": "ZywOo",
+              "tick": 38710
+            }
+          ],
+          "result": {
+            "ticks": 23,
+            "airborne": 15,
+            "crouched": 0,
+            "rise": 0
+          }
+        },
+        {
+          "edge": "234>16",
+          "mode": "walk",
+          "type": "drop",
+          "samples": 1,
+          "examples": [
+            {
+              "demo": "cache-jkq50siz0t.sbr.zip",
+              "round": 13,
+              "side": "CT",
+              "player": "flameZ",
+              "tick": 96590
+            }
+          ],
+          "result": {
+            "ticks": 25,
+            "airborne": 14,
+            "crouched": 0,
+            "rise": 0
+          }
+        }
+      ]
+    },
+    "de_train": {
+      "identity": {
+        "sourceSha256": "25ce48e473486bd7057b297cc1b6bf9ff239dc08fd161ddb1fd7e5f7aab47732",
+        "physicsSha256": "7e6b775731c81ca571c3ac5e58095cb9f8fb4770fe9d3975eb60e01c8a8a0d75",
+        "navigationSha256": "67c3a2850b30f6839f900c46b0a38cd2c9a8cb26e0d8684f7a9bdda2b890d1f3",
+        "auditSha256": "ac034e47e9f9246040af13a1a6837411ba410649e0e584c05d6b30ad5081919f"
+      },
+      "reviewedRounds": 8,
+      "candidates": 712,
+      "tested": 13,
+      "points": [
+        {
+          "edge": "1177>1118",
+          "mode": "jump",
+          "type": "ascent",
+          "samples": 7,
+          "examples": [
+            {
+              "demo": "train-bfmuhbt3en.sbr.zip",
+              "round": 6,
+              "side": "CT",
+              "player": "flameZ",
+              "tick": 33957
+            },
+            {
+              "demo": "train-bfmuhbt3en.sbr.zip",
+              "round": 6,
+              "side": "CT",
+              "player": "ropz",
+              "tick": 33885
+            }
+          ],
+          "result": {
+            "ticks": 23,
+            "airborne": 19,
+            "crouched": 20,
+            "rise": 1.9
+          }
+        },
+        {
+          "edge": "847>767",
+          "mode": "walk",
+          "type": "drop",
+          "samples": 3,
+          "examples": [
+            {
+              "demo": "train-bfmuhbt3en.sbr.zip",
+              "round": 13,
+              "side": "T",
+              "player": "flameZ",
+              "tick": 98654
+            },
+            {
+              "demo": "train-bfmuhbt3en.sbr.zip",
+              "round": 17,
+              "side": "T",
+              "player": "ropz",
+              "tick": 135141
+            }
+          ],
+          "result": {
+            "ticks": 21,
+            "airborne": 14,
+            "crouched": 0,
+            "rise": 0
+          }
+        },
+        {
+          "edge": "71>67",
+          "mode": "crouch",
+          "type": "crouch",
+          "samples": 1,
+          "examples": [
+            {
+              "demo": "train-bfmuhbt3en.sbr.zip",
+              "round": 6,
+              "side": "CT",
+              "player": "apEX",
+              "tick": 35381
+            }
+          ],
+          "result": {
+            "ticks": 24,
+            "airborne": 0,
+            "crouched": 24,
+            "rise": 0.25
+          }
+        },
+        {
+          "edge": "13>11",
+          "mode": "jump",
+          "type": "jump",
+          "samples": 4,
+          "examples": [
+            {
+              "demo": "train-bfmuhbt3en.sbr.zip",
+              "round": 11,
+              "side": "CT",
+              "player": "apEX",
+              "tick": 81223
+            },
+            {
+              "demo": "train-bfmuhbt3en.sbr.zip",
+              "round": 12,
+              "side": "CT",
+              "player": "flameZ",
+              "tick": 85566
+            }
+          ],
+          "result": {
+            "ticks": 33,
+            "airborne": 26,
+            "crouched": 28,
+            "rise": 1.77
+          }
+        },
+        {
+          "edge": "59>65",
+          "mode": "jump",
+          "type": "jump",
+          "samples": 3,
+          "examples": [
+            {
+              "demo": "train-bfmuhbt3en.sbr.zip",
+              "round": 14,
+              "side": "T",
+              "player": "mezii",
+              "tick": 109784
+            },
+            {
+              "demo": "train-bfmuhbt3en.sbr.zip",
+              "round": 6,
+              "side": "CT",
+              "player": "flameZ",
+              "tick": 34853
+            }
+          ],
+          "result": {
+            "ticks": 26,
+            "airborne": 24,
+            "crouched": 25,
+            "rise": 1.9
+          }
+        },
+        {
+          "edge": "991>971",
+          "mode": "jump",
+          "type": "ascent",
+          "samples": 2,
+          "examples": [
+            {
+              "demo": "train-bfmuhbt3en.sbr.zip",
+              "round": 13,
+              "side": "T",
+              "player": "mezii",
+              "tick": 98334
+            },
+            {
+              "demo": "train-bfmuhbt3en.sbr.zip",
+              "round": 13,
+              "side": "T",
+              "player": "apEX",
+              "tick": 98318
+            }
+          ],
+          "result": {
+            "ticks": 43,
+            "airborne": 40,
+            "crouched": 42,
+            "rise": 1.9
+          }
+        },
+        {
+          "edge": "152>151",
+          "mode": "jump",
+          "type": "jump",
+          "samples": 2,
+          "examples": [
+            {
+              "demo": "train-bfmuhbt3en.sbr.zip",
+              "round": 14,
+              "side": "T",
+              "player": "ropz",
+              "tick": 112296
+            },
+            {
+              "demo": "train-bfmuhbt3en.sbr.zip",
+              "round": 9,
+              "side": "CT",
+              "player": "flameZ",
+              "tick": 65347
+            }
+          ],
+          "result": {
+            "ticks": 82,
+            "airborne": 68,
+            "crouched": 70,
+            "rise": 1.9
+          }
+        },
+        {
+          "edge": "154>155",
+          "mode": "jump",
+          "type": "jump",
+          "samples": 2,
+          "examples": [
+            {
+              "demo": "train-bfmuhbt3en.sbr.zip",
+              "round": 17,
+              "side": "T",
+              "player": "flameZ",
+              "tick": 136725
+            },
+            {
+              "demo": "train-bfmuhbt3en.sbr.zip",
+              "round": 14,
+              "side": "T",
+              "player": "ropz",
+              "tick": 110640
+            }
+          ],
+          "result": {
+            "ticks": 42,
+            "airborne": 31,
+            "crouched": 32,
+            "rise": 1.9
+          }
+        }
+      ]
+    },
+    "de_vertigo": {
+      "identity": {
+        "sourceSha256": "77b0afd6d2f3332255cc5bceb9377e6ce8413ae0955106242ee2927e734cdac4",
+        "physicsSha256": "5dac5dca9a78e64f392df5f8d6e1a577f05538fe359da042fe6b1d3fa01d8171",
+        "navigationSha256": "63ffde88054fa8b174d38582151b19c72809e88bc7c5a27a6ee4da6b2ac45bcd",
+        "auditSha256": "b12068a566774badf3b53f05ed936247e5b921917e3f65ff9ded62d66a8d9ea1"
+      },
+      "reviewedRounds": 8,
+      "candidates": 750,
+      "tested": 13,
+      "points": [
+        {
+          "edge": "1519>1688",
+          "mode": "jump-early",
+          "type": "ascent",
+          "samples": 3,
+          "examples": [
+            {
+              "demo": "vertigo-6ooml9qp1d.sbr.zip",
+              "round": 13,
+              "side": "T",
+              "player": "Spinx",
+              "tick": 107142
+            },
+            {
+              "demo": "vertigo-6ooml9qp1d.sbr.zip",
+              "round": 16,
+              "side": "T",
+              "player": "Spinx",
+              "tick": 128015
+            }
+          ],
+          "result": {
+            "ticks": 41,
+            "airborne": 37,
+            "crouched": 39,
+            "rise": 2.04
+          }
+        },
+        {
+          "edge": "1071>507",
+          "mode": "walk",
+          "type": "drop",
+          "samples": 2,
+          "examples": [
+            {
+              "demo": "vertigo-6ooml9qp1d.sbr.zip",
+              "round": 11,
+              "side": "CT",
+              "player": "flameZ",
+              "tick": 83416
+            },
+            {
+              "demo": "vertigo-6ooml9qp1d.sbr.zip",
+              "round": 2,
+              "side": "CT",
+              "player": "flameZ",
+              "tick": 5701
+            }
+          ],
+          "result": {
+            "ticks": 23,
+            "airborne": 11,
+            "crouched": 0,
+            "rise": 0
+          }
+        },
+        {
+          "edge": "1963>1450",
+          "mode": "crouch",
+          "type": "crouch",
+          "samples": 0,
+          "result": {
+            "ticks": 33,
+            "airborne": 19,
+            "crouched": 33,
+            "rise": 0.13
+          }
+        },
+        {
+          "edge": "1558>1666",
+          "mode": "jump",
+          "type": "jump",
+          "samples": 0,
+          "result": {
+            "ticks": 48,
+            "airborne": 45,
+            "crouched": 47,
+            "rise": 1.9
+          }
+        },
+        {
+          "edge": "1621>1764",
+          "mode": "jump",
+          "type": "ascent",
+          "samples": 3,
+          "examples": [
+            {
+              "demo": "vertigo-6ooml9qp1d.sbr.zip",
+              "round": 17,
+              "side": "T",
+              "player": "flameZ",
+              "tick": 143052
+            },
+            {
+              "demo": "vertigo-6ooml9qp1d.sbr.zip",
+              "round": 17,
+              "side": "T",
+              "player": "Spinx",
+              "tick": 142953
+            }
+          ],
+          "result": {
+            "ticks": 73,
+            "airborne": 45,
+            "crouched": 46,
+            "rise": 2.72
+          }
+        },
+        {
+          "edge": "1192>1500",
+          "mode": "jump-early",
+          "type": "ascent",
+          "samples": 2,
+          "examples": [
+            {
+              "demo": "vertigo-6ooml9qp1d.sbr.zip",
+              "round": 16,
+              "side": "T",
+              "player": "Spinx",
+              "tick": 133901
+            },
+            {
+              "demo": "vertigo-6ooml9qp1d.sbr.zip",
+              "round": 2,
+              "side": "CT",
+              "player": "flameZ",
+              "tick": 6478
+            }
+          ],
+          "result": {
+            "ticks": 49,
+            "airborne": 38,
+            "crouched": 39,
+            "rise": 1.9
+          }
+        },
+        {
+          "edge": "1749>1823",
+          "mode": "jump",
+          "type": "ascent",
+          "samples": 2,
+          "examples": [
+            {
+              "demo": "vertigo-6ooml9qp1d.sbr.zip",
+              "round": 13,
+              "side": "T",
+              "player": "mezii",
+              "tick": 111322
+            },
+            {
+              "demo": "vertigo-6ooml9qp1d.sbr.zip",
+              "round": 11,
+              "side": "CT",
+              "player": "mezii",
+              "tick": 80690
+            }
+          ],
+          "result": {
+            "ticks": 86,
+            "airborne": 67,
+            "crouched": 68,
+            "rise": 2.72
+          }
+        },
+        {
+          "edge": "1767>1865",
+          "mode": "jump",
+          "type": "ascent",
+          "samples": 2,
+          "examples": [
+            {
+              "demo": "vertigo-6ooml9qp1d.sbr.zip",
+              "round": 17,
+              "side": "T",
+              "player": "mezii",
+              "tick": 140452
+            },
+            {
+              "demo": "vertigo-6ooml9qp1d.sbr.zip",
+              "round": 17,
+              "side": "T",
+              "player": "apEX",
+              "tick": 141117
+            }
+          ],
+          "result": {
+            "ticks": 28,
+            "airborne": 21,
+            "crouched": 22,
+            "rise": 1.9
+          }
+        }
+      ]
+    }
+  }
+}

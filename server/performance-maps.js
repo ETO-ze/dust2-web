@@ -12,6 +12,7 @@ import {packagedAgentAssets} from '../shared/packaged-agent-assets.js';
 import {packagedMusicAssets} from '../shared/packaged-music-assets.js';
 import {packagedSkinAssets} from '../shared/packaged-skin-assets.js';
 import {localShareRoutes} from './local-share.js';
+import {roomReplayPolicy} from './replay-policy.js';
 
 const repo=path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const installed = fs.existsSync(path.join(repo,'maps-v1','catalog.json'));
@@ -32,17 +33,18 @@ const types={'.webmanifest':'application/manifest+json','.js':'text/javascript',
 const json=(res,code,data)=>res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(data));
 function file(req,res,location,immutable=false){
   if(!fs.existsSync(location)||!fs.statSync(location).isFile()){res.writeHead(404).end();return;}
-  const acceptsGzip=(req.headers['accept-encoding']||'').split(',').some(value=>{
-    const [coding,weight]=value.trim().toLowerCase().split(/\s*;\s*/);
-    return coding==='gzip' && (weight===undefined || /^q=(?:1(?:\.0{0,3})?|0\.\d{1,3})$/.test(weight) && Number(weight.slice(2))>0);
-  });
-  const useGzip=acceptsGzip&&fs.existsSync(location+'.gz');
-  const physical=useGzip?location+'.gz':location;
+  const accepted=new Map((req.headers['accept-encoding']||'').split(',').map(item=>{
+    const [coding,weight]=item.trim().toLowerCase().split(/\s*;\s*/);
+    return [coding,weight===undefined?1:/^q=(?:1(?:\.0{0,3})?|0(?:\.\d{0,3})?)$/.test(weight)?Number(weight.slice(2)):0];
+  }));
+  const candidate=['br','gzip'].filter(c=>accepted.get(c)>0)
+    .sort((a,b)=>accepted.get(b)-accepted.get(a)).find(c=>fs.existsSync(location+(c==='br'?'.br':'.gz')));
+  const physical=candidate?location+(candidate==='br'?'.br':'.gz'):location;
   const stat=fs.statSync(physical);
-  const tag='W/"'+[stat.ino,stat.size,stat.mtimeMs,useGzip?'gz':'raw'].join('-')+'"';
+  const tag='W/"'+[stat.ino,stat.size,stat.mtimeMs,candidate||'raw'].join('-')+'"';
   const headers={'Content-Type':types[path.extname(location)]||'application/octet-stream','ETag':tag,
     'Cache-Control':immutable?'public, max-age=31536000, immutable':'no-cache','Vary':'Accept-Encoding'};
-  if(useGzip)headers['Content-Encoding']='gzip';
+  if(candidate)headers['Content-Encoding']=candidate;
   const validators=(req.headers['if-none-match']||'').split(',').map(value=>value.trim());
   if(validators.includes('*')||validators.some(value=>value.replace(/^W\//,'')===tag.slice(2))){
     res.writeHead(304,headers).end();return;
@@ -235,6 +237,10 @@ const server=http.createServer(async(req,res)=>{
     }
   }
   if(p==='/perf/catalog.json'){file(req,res,catalogPath);return;}
+  if(p==='/perf/training-profile.json'){
+    const profile=roomReplayPolicy();
+    json(res,200,{rifleBurst:profile.bursts.rifle.q[1],pauseMs:profile.pauses?.rifle?.q?.[1]??350});return;
+  }
   if(p==='/perf/health'){json(res,200,{ok:true,maps:maps.size,workers:[...workers].map(([id,w])=>({id,active:w.connections>0}))});return;}
   if(/^\/perf\/download-config(?:-1\.3\.0)?\.json$/.test(p)){
     json(res,200,{schemaVersion:1,assetBaseURL:process.env.PERF_ASSET_BASE_URL||null,mapBaseURL:null,fallbackToGameServer:false});return;
@@ -260,16 +266,16 @@ const server=http.createServer(async(req,res)=>{
     const w=await ensureWorker(play[1]);
     json(res,200,play[2]==='private-map.json'?await mapConfig(play[1],w,quality):await fetch('http://127.0.0.1:'+w.port+'/health').then(r=>r.json()));return;
   }
-  const resource=/^\/perf\/(?:play\/(de_[a-z0-9]+)\/)?maps\/(de_[a-z0-9]+)\/(map\.json|nav\.json|physics\.f32|physics-mask\.u8|physics-groups\.json|entity-collision-policy\.json|render-manifest\.json|render\/map\.(?:bin|gltf))$/.exec(p);
+  const resource=/^\/perf\/(?:play\/(de_[a-z0-9]+)\/)?maps\/(de_[a-z0-9]+)\/(map\.json|nav\.json|physics\.f32|physics-mask\.u8|physics-groups\.json|entity-collision-policy\.json|render-manifest\.json|render\/(?:map\.(?:bin|gltf)|prop-[a-f0-9]{16}\.webp))$/.exec(p);
   if(resource&&maps.has(resource[2])&&(!resource[1]||resource[1]===resource[2])){
     const [,,id,name]=resource,dir=path.join(root,id);
     const inCompiled=['map.json','nav.json','physics.f32','physics-mask.u8','physics-groups.json'].includes(name);
     let immutable=false;
-    if(url.searchParams.has('v')){
+    if(url.searchParams.has('v')||name.endsWith('.webp')){
       const digest=name.startsWith('render/')
         ? JSON.parse(fs.readFileSync(path.join(dir,'render-manifest.json'))).files.find(x=>x.path===name.slice(7))?.sha256
         : JSON.parse(fs.readFileSync(path.join(dir,'READY.json'))).gameplayHashes?.[name];
-      if(!digest || digest!==url.searchParams.get('v')){res.writeHead(404).end();return;}
+      if(!digest || (url.searchParams.has('v') && digest!==url.searchParams.get('v'))){res.writeHead(404).end();return;}
       immutable=true;
     }
     file(req,res,path.join(dir,inCompiled?'compiled':'',name),immutable);return;

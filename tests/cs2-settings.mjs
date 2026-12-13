@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AWP_ZOOM_FOVS, AWP_ZOOM_TIME, CS2_BASE_FOV, DEFAULT_CROSSHAIR,
-  DONK_CROSSHAIR_SOURCE, cs2FovToVertical, cs2FovToHorizontal,
+  LEGACY_DONK_CROSSHAIR, DONK_CROSSHAIR_SOURCE, cs2FovToVertical, cs2FovToHorizontal,
   mouseRadiansPerCount, decodeCrosshairCode, normalizeCrosshair, normalizeAimSettings,
 } from '../shared/cs2-settings.js';
 import { crosshairGeometry, showsWeaponCrosshair } from '../client/crosshair.js';
@@ -33,7 +33,7 @@ test('CS mouse counts retain .022 degree base, and use linear engine FOV zoom ra
 test('dated donk Nuke match code has verified RGB and complete static settings', () => {
   assert.equal(DONK_CROSSHAIR_SOURCE.date, '2026-09-06');
   assert.equal(DONK_CROSSHAIR_SOURCE.map, 'Nuke');
-  assert.deepEqual(DEFAULT_CROSSHAIR, {
+  assert.deepEqual(LEGACY_DONK_CROSSHAIR, {
     style: 4, size: 1, thickness: 1.5, gap: -4, color: 5, red: 0, green: 255, blue: 165,
     alpha: 255, useAlpha: true, dot: false, outline: false, outlineThickness: 0,
     tStyle: false, followRecoil: false, gapUseWeaponValue: false, fixedCrosshairGap: 0,
@@ -79,13 +79,13 @@ test('style 4 never widens on movement; classic dynamic style and preview option
 });
 
 test('legacy share-code dimensions snap to physical pixels and the gap uses unscaled pixels', () => {
-  const native = crosshairGeometry(DEFAULT_CROSSHAIR, {viewportHeight:1080});
+  const native = crosshairGeometry(LEGACY_DONK_CROSSHAIR, {viewportHeight:1080});
   assert.deepEqual(native.rects, [
     {x:-1,y:-3,width:3,height:2},{x:-1,y:2,width:3,height:2},
     {x:-3,y:-1,width:2,height:3},{x:2,y:-1,width:2,height:3},
   ]);
   for (const height of [960,1080,2160]) {
-    const s = {...DEFAULT_CROSSHAIR, size:2, thickness:0.5, gap:-1.7, dot:true, outline:true, outlineThickness:1};
+    const s = {...LEGACY_DONK_CROSSHAIR, size:2, thickness:0.5, gap:-1.7, dot:true, outline:true, outlineThickness:1};
     const {rects:[top,bottom,left,right,dot],outlineX,outlineY} = crosshairGeometry(s, {viewportHeight:height});
     assert.equal(dot.y - top.y - top.height, 2);
     assert.equal(bottom.y - dot.y - dot.height, 2);
@@ -98,7 +98,7 @@ test('legacy share-code dimensions snap to physical pixels and the gap uses unsc
 });
 
 test('stretched 4:3 projects the crosshair horizontally and scoped, sniper and bomb views suppress it', () => {
-  const {rects:[top,,left]} = crosshairGeometry(DEFAULT_CROSSHAIR, {viewportHeight:1080,stretchX:4/3});
+  const {rects:[top,,left]} = crosshairGeometry(LEGACY_DONK_CROSSHAIR, {viewportHeight:1080,stretchX:4/3});
   assert.equal(top.width, 4);
   assert.equal(left.width, 3);
   assert.equal(top.height, 2);

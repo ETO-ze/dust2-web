@@ -15,6 +15,18 @@ mode is authoritative. A supplied unused code creates it. Room codes are upperca
 alphanumeric, 4–12 characters. Team is `T`, `CT`, or `auto`; modes are `deathmatch`
 and `defuse`. Maximum players including bots: 10, maximum humans per team: 5.
 Bots yield their slots to humans. Match settings are set by the room's creator.
+The creator may set `visibility` to `private` for an unlisted room that friends can
+join by code. The default is `public`. Set `existing` to `true` when joining from
+the directory so a closed game returns `ROOM_GONE` and a full or finished game
+returns `ROOM_UNAVAILABLE`.
+
+The performance gateway serves the cross-map directory at `GET /perf/rooms.json`.
+Its `rooms` array includes public games with connected players. Both graphics
+paths share one row identified by `id` (`mapId:code`). Each row includes `mapId`,
+`mapName`, `mapNameZh`, `qualityAvailable`, `code`, `mode`, `phase`, `scores`,
+`botDifficulty`, `players` (human display names), `humans`, `bots`, `capacity`
+(human seats), `full`, and `joinable`. A partial result has `partial: true` if one
+occupied map could not respond. An empty pool returns `{"rooms":[]}`.
 
 ```json
 {"type":"welcome","id":"p_...","room":"AB12CD","mode":"deathmatch","team":"T","tickRate":30,"snapshotRate":15,"serverTime":0,"protocol":1}

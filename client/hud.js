@@ -117,9 +117,11 @@ export class HUD {
     this.text('health', Math.ceil(clamp(self.health, 0, 999)));
     const hud=document.getElementById('hud');
     if(hud){hud.style.setProperty('--health-ratio',String(clamp(self.health,0,100)/100));hud.style.setProperty('--ammo-ratio',String(weapon.magazine?clamp(number(self.ammo)/weapon.magazine,0,1):0));hud.dataset.lowHealth=String(self.alive&&number(self.health)<=25);hud.dataset.phase=snapshot.round?.phase||'waiting';hud.dataset.bombPlanted=String(snapshot.bomb?.state==='planted');hud.dataset.ammoVisible=String(weapon.slot<3);}
-    this.text('armor', `护甲 ${Math.round(clamp(self.armor, 0, 999))}${self.helmet?' · 头盔':''}${self.defuseKit?' · 拆弹器':''}`);
-    this.armorValue.textContent=String(Math.round(clamp(self.armor,0,999)));this.armorDisplay.setAttribute('aria-label',this.elements.armor?.textContent||'');
-    if(this.armorHelmet!==!!self.helmet){this.armorHelmet=!!self.helmet;this.armorIcon.src=uiIconUrl(self.helmet?'hudHelmet':'hudArmor');}
+    const armorPoints=self.armor>0?Math.max(1,Math.round(clamp(self.armor,0,999))):0;
+    const helmet=armorPoints>0&&!!self.helmet;
+    this.text('armor', `护甲 ${armorPoints}${helmet?' · 头盔':''}${self.defuseKit?' · 拆弹器':''}`);
+    this.armorValue.textContent=String(armorPoints);this.armorDisplay.setAttribute('aria-label',this.elements.armor?.textContent||'');
+    if(this.armorHelmet!==helmet){this.armorHelmet=helmet;this.armorIcon.src=uiIconUrl(helmet?'hudHelmet':'hudArmor');}
     this.kitIcon.hidden=!self.defuseKit;
     this.text('money', `$ ${Math.max(0, Math.round(number(self.money))).toLocaleString('en-US')}`);
     const heldSkin=getSkin(self.skinId||DEFAULT_SKINS[self.weapon]),knifeName=self.weapon==='knife'&&heldSkin?.animationFamily?heldSkin.name.split(' · ')[0]:weapon.name;
@@ -206,7 +208,7 @@ export class HUD {
     if (!body) return;
     const players = [...(snapshot.players || [])].sort((a, b) =>
       Number(b.team === self.team) - Number(a.team === self.team) || String(a.team).localeCompare(String(b.team)) || number(b.kills) - number(a.kills) || number(a.deaths) - number(b.deaths));
-    const key = JSON.stringify([self.id,snapshot.scores,snapshot.match, ...players.map(p => [p.id, p.name, p.team, p.bot, p.alive, p.kills, p.deaths, p.assists, p.headshots, p.money,p.botBuy])]);
+    const key = JSON.stringify([self.id,snapshot.scores,snapshot.match, ...players.map(p => [p.id, p.name, p.team, p.bot, p.alive, p.kills, p.deaths, p.assists, p.headshots, p.money,p.botBuy,p.savingWeapon])]);
     if (key === this.boardKey) return;
     this.boardKey = key;
     const fragment = document.createDocumentFragment();
@@ -218,7 +220,7 @@ export class HUD {
       row.style.color = TEAM_COLORS[player.team] || '#ddd';
       row.classList.toggle('dead',!player.alive);
       const values = [
-        `${player.bot ? 'BOT ' : ''}${player.name || '玩家'}${player.id === self.id ? ' · 你' : ''}`,
+        `${player.bot ? 'BOT ' : ''}${player.name || '玩家'}${player.id === self.id ? ' · 你' : ''}${player.team===self.team&&player.savingWeapon?' · 保枪':''}`,
         number(player.kills), number(player.deaths), number(player.assists),number(player.headshots),
         `$${Math.max(0,number(player.money)).toLocaleString('en-US')}`,
       ];
@@ -259,7 +261,7 @@ export class HUD {
       const origin = event.origin || shooter;
       if (me && shooter && origin && shooter.team !== me.team) this.revealed.set(shooter.id, { x: number(origin.x), z: number(origin.z), until: now() + 1400 });
     } else if (event.type === 'hit') {
-      if (event.shooterId === myId) this.hit(event.headshot, event.damage);
+      if (event.shooterId === myId) this.hit(event.headshot, event.healthDamage ?? event.damage);
       if (event.targetId === myId) this.damage();
     } else if (event.type === 'kill') {
       const killer = find(event.killerId), victim = find(event.victimId);

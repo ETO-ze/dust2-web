@@ -13,6 +13,8 @@ test('Mirage bot traverses both shortcut chains with normal GameRoom input, smoo
   let now=100000;const room=new GameRoom('BOTJUMP',{mode:'deathmatch',bots:1,privateMap:context,clock:()=>now}),human=room.addHuman({},{team:'T',name:'Input QA'}),bot=[...room.players.values()].find(p=>p.bot),ai=room.privateBots;
   human.protectionUntil=Infinity;const start=context.graph.nodes.get(links[0].navFrom),end=context.graph.nodes.get(links.at(-1).navTo);Object.assign(bot,createPlayerState(start),{grounded:true});
   ai.refresh();const order=ai.director.orders.get(bot.id),path=[start,...links.map(l=>context.graph.nodes.get(l.navTo))];Object.assign(order,{goal:end,route:path,role:'trade',state:'rotate',revision:999});ai.director.nextReview=Infinity;
+  // A quiet approach still needs a full-speed run-up for the window jump.
+  ai.director.strategy={...ai.director.strategy,tempo:'contact'};
   const state=ai.state(bot);Object.assign(state,{revision:999,goal:end,path,index:0});let maxTurn=0;
   for(let tick=0;tick<30*25;tick++){
    now+=1000/30;const yaw=bot.yaw;room.tick(1/30);maxTurn=Math.max(maxTurn,Math.abs(Math.atan2(Math.sin(bot.yaw-yaw),Math.cos(bot.yaw-yaw))));
@@ -23,4 +25,26 @@ test('Mirage bot traverses both shortcut chains with normal GameRoom input, smoo
   results.push({links:links.map(l=>l.id),completed:ai.stats.jumpLinksCompleted,routeFailures:ai.stats.routeFailures,maxTurn,shots:ai.stats.shots,broken:[...room.mapBreakables.broken]});
  }
  console.log('private-map-bot-jumps',JSON.stringify(results));
+});
+
+test('Mirage chooses a clear shortcut and replans an occupied landing using the actual NAV graph',{skip:!available},async()=>{
+ const context=loadPrivateMapRuntime(directory),{GameRoom}=await import('../server/game.js');
+ let now=100000;
+ const room=new GameRoom('LANDING',{mode:'deathmatch',bots:1,privateMap:context,clock:()=>now});
+ room.addHuman({},{team:'T'});const bot=[...room.players.values()].find(p=>p.bot);
+ const ally=room.addHuman({},{team:bot.team,name:'Friendly landing QA'}),ai=room.privateBots,link=MIRAGE_JUMP_LINKS[1];
+ const start=context.graph.nodes.get(link.navFrom),end=context.graph.nodes.get(link.navTo),preferred=[start,end];
+ Object.assign(bot,createPlayerState(start),{grounded:true});ai.refresh();
+ const s=ai.state(bot),order=ai.director.orders.get(bot.id);
+ Object.assign(order,{role:'trade',goal:end,route:preferred,state:'rotate'});
+ ai.route(bot,s,end,preferred);assert.deepEqual(s.path.map(n=>n.id),[start.id,end.id]);
+ Object.assign(ally,createPlayerState(link.to),{grounded:true});
+ ai.movement(bot,s);
+ assert.equal(s.lastJumpDecision,'occupied-landing');assert.ok(s.path.length>2);
+ const traverses=()=>s.path.some((n,i)=>i&&s.path[i-1].id===start.id&&n.id===end.id);
+ assert.equal(traverses(),false);assert.equal(s.blocked.size,0);
+ Object.assign(ally,createPlayerState(context.graph.map.sites.A),{grounded:true});
+ ai.perception.publish(bot.team,{kind:'visual',point:{...link.to,y:link.to.y+1.5},confidence:1,ttl:2200});
+ ai.route(bot,s,end,preferred);assert.equal(traverses(),false);
+ now+=2500;ai.route(bot,s,end,preferred);assert.equal(traverses(),true);
 });

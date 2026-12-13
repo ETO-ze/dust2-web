@@ -20,10 +20,9 @@ function plays(room){
 }
 export function nearbyDemoThrows(room,p,site,range){
   const data=plays(room);if(!data)return [];
-  const elapsed=(room.clock()-(room.round.liveStartedAt??room.clock()))/1000;
   const own=p.challengeProfile?.id;
   return data.lineups.filter(s=>s.team===p.team&&(!site||s.site===site)&&p.inventory[s.weapon]?.ammo&&
-    Math.abs(s.stand.y-p.y)<.8&&gap(p,s.stand)<=range&&Math.abs(elapsed-s.seconds)<=28)
+    Math.abs(s.stand.y-p.y)<.8&&gap(p,s.stand)<=range)
     .sort((a,b)=>Number(b.player===own)-Number(a.player===own)||gap(p,a.stand)-gap(p,b.stand));
 }
 const scans=new WeakMap(),replayWatches=new WeakMap();
@@ -38,21 +37,25 @@ function learnedWatches(room){
 }
 // A second player's actual smoke is the trigger. The delay comes from distinct
 // rounds in this map's replays, never from an unseen opponent or a round timer.
-export function demoSupportWindow(room,p,site){
+export function demoSupportWindow(room,p,site,{rehearsal=false}={}){
   if(!p.inventory?.flashbang?.ammo||room.round.phase!=='live'||room.bomb?.state==='planted'&&(p.team!=='CT'||room.bomb.site!==site||room.bomb.explodesAt-room.clock()<16000))return null;
   const data=plays(room),key=p.team+'/'+site;
   const timing=(room.replayPolicy||room.privateBots?.replayPolicy)?.throwPairs?.[(room.privateMap?.mapId||'de_dust2')+'/'+key];
   const learned=timing?.rounds>=3&&Number.isFinite(timing.q?.[1])?{delayMs:Math.min(6500,Math.max(350,timing.q[1]))}:null;
-  const model=learned||data?.support?.[key],timeline=room.botUtilityTimeline;
+  const model=learned||data?.support?.[key]||(rehearsal&&room.privateMap?{delayMs:2600}:null),timeline=room.botUtilityTimeline;
   if(!model||!timeline)return null;
   const now=room.clock();
   let latest=null;
   for(const [id,item] of timeline.items){
-    if(item.weapon!=='smokegrenade'||item.ownerId===p.id||item.effectAt==null||item.expiresAt<=now||
-      item.team!==p.team||item.site!==site||!timeline.related(p,item)||!item.origin||gap(p,item.origin)>28)continue;
-    const due=item.effectAt+model.delayMs;
+    const effect=item.effectAt??(rehearsal?item.predictedEffectAt:null);
+    const origin=item.effectAt==null?item.predictedOrigin:item.origin;
+    if(item.weapon!=='smokegrenade'||item.ownerId===p.id||effect==null||item.expiresAt<=now||
+      item.team!==p.team||item.site!==site||!origin||gap(p,origin)>28)continue;
+    const adjacent=rehearsal&&gap(p,origin)<20&&Math.abs(p.y-origin.y)<3;
+    if(!timeline.related(p,item)&&!adjacent)continue;
+    const due=effect+model.delayMs;
     if(now>due+1800||latest&&latest.due>=due)continue;
-    latest={id,due,origin:item.origin};
+    latest={id,due,origin};
   }
   return latest;
 }

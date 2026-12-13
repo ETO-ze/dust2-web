@@ -21,7 +21,7 @@ function handMount(root, actor, side) {
   return grip && finger ? {grip, finger, thumb:fingers('thumb_2'), thumbWeight:.40} : null;
 }
 
-export function worldWeaponMount(visual, actor, weaponId) {
+export function worldWeaponMount(visual, actor, weaponId, shoulderWeapon = false) {
   let right = handMount(visual, actor, 'R');
   if (!right && weaponId === 'c4') {
     // The exported case is static. Support the underside between both curled hands.
@@ -36,7 +36,20 @@ export function worldWeaponMount(visual, actor, weaponId) {
   }
   const leftPart = visual.getObjectByName('weapon_hand_l');
   const left = leftPart && handMount(leftPart, actor, 'L');
-  return {right, left, leftPart};
+  let support;
+  if (shoulderWeapon && right && !left && actor.getObjectByName('finger_middle_1_L')) {
+    // The exported weapon's local +Z points along the barrel. Use each model's
+    // trigger and forward extent rather than a common rifle origin.
+    visual.updateWorldMatrix(true,true);
+    const bounds = new Box3().setFromObject(visual,true);
+    const grip = visual.worldToLocal(right.grip.getWorldPosition(new Vector3()));
+    const socket = new Object3D();
+    const forward = Math.max(.11,Math.min(.32,(bounds.max.z-grip.z)*.46));
+    socket.position.copy(grip).add(new Vector3(0,.024,forward));
+    visual.add(socket);
+    support={socket, finger:actor.getObjectByName('finger_middle_1_L')};
+  }
+  return {right, left, leftPart, support};
 }
 
 function alignGrip(part, binding) {
@@ -64,6 +77,17 @@ export function poseDualPistols(actor) {
   right.getWorldQuaternion(localHand).premultiply(inverseActorRotation.copy(actorRotation).invert());
   localHand.set(localHand.x, -localHand.y, -localHand.z, localHand.w).premultiply(actorRotation);
   actor.solveArm('L', target, localHand);
+}
+
+export function fitSupportingHand(actor, support) {
+  const wrist=actor.arms.L?.Wrist;
+  if (!wrist || !support) return;
+  // Preserve the curled fingers and articulated wrist pose. Only the arm chain
+  // moves to bring the centre of the posed palm under the fore-end.
+  wrist.getWorldPosition(target);
+  contact.copy(target).lerp(support.finger.getWorldPosition(thumb),.64);
+  target.add(support.socket.getWorldPosition(thumb).sub(contact));
+  actor.solveArm('L',target,wrist.getWorldQuaternion(localHand),true);
 }
 
 export function placeWorldWeapon(gun, mount) {

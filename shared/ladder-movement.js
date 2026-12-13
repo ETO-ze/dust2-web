@@ -1,12 +1,25 @@
 import {SOURCE_LADDERS} from './private-map-ladders-data.js';
 
-export const PRIVATE_MOVEMENT_MODEL='source-air-ladders-v2';
+export const PRIVATE_MOVEMENT_MODEL='source-air-ladders-v3';
 export function laddersForMap(map){
   const source=SOURCE_LADDERS[map?.id];
   return source?.source===map?.sourceSha256 ? source.ladders : [];
 }
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
-const climbSpeed=3.25;
+const climbSpeed=200*.0254*.78;
+// The Source ladder projects the wish vector onto the face, rotating its inward
+// component upward. Yaw therefore matters for W as well as for the strafe keys.
+export function ladderWish(input,yaw,pitch,normal) {
+  const f=clamp(input.forward||0,-1,1),r=clamp(input.right||0,-1,1);
+  const [nx,nz]=normal,cos=Math.cos(yaw),sin=Math.sin(yaw),cp=Math.cos(pitch);
+  const dx=-sin*cp*f+cos*r,dz=-cos*cp*f-sin*r;
+  const into=-(dx*nx+dz*nz);
+  let side=dz*nx-dx*nz;
+  const up=f*Math.sin(pitch)+into;
+  if(into>0 && into/Math.max(.001,Math.hypot(dx,dz))>.707)side*=.2;
+  const magnitude=Math.max(1,Math.hypot(up,side)/Math.SQRT2);
+  return {up:up/magnitude,side:side/magnitude};
+}
 // Radius of an axis-aligned horizontal hull projected onto the ladder normal.
 function standOffset(rail,radius){
   return radius*(Math.abs(rail.normal[0])+Math.abs(rail.normal[1]))+.035;
@@ -54,7 +67,7 @@ function nearestRail(p,input,rails,mx,mz,radius){
   for(const rail of rails){
     const {face,along}=offsetOf(p,rail),stand=standOffset(rail,radius);
     const top=p.y>=rail.top[1]-.18;
-    const down=(input.forward||0)*(p.pitch<-.35?-1:1)<-.15;
+    const down=ladderWish(input,p.yaw||0,p.pitch||0,rail.normal).up<-.03 || input.forward>0&&p.pitch<-.65;
     if(p.y+p.height*.75<rail.bottom[1]||p.y>rail.top[1]+.45||Math.abs(along)>rail.width/2+radius*.65)continue;
     if(top&&down){
       if(face<-.25||face>stand+.55)continue;
@@ -79,17 +92,20 @@ export function stepLadder(p,input,dt,rails,io,mx,mz){
     p.ladderId=rail.id;p.ladderExit=p.y>=rail.top[1]-.18?-1:0;
   }
   const [nx,nz]=rail.normal,stand=standOffset(rail,io.radius);
+  const wish=ladderWish(input,p.yaw||0,p.pitch||0,rail.normal);
   if(p.jumpBufferRemaining>0){
     detach(p);p.jumpBufferRemaining=0;p.grounded=false;
-    p.vx=nx*3;p.vz=nz*3;p.vy=3.2;return false;
+    const tangent=clamp(-(p.vx||0)*nz+(p.vz||0)*nx,-climbSpeed,climbSpeed);
+    p.vx=nx*climbSpeed-nz*tangent;p.vz=nz*climbSpeed+nx*tangent;
+    p.vy=Math.max(1.35,(p.vy||0)*.65);return false;
   }
   const move=(dx,dy,dz)=>{
     p.vx=dx/dt;p.vy=dy/dt;p.vz=dz/dt;
     io.move(p,dx,dy,dz);p.grounded=false;
   };
-  const amount=clamp(input.forward||0,-1,1)*(p.pitch<-.35?-1:1);
-  if(!amount&&!input.right){p.vx=p.vy=p.vz=0;p.grounded=false;return true;}
-  if(p.ladderExit===-1&&amount<0){
+  const amount=wish.up;
+  if(!input.forward&&!input.right){p.vx=p.vy=p.vz=0;p.grounded=false;return true;}
+  if(p.ladderExit===-1&&(amount<0||input.forward>0&&p.pitch<-.65)){
     // Step off the upper lip before dropping. Starting down immediately pins the hull
     // to the deck, especially on Mirage's ladder whose landing is on the left.
     const dx=rail.top[0]+nx*stand-p.x,dz=rail.top[2]+nz*stand-p.z;
@@ -99,7 +115,7 @@ export function stepLadder(p,input,dt,rails,io,mx,mz){
     return true;
   }
   const {along}=offsetOf(p,rail);
-  const side=clamp((input.right||0)*(Math.cos(p.yaw)*-nz-Math.sin(p.yaw)*nx),-1,1);
+  const side=wish.side;
   const targetY=p.y+amount*climbSpeed*dt;
   if(amount>0&&(p.ladderExit===1||targetY>=rail.top[1]-.02)){
     // A stacked ladder at an intermediate deck can continue on the same face.
@@ -123,11 +139,11 @@ export function stepLadder(p,input,dt,rails,io,mx,mz){
   }
   p.ladderExit=0;
   const y=Math.min(targetY,rail.top[1]+.06);
-  const [x,z]=railAt(rail,y),lateral=along+side*2.5*dt;
+  const [x,z]=railAt(rail,y),lateral=along+side*climbSpeed*dt;
   const dx=x+nx*stand-nz*lateral-p.x,dz=z+nz*stand+nx*lateral-p.z;
   const length=Math.hypot(dx,dz),f=length?Math.min(1,climbSpeed*dt/length):0;
   move(dx*f,y-p.y,dz*f);
-  if(Math.abs(lateral)>rail.width/2+io.radius*.65||
-    amount<0&&p.y<=rail.bottom[1]+.12){detach(p);p.vy=Math.min(0,p.vy);}
+  if(Math.abs(lateral)>rail.width/2+io.radius*.65)detach(p);
+  else if(amount<0&&p.y<=rail.bottom[1]+.12){detach(p);p.vy=Math.min(0,p.vy);}
   return true;
 }

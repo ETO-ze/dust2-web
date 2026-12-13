@@ -11,28 +11,36 @@
 #hud[data-low-health=true] .health-stat { color:#ff6d60; }
 .cs2-vitals-emblem, .hud-loadout, .hud-armor { display:none; }
 #hud.is-dead .cs2-vitals-emblem, #hud.is-dead .hud-loadout, #hud.is-dead #kill-cards { visibility:hidden; }
-@media (min-width:901px) and (min-height:560px) {
- body:not(.touch-device) #hud { --hud-edge:clamp(16px,1.6vw,32px); }
+@media (min-width:760px) and (min-height:520px) {
+ body:not(.touch-device) #hud {
+   --hud-edge:clamp(12px,1.5vw,28px);
+   --portrait-width:clamp(29px,4.65vh,52px);
+   --counter-width:clamp(55px,7.65vh,82px);
+   --counter-height:clamp(42px,5.8vh,62px);
+   --vitals-offset:clamp(105px,16.5vh,200px);
+ }
  /* Clock above the two scores, between the portraits (84px centre). */
- body:not(.touch-device) #hud .top-score { top:5px; width:84px; min-width:84px; max-width:84px; height:62px; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:31px 31px; background:linear-gradient(#111820d9,#11182072); backdrop-filter:none; border:0; }
+ body:not(.touch-device) #hud .top-score { top:5px; width:var(--counter-width); min-width:0; max-width:var(--counter-width); height:var(--counter-height); display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; background:linear-gradient(#111820d9,#11182072); backdrop-filter:none; border:0; }
  body:not(.touch-device) #hud .round-center { display:contents; }
- body:not(.touch-device) #hud .round-center>b { grid-column:1 / 3; grid-row:1; align-self:center; font:700 23px CS2Stratum,sans-serif; letter-spacing:.4px; }
+ body:not(.touch-device) #hud .round-center>b { grid-column:1 / 3; grid-row:1; align-self:center; font:700 clamp(15px,2.2vh,23px) CS2Stratum,sans-serif; letter-spacing:.4px; }
  body:not(.touch-device) #hud .round-center>span { display:none; }
- body:not(.touch-device) #hud .round-center>small { top:66px; width:250px; font-size:10px; color:#e3e3d7; }
+ body:not(.touch-device) #hud .round-center>small { top:calc(var(--counter-height) + 3px); width:250px; font-size:10px; color:#e3e3d7; }
  body:not(.touch-device) #hud .ct-score, body:not(.touch-device) #hud .t-score { grid-row:2; padding:0; min-width:0; align-items:center; justify-content:center; }
  body:not(.touch-device) #hud .ct-score { grid-column:1; color:#b7ddf3; }
  body:not(.touch-device) #hud .t-score { grid-column:2; color:#f4d583; }
- body:not(.touch-device) #hud .ct-score>b, body:not(.touch-device) #hud .t-score>b { font:700 23px CS2Stratum,sans-serif; }
- body:not(.touch-device) #hud .team-rosters { top:5px; width:652px; }
- body:not(.touch-device) #hud .team-roster { gap:2px; }
- body:not(.touch-device) #hud .roster-player { width:54px; height:62px; border:0; background:linear-gradient(#7289a366,#15253480); box-shadow:inset 0 0 0 1px #b7d3e333; }
+ body:not(.touch-device) #hud .ct-score>b, body:not(.touch-device) #hud .t-score>b { font:700 clamp(15px,2.2vh,23px) CS2Stratum,sans-serif; }
+ body:not(.touch-device) #hud .team-rosters { top:5px; left:50%; right:auto; transform:translateX(-50%);
+   display:grid; width:max-content; grid-template-columns:auto var(--counter-width) auto; column-gap:3px; }
+ body:not(.touch-device) #hud .team-roster { gap:2px; max-width:none; }
+ body:not(.touch-device) #hud .team-roster:last-child { grid-column:3; }
+ body:not(.touch-device) #hud .roster-player { flex:none; width:var(--portrait-width); height:var(--counter-height); border:0; background:linear-gradient(#7289a366,#15253480); box-shadow:inset 0 0 0 1px #b7d3e333; }
  body:not(.touch-device) #hud .roster-player[data-team=T] { background:linear-gradient(#916d4166,#352b1980); box-shadow:inset 0 0 0 1px #e7cb7733; }
- body:not(.touch-device) #hud .roster-portrait { height:60px; object-position:50% 15%; }
+ body:not(.touch-device) #hud .roster-portrait { height:100%; object-position:50% 15%; }
  body:not(.touch-device) #hud .roster-player>span { display:none; }
  body:not(.touch-device) #hud[data-phase=freeze] .roster-player>span, body:not(.touch-device) #hud[data-phase=ended] .roster-player>span, body:not(.touch-device) #hud.is-dead .roster-player>span { display:block; bottom:3px; background:#0009; font-size:8px; }
  body:not(.touch-device) #hud .roster-player>i { height:3px; background:#e2f0d3; }
  body:not(.touch-device) #hud .roster-player.self { outline:2px solid #f5f5e6; outline-offset:-2px; }
- body:not(.touch-device) #hud .roster-player>.cs2-icon { width:32px; height:38px; left:11px; top:10px; }
+ body:not(.touch-device) #hud .roster-player>.cs2-icon { width:60%; height:60%; left:20%; top:16%; }
  body:not(.touch-device) #hud .roster-player .roster-bomb { width:15px; height:17px; top:2px; right:2px; left:auto; }
  body:not(.touch-device) #hud .roster-player.dead { background:#14181c65; box-shadow:none; }
  body:not(.touch-device) #hud .roster-player.dead .roster-portrait { opacity:.12; }
@@ -43,7 +51,7 @@
  body:not(.touch-device) #hud #network-status { position:fixed; right:var(--hud-edge); bottom:8px; font-size:9px; color:#d9e6ce; }
  body:not(.touch-device) #hud .room-label { opacity:.7; font-size:9px; }
  /* Centre vitals: 42px numerals, 65px bars, 64px team emblem. */
- body:not(.touch-device) #hud .bottom-left { left:auto;right:calc(50% + 200px); bottom:18px; display:block; }
+ body:not(.touch-device) #hud .bottom-left { left:auto;right:calc(50% + var(--vitals-offset)); bottom:18px; display:block; }
  body:not(.touch-device) #hud .health-stat { position:relative; height:64px; gap:10px; align-items:center; }
  body:not(.touch-device) #hud .health-stat>b { font:700 42px CS2Stratum,sans-serif; min-width:70px; text-align:center;order:2; }
  body:not(.touch-device) #hud .health-stat>span { display:none; }
@@ -65,12 +73,12 @@
  body:not(.touch-device) #hud .bottom-right>#active-weapon-icon { display:none; }
  body:not(.touch-device) #hud #weapon-name { font:500 13px Arial,sans-serif; letter-spacing:0; }
  body:not(.touch-device) #hud #weapon-skin { font-size:10px; color:#e3dcc4; }
- body:not(.touch-device) #hud .ammo-stat { position:fixed; left:calc(50% + 200px); bottom:18px; height:64px; min-width:140px; align-items:center; justify-content:flex-start; gap:5px; margin:0; }
+ body:not(.touch-device) #hud .ammo-stat { position:fixed; left:calc(50% + var(--vitals-offset)); bottom:18px; height:64px; min-width:140px; align-items:center; justify-content:flex-start; gap:5px; margin:0; }
  body:not(.touch-device) #hud .ammo-stat>b { font:700 42px CS2Stratum,sans-serif; width:65px; text-align:center; }
  body:not(.touch-device) #hud .ammo-stat>span { font:500 32px CS2Stratum,sans-serif; opacity:.8; }
  body:not(.touch-device) #hud .ammo-stat::after { content:''; position:absolute; left:0; bottom:4px; width:65px; height:4px; background:linear-gradient(to right,currentColor calc(var(--ammo-ratio)*100%),#ffffff24 0); border:1px solid #0005; }
  body:not(.touch-device) #hud[data-ammo-visible=false] .ammo-stat { visibility:hidden; }
- body:not(.touch-device) #hud #reload-label { position:fixed; left:calc(50% + 200px); bottom:3px; font-size:9px; opacity:.65; max-width:250px; white-space:nowrap; }
+ body:not(.touch-device) #hud #reload-label { position:fixed; left:calc(50% + var(--vitals-offset)); bottom:3px; font-size:9px; opacity:.65; max-width:250px; white-space:nowrap; }
  body:not(.touch-device) #hud .bottom-center, body:not(.touch-device) #hud .utility-belt, body:not(.touch-device) #hud .hint-bar { display:none; }
  body:not(.touch-device) #hud .hud-loadout { display:grid;grid-template-columns:repeat(5,1fr);position:absolute; right:var(--hud-edge); bottom:22px; width:230px; gap:2px; color:#fff; }
  .hud-loadout-row { display:flex; align-items:center; justify-content:flex-end; gap:7px; height:48px; opacity:.45;grid-column:1/-1; }
@@ -85,7 +93,7 @@
  .hud-loadout-row[data-slot=kit] {grid-column:5}
  body:not(.touch-device) #hud .hud-loadout-row[data-slot=kit] {display:none}
  .hud-loadout-row.grenade>.cs2-icon, .hud-loadout-row[data-slot="5"]>.cs2-icon, .hud-loadout-row[data-slot=kit]>.cs2-icon { width:45px; height:27px; }
- body:not(.touch-device) #hud #kill-feed { top:82px; right:var(--hud-edge); }
+ body:not(.touch-device) #hud #kill-feed { top:calc(var(--counter-height) + 15px); right:var(--hud-edge); }
  body:not(.touch-device) #hud .kill-entry { border-radius:2px; background:#10141dde; min-height:28px; padding:3px 8px; box-shadow:none; }
  body:not(.touch-device) #hud #kill-cards { bottom:-10px; }
  body:not(.touch-device) #hud #kill-cards[data-count="0"] { visibility:hidden; }

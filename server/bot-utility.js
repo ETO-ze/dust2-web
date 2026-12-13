@@ -3,6 +3,7 @@ import {nearbyDemoThrows,demoSupportWindow} from './demo-plays.js';
 import {createThrowProbe,usefulThrow,teammateRisk} from './bot-trajectory.js';
 import {smoothBotAim,angleDifference} from './bot-aim.js';
 import {getWeapon} from '../shared/weapons.js';
+import {utilitySituation,utilityPurpose} from './utility-context.js';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function combatSlot(p){return [1,2,3].find(slot=>Object.keys(p.inventory).some(id=>getWeapon(id).slot===slot&&(slot===3||p.inventory[id].ammo+p.inventory[id].reserve>0)))||3;}
 export function carrierCanSupport(room,p){
@@ -26,6 +27,14 @@ function cancel(room,p,input,reason){
  room.cancelGrenade(p,'bot-'+reason);input.cancelGrenade=true;input.slot=combatSlot(p);input.fire=false;input.fire2=false;
  return input;
 }
+function classicSituation(room,p){
+ const ai=p.botAI,now=room.clock();
+ const reports=[...(room.teamSightings?.[p.team]?.values()||[])].map(r=>({kind:'visual',point:r,expiresAt:r.at+2400,confidence:1,uncertainty:.3}));
+ if(ai.lastKnown)reports.push({kind:'visual',point:ai.lastKnown,expiresAt:ai.lastSeenAt+2200,confidence:.85,uncertainty:.3});
+ if(ai.heardPoint&&now>=ai.heardReadyAt)reports.push({kind:'sound',point:ai.heardPoint,expiresAt:ai.heardUntil,confidence:ai.heardConfidence,uncertainty:ai.heardUncertainty});
+ const plans=[...room.players.values()].filter(q=>q!==p&&q.alive&&q.team===p.team&&!q.controllerId&&!q.controlledBy).map(q=>q.botAI?.utility).filter(u=>u&&!u.released);
+ return utilitySituation(room,p,ai,reports,plans);
+}
 function choose(room,p){
  const ai=p.botAI,now=room.clock();room.utilityClaims||=new Map();
  if(['contact','probe'].includes(ai.phase)||room.attackPlan?.tempo==='fake'&&ai.site==='B'&&now<room.attackPlan.fakeUntil)return null;
@@ -35,21 +44,31 @@ function choose(room,p){
  // Cover sightlines first, clear a close angle with fire, flash just before
  // entry. Claims distribute different throws among the available teammates.
  const order={smokegrenade:0,molotov:1,incgrenade:1,flashbang:2,hegrenade:3};choices.sort((a,b)=>order[a.weapon]-order[b.weapon]||Number(b.player===p.challengeProfile?.id&&!!b.player)-Number(a.player===p.challengeProfile?.id&&!!a.player)||distance(p,a.stand)-distance(p,b.stand));
- const support=demoSupportWindow(room,p,ai.site);
+ const context=p.challengeProfile&&classicSituation(room,p);
+ const purposes=new Map();
+ if(context){
+  for(const candidate of choices){
+   const decision=utilityPurpose(p,candidate.weapon,candidate.target,context);
+   if(decision)purposes.set(candidate,decision);
+  }
+  choices.sort((a,b)=>(purposes.get(b)?.score??-Infinity)-(purposes.get(a)?.score??-Infinity));
+ }
+ const support=!context&&demoSupportWindow(room,p,ai.site);
  const follows=s=>Boolean(support&&s.weapon==='flashbang'&&distance(s.target,support.origin)<20);
  if(support)choices.sort((a,b)=>Number(follows(b))-Number(follows(a)));
  for(const s of choices){
-  if(s.weapon==='hegrenade'&&(!ai.lastKnown||now-ai.lastSeenAt>3000||distance(ai.lastKnown,s.target)>5))continue;
+  if(context&&!purposes.has(s))continue;
+  if(!context&&s.weapon==='hegrenade'&&(!ai.lastKnown||now-ai.lastSeenAt>3000||distance(ai.lastKnown,s.target)>5))continue;
   if(s.weapon==='smokegrenade'&&room.grenades.smokes.some(c=>distance(c,s.target)<5))continue;
   if(s.weapon!=='flashbang'&&teammateRisk(room.grenades,p,s.expected,[...room.players.values()],s.weapon))continue;
   const path=utilityApproach(room,p,s.stand);if(!path)continue;
-  const key=p.team+':'+s.id;room.utilityClaims.set(key,p.id);return {...s,key,flashAt:follows(s)?support.due:null,expiresAt:now+10000,phase:'approach',plannedAt:now};
+  const key=p.team+':'+s.id;room.utilityClaims.set(key,p.id);return {...s,key,purpose:purposes.get(s)?.reason,flashAt:follows(s)?support.due:null,expiresAt:now+10000,phase:'approach',plannedAt:now};
  }
  return null;
 }
 export function botUtility(room,p,input,dt){
  const ai=p.botAI,now=room.clock();
- const interrupted=room.mode!=='defuse'||room.round.phase!=='live'||ai.engaging||input.interact||p.objectiveLocked||now<(p.flashBlindUntil||0)||now-(ai.hurtAt||-Infinity)<1000||!carrierCanSupport(room,p);
+ const interrupted=room.mode!=='defuse'||room.round.phase!=='live'||ai.role==='save'||ai.engaging||input.interact||p.objectiveLocked||now<(p.flashBlindUntil||0)||now-(ai.hurtAt||-Infinity)<1000||!carrierCanSupport(room,p);
  if(interrupted)return ai.utility?cancel(room,p,input,'interrupted'):input;
  const safeDelay=['hard','vitality'].includes(room.botDifficulty)?900:room.botDifficulty==='easy'?1800:1200;
  if(!ai.utility&&now>=(ai.utilityAfter||0)&&now>=(ai.escapeUntil||0)&&now-(ai.lastSeenAt||0)>safeDelay){
@@ -63,6 +82,10 @@ export function botUtility(room,p,input,dt){
   ai.utility=null;ai.utilityAfter=now+(followup?350:10000);ai.utilityFollowupUntil=followup?now+1200:0;ai.goal=null;ai.path=[];input.slot=combatSlot(p);return input;
  }
  if(now>u.expiresAt)return cancel(room,p,input,'timeout');
+ if(u.purpose&&!u.released&&(now>=(u.checkAt||0)||u.phase==='prime')){
+  if(!utilityPurpose(p,u.weapon,u.target,classicSituation(room,p)))return cancel(room,p,input,'changed-situation');
+  u.checkAt=now+180;
+ }
  const gap=distance(p,u.stand);
  if(u.phase==='approach'&&gap>.10){
   // Keep route navigation around walls; the last metre uses a slow position

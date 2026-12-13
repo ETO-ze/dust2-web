@@ -12,7 +12,7 @@ A、B 使用粗笔画字母和明暗轮廓，字形与底色提供两种识别�
 
 ## 在 Blender 中审阅
 
-[材质库](../scripts/maps/materials/architectural-planes.blend)内有六种独立可编辑的表面。包含建筑、包点和按图打包的天空的九个完整工程可从[发行页](https://github.com/ETO-ze/dust2-web/releases/tag/online-v1.4.0-perf.6)下载，文件名为 `nine-map-paint-and-skies.zip`。工程使用 Blender 5.0.1 制作，打开后可切换到材质预览。本项目保留全部权利，公开展示和下载链接不构成授权。详见[权利声明](../LICENSE.md)。原游戏地图和图像的权利归属见[第三方说明](../THIRD-PARTY-NOTICES.md)。
+[材质库](../scripts/maps/materials/architectural-planes.blend)内有六种独立可编辑的表面。包含建筑、包点和按图打包的天空的九个完整工程可从[发行页](https://github.com/ETO-ze/dust2-web/releases/tag/online-v1.4.0-perf.6)下载，文件名为 `nine-map-paint-and-skies.zip`。工程使用 Blender 5.0.1 制作，打开后可切换到材质预览。项目原创代码采用 MIT，原游戏地图和图像的权利归属见[第三方说明](../THIRD-PARTY-NOTICES.md)。
 
 ## 网页运行
 

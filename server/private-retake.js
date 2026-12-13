@@ -6,10 +6,10 @@ const automatic=p=>p.alive&&p.bot&&!p.controllerId&&!p.controlledBy;
 // Only friendly state and the planted objective enter this assignment.
 // Cache for the plant. Death, takeover, kit changes or a human beginning a
 // defuse invalidate the assignment, without moving a human or cancelling an interaction.
-export function planRetake(room,graph,prior){
+export function planRetake(room,graph,prior,isSaving=null){
   const bomb=room.bomb;
   const defenders=[...room.players.values()].filter(p=>p.team==='CT'&&p.alive);
-  const bots=defenders.filter(automatic);
+  const bots=defenders.filter(p=>automatic(p)&&!isSaving?.(p));
   const active=defenders.find(p=>p.id===bomb.actorId&&bomb.action==='defuse');
   const plant=[room.round.number,bomb.plantedAt,bomb.site,bomb.x,bomb.y,bomb.z].join('/');
   const roster=[active?.id||'',...bots.map(p=>p.id+':'+p.lifeId+':'+Number(!!p.defuseKit))].join(',');

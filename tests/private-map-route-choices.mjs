@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {MapTacticalGraph} from '../server/map-tactical-graph.js';
-import {selectPrivateRoute,routeLength} from '../server/private-map-navigation.js';
+import {jumpLandingRisk,selectPrivateRoute,routeLength,verifiedTraversalPoints} from '../server/private-map-navigation.js';
 const n=(id,x,z,neighbors)=>({id,x,y:0,z,hull:0,neighbors});
 const graph=new MapTacticalGraph({sites:{}},[n(0,0,0,[1,2,3]),n(1,5,-3,[4]),n(2,5,0,[4]),n(3,5,3,[4]),n(4,10,0,[])],{standAllowed:()=>true,edgeAllowed:()=>true});
 
@@ -18,4 +18,28 @@ test('confirmed contact and teammate congestion influence choices without live e
 test('trade follows its validated squad lane; no route never falls back to direct movement',()=>{
  const preferred=[graph.nodes.get(0),graph.nodes.get(3),graph.nodes.get(4)];assert.equal(selectPrivateRoute(graph,0,4,{role:'trade',preferred}).path,preferred);
  const blocked=new MapTacticalGraph({sites:{}},[...graph.nodes.values()],{standAllowed:()=>true,edgeAllowed:()=>false});assert.equal(selectPrivateRoute(blocked,0,4).path,null);
+});
+
+test('a preferred squad route cannot reintroduce a failed or currently unsafe jump',()=>{
+ const limited=new MapTacticalGraph(graph.map,[...graph.nodes.values()],{standAllowed:()=>true,edgeAllowed:(a,b)=>!(a.id===0&&b.id===2)});
+ const preferred=[0,2,4].map(id=>graph.nodes.get(id));
+ const chosen=selectPrivateRoute(limited,0,4,{role:'trade',preferred});
+ assert.ok(chosen.path);assert.ok(!chosen.path.some(n=>n.id===2));
+});
+
+test('an occupied landing or a credible report there changes the movement decision',()=>{
+ const to={x:1,y:5,z:2},link={to,landing:{minX:.4,maxX:1.6,minZ:1.4,maxZ:2.6,y:5}};
+ assert.equal(jumpLandingRisk(link,[to],[]),'occupied-landing');
+ assert.equal(jumpLandingRisk(link,[{...to,y:2},{...to,alive:false}],[]),null);
+ assert.equal(jumpLandingRisk(link,[],[{kind:'visual',confidence:.8,point:{...to,y:6.5}}]),'contested-landing');
+ assert.equal(jumpLandingRisk(link,[],[{kind:'visual',confidence:.1,point:to},{kind:'sound',confidence:.7,point:to}]),null);
+});
+
+test('movement examples must match all map hashes and their original audited action',()=>{
+ const identity={mapId:'map',sourceSha256:'a',physicsSha256:'b',navigationSha256:'c',auditSha256:'d'};
+ const catalog={maps:{map:{identity,points:[{edge:'0>1',mode:'jump'}]}}};
+ const plans=new Map([['0>1',{mode:'jump',to:1}]]);
+ assert.equal(verifiedTraversalPoints(catalog,identity,plans,graph).length,1);
+ assert.deepEqual(verifiedTraversalPoints(catalog,{...identity,physicsSha256:'new'},plans,graph),[]);
+ assert.deepEqual(verifiedTraversalPoints(catalog,identity,new Map(),graph),[]);
 });

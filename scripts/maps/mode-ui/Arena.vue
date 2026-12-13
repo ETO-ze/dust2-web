@@ -1,11 +1,12 @@
 <script setup>
-import { computed, nextTick, onMounted, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onMounted, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue';
 import Icon from './Icon.vue';
 import MapScene from './MapScene.vue';
 import MapPool from './MapPool.vue';
 import RoomForm from './RoomForm.vue';
 import RoomDirectory from './RoomDirectory.vue';
 import LocalShare from './LocalShare.vue';
+const TrainingArena=defineAsyncComponent(()=>import('./TrainingArena.vue'));
 import {
   isCode,
   isMap,
@@ -41,10 +42,11 @@ const selected = ref(initial.map),
   images = shallowRef({});
 const map = computed(() => maps.value.find((item) => item.id === selected.value)),
   graphics = computed(() => sceneMode(map.value, preferred.value));
-const appName = { play: '对战中心', rooms: '联机大厅', equipment: '装备库' };
+const appName = { play: '对战中心', rooms: '联机大厅', training: '个人训练中心', equipment: '装备库' };
 const nav = [
   ['play', 'target'],
   ['rooms', 'rooms'],
+  ['training', 'play'],
   ['equipment', 'equipment'],
 ];
 const tools = [
@@ -136,6 +138,11 @@ function chooseMode(value) {
   preferred.value = value;
   remember();
   history.replaceState(null, '', currentLobby());
+}
+function challengeTeam(id){
+  if(!maps.value.some(m=>m.id===id))return;
+  form.action='create';form.code='';form.difficulty='vitality';form.match='defuse';form.bots=Math.max(5,form.bots);
+  pick(id);setTab('play');
 }
 function reset() {
   selected.value = maps.value.find((m) => m.id === 'de_dust2')?.id || maps.value[0].id;
@@ -434,6 +441,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <LocalShare v-if="tab === 'rooms' && !overlay" />
+      <TrainingArena v-if="tab === 'training' && !overlay" @challenge="challengeTeam" />
       <RoomDirectory
         v-show="tab === 'rooms'"
         :visible="!overlay"

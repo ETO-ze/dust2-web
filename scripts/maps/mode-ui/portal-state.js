@@ -1,5 +1,5 @@
 const playPath = /^\/perf\/(quality\/)?play\/(de_[a-z0-9_]+)\/$/;
-const tabs = ['play', 'rooms', 'equipment'];
+const tabs = ['play', 'rooms', 'training', 'equipment'];
 export const isMap = (value) => typeof value === 'string' && /^de_[a-z0-9_]+$/.test(value);
 export const isMode = (value) => ['quality', 'performance'].includes(value);
 export const isCode = (value) => typeof value === 'string' && /^[A-Z0-9]{4,12}$/.test(value);

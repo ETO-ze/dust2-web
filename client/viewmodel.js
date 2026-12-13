@@ -1,10 +1,11 @@
+import {weaponOptic,alignOptic} from './weapon-optic.js';
 import {alignC4Viewmodel,c4Display,c4KeypadText} from './c4-display.js';
 import * as THREE from 'three';
 import {gameGLTFLoader} from './gltf-loader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { UTILITY_IDS } from '../shared/equipment.js';
 import { WEAPONS, getWeapon } from '../shared/weapons.js';
-import {cs2FovToVertical} from '../shared/cs2-settings.js';
+import {cs2FovToVertical,DONK_VIEWMODEL,SOURCE_UNIT_METRES} from '../shared/cs2-settings.js';
 import { DEFAULT_SKINS, getSkin } from '../shared/skins.js';
 import { loadedSkin, requestSkin, retainSkin, releaseSkin } from './skin-assets.js';
 import { disposeInstanceAnimation, disposeInstanceSkeletons } from './resource-lifecycle.js';
@@ -31,9 +32,10 @@ export async function loadViewModels(library) {
  * remain intact: hands, fingers, magazine, slide and bolt share the same pose.
  */
 export class ViewWeapon {
-  constructor(camera) {
+  constructor(camera, placement = DONK_VIEWMODEL) {
     this.camera = camera;
-    camera.fov = 68;
+    this.placement = placement;
+    camera.fov = cs2FovToVertical(placement.fov);
     camera.updateProjectionMatrix();
     this.group = new THREE.Group();
     camera.add(this.group);
@@ -115,7 +117,7 @@ export class ViewWeapon {
     flash.position.copy(muzzle); flash.rotation.z = -Math.PI/2; flash.visible = false;
     anchor.add(flash);
     const light = new THREE.PointLight(0xffbf78,0,1.5); light.position.copy(muzzle); anchor.add(light);
-    Object.assign(item,{flash,light,display:id==='c4'?c4Display(weapon):null});
+    Object.assign(item,{flash,light,optic:getWeapon(id).zoomStyle==='optic'?weaponOptic(weapon,anchor):null,display:id==='c4'?c4Display(weapon):null});
     this.playOn(item,'idle',0);
     mixer.update(0);
     return item;
@@ -202,7 +204,7 @@ export class ViewWeapon {
     if(!p||!this.active)return;
     if(this.opticActive!==optic){this.opticActive=optic;if(['sg553','aug'].includes(this.id))this.playOn(this.active,optic?'aimIdle':'idle',.1);}
     this.aimBlend=THREE.MathUtils.lerp(this.aimBlend,optic?1:0,1-Math.exp(-(optic?10:8)*dt));
-    const aimedFov=cs2FovToVertical(45),gunFov=THREE.MathUtils.lerp(68,aimedFov,this.aimBlend);
+    const aimedFov=cs2FovToVertical(45),gunFov=THREE.MathUtils.lerp(cs2FovToVertical(this.placement.fov),aimedFov,this.aimBlend);
     if(Math.abs(this.camera.fov-gunFov)>.01){this.camera.fov=gunFov;this.camera.updateProjectionMatrix();}
     this.primeUtility(p.grenadeState);
     const planting=this.id==='c4'&&p.bombAction==='plant';
@@ -225,11 +227,13 @@ export class ViewWeapon {
       const clip=this.active.current;
       this.active.display.update(planting?c4KeypadText(clip.time/clip.getClip().duration):'');
     }
-    const moving=Math.min(1,Math.hypot(p.vx||0,p.vz||0)/5),narrow=Math.max(0,1.35-(this.camera.aspect||1));
-    // A subtle locomotion layer leaves the authored wrist/finger poses intact.
-    this.group.position.set((Math.sin(this.clock*9)*.0025*moving-narrow*.045)*(1-this.aimBlend),Math.abs(Math.cos(this.clock*9))*.003*moving*(1-this.aimBlend),-narrow*.10*(1-this.aimBlend)+.2032*this.aimBlend);
-    this.group.rotation.set(0,Math.sin(this.clock*4.5)*.0015*moving,Math.sin(this.clock*9)*.002*moving);
+    const hip = 1 - this.aimBlend;
+    this.group.position.set(this.placement.right * SOURCE_UNIT_METRES * hip,
+      this.placement.up * SOURCE_UNIT_METRES * hip,
+      -this.placement.forward * SOURCE_UNIT_METRES * hip + .2032 * this.aimBlend);
+    this.group.quaternion.identity();
     this.syncAttachment();
+    alignOptic(this.group,this.camera,this.active.optic,this.aimBlend);
     this.flashTime=Math.max(0,this.flashTime-dt);
     this.active.flash.visible=this.group.visible&&this.flashTime>0;
     this.active.light.intensity=this.active.flash.visible?1.4:0;

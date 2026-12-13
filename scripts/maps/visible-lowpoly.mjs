@@ -8,14 +8,21 @@ import crypto from 'node:crypto';
 import {Matrix3,Matrix4,Vector3,Quaternion} from 'three';
 import {MeshoptSimplifier as simplify} from 'three/addons/libs/meshopt_simplifier.module.js';
 import {PRIVATE_BREAKABLES} from '../../shared/private-map-breakables-data.js';
+import {CACHE_GRILLES} from '../../shared/cache-grilles-data.js';
 import {disabledBrushModels,sourceBrushHidden} from './source-brush-visibility.mjs';
 import {inactiveVisualPropNodes} from './inactive-source-props.mjs';
 import {nukeVentPoses} from './nuke-vent-poses.mjs';
+import {ReviewedSurfaces} from './reviewed-surfaces.mjs';
+import {SOURCE_DOORS} from '../../shared/private-map-doors-data.js';
 
 const [src, output, id, sampleFile, sideString, budgetString] = process.argv.slice(2);
 const side=Number(sideString), budget=Number(budgetString);
 await simplify.ready;
 const doc=JSON.parse(fs.readFileSync(src));
+const reviewPlan=process.argv[10]?JSON.parse(fs.readFileSync(process.argv[10])):null;
+if(reviewPlan && (reviewPlan.id!==id || reviewPlan.hash!==crypto.createHash('sha256').update(fs.readFileSync(src)).digest('hex')))
+  throw Error('Source geometry or map does not match its reviewed plan');
+const reviewed=reviewPlan?new ReviewedSurfaces({...reviewPlan,excludeNodes:(SOURCE_DOORS[id]?.doors||[]).map(d=>d.sourceNodeIndex)},output,accessor):null;
 const entitiesFile=process.argv[8]||path.resolve(path.dirname(src),'../source/entities.txt');
 const entityText=process.argv[8]||fs.existsSync(entitiesFile)?fs.readFileSync(entitiesFile,'utf8'):'';
 const disabledModels=disabledBrushModels(entityText,id);
@@ -165,10 +172,11 @@ function cluster(key){
 }
 const breakableFor=new Map(),hiddenNodes=new Set();
 const vent=id==='de_nuke'?nukeVentPoses(doc,src):null;
-if(id===PRIVATE_BREAKABLES.mapId){
-  if(hash(fs.readFileSync(src))!==PRIVATE_BREAKABLES.renderSha256)throw Error('Source Mirage model does not match registered breakable nodes');
-  for(const d of PRIVATE_BREAKABLES.objects){for(const k of d.nodeIndices)breakableFor.set(k,d.id);for(const k of d.restoredNodeIndices||[])hiddenNodes.add(k);}
-  PRIVATE_BREAKABLES.initialHiddenNodeIndices.forEach(k=>hiddenNodes.add(k));
+const destructibleModels=[PRIVATE_BREAKABLES,CACHE_GRILLES].find(policy=>policy.mapId===id);
+if(destructibleModels){
+  if(hash(fs.readFileSync(src))!==destructibleModels.renderSha256)throw Error('Source model does not match registered breakable nodes: '+id);
+  for(const d of destructibleModels.objects){for(const k of d.nodeIndices)breakableFor.set(k,d.id);for(const k of d.restoredNodeIndices||[])hiddenNodes.add(k);}
+  destructibleModels.initialHiddenNodeIndices.forEach(k=>hiddenNodes.add(k));
 }
 const sun=[-.37,.83,.4]; // world in simulation coordinates, renderer rotates +90 around Y
 function clipUV(polygon,axis,bound,sign){
@@ -443,6 +451,10 @@ function walk(i,parent){
    for(const p of doc.meshes[node.mesh].primitives){
      const source=materialTables[p.material],name=String(node.name||'').toLowerCase();
      if(!source?.fence&&!visible(source?.original||{},name)){stats.filteredPrimitives++;continue;}
+     if(reviewed){
+       if(i!==vent?.nodeIndex && !breakableFor.has(i))reviewed.add(p,source,transform,i,samples,side);
+       continue;
+     }
      const mat=source&&(!source.missingPaint||source.fence)?source:fallbackMaterial(name,source?.original.name);
      const count=stats.outputTriangles;
      if(i===vent?.nodeIndex){
@@ -460,6 +472,7 @@ function walk(i,parent){
  for(const c of node.children||[])walk(c,transform);
 }
 try{for(const i of doc.scenes[doc.scene||0].nodes)walk(i,identity);}finally{streams.forEach(fd=>fs.closeSync(fd));}
+if(reviewed){reviewed.write();process.exit(0);}
 const chunks=[],bufferViews=[],accessors=[],nodes=[],meshes=[];
 let offset=0;
 function emit(array,componentType,type,height,target,minmax){
@@ -484,7 +497,7 @@ for(const [name,c] of clusters){
  meshes.push(mesh);
  if(!fence&&!name.startsWith('tile_'))mapping[name]=nodes.length-1;
 }
-if(id===PRIVATE_BREAKABLES.mapId)for(const d of PRIVATE_BREAKABLES.objects)if(mapping[d.id]===undefined)throw Error('Missing visible breakable '+d.id);
+if(destructibleModels)for(const d of destructibleModels.objects)if(mapping[d.id]===undefined)throw Error('Missing visible breakable '+d.id);
 if(vent && (!Object.hasOwn(mapping,'nuke-vent-slats')||!Object.hasOwn(mapping,'nuke-vent-slats-open')))throw Error('Missing Nuke vent endpoint meshes');
 if(!meshes.length||stats.outputTriangles===0)throw Error('No visible mesh output');
 stats.baseColorImages=stats.baseColorImages.size;stats.materialIds=stats.materialIds.size;stats.cells=nodes.length;

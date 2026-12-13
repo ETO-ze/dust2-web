@@ -57,8 +57,23 @@ test('flash cooperation requires real teammates to turn and never controls human
  assert.equal(c.prepare(owner,result,[owner,{...friend,bot:false,yaw:0}]),false);
  assert.equal(c.prepare(owner,{...result,point:{x:0,y:1.6,z:-2}},[owner]),false);
 });
+test('only exposed automated teammates turn from a flash and only while the effect can reach them',()=>{
+ let now=1000;
+ const world={clearSight:from=>from.x<10},manager=new PrivateFlashCooperation(()=>now,world);
+ const owner={id:'thrower',bot:true,alive:true,team:'T',x:0,y:0,z:0,yaw:0};
+ const make=(id,x,yaw=0)=>({...owner,id,x,yaw});
+ const close=make('entry',2),far=make('flank',-35),wall=make('wall',11),alreadySafe=make('away',1,Math.PI);
+ const result={point:{x:0,y:1.6,z:-15},seconds:1.5};
+ assert(manager.prepare(owner,result,[owner,close,far,wall,alreadySafe]));
+ for(const q of [far,wall,alreadySafe])assert.equal(manager.instruction(q),null);
+ const turn=manager.instruction(close);assert(turn);Object.assign(close,turn);
+ assert(manager.instruction(close));assert(manager.canRelease(owner,[owner,close,far,wall,alreadySafe]));
+ close.x=12;assert.equal(manager.instruction(close),null);
+ close.x=1;close.yaw=0;close.controllerId='human';assert.equal(manager.instruction(close),null);
+ manager.released(owner);assert(manager.instruction(owner));now+=2000;assert.equal(manager.instruction(owner),null);
+});
 test('private utility releases dead or taken-over owners independently per team',()=>{
  const a={id:'a',team:'T',bot:true,alive:false},b={id:'b',team:'CT',bot:true,alive:true,controllerId:'human'};
  const players=new Map([[a.id,a],[b.id,b]]),room={clock:()=>1000,round:{number:1},players,botDifficulty:'normal',grenades:{blocksSight:()=>false}},world={clearSight:()=>false};
- const adapter=new PrivateMapBots(room,{graph:{},plans:new Map(),world});adapter.director={begin(){},update(){}};adapter.refresh();adapter.utilityOwners.set('T','a');adapter.utilityOwners.set('CT','b');adapter.reviewAt=0;adapter.refresh();assert.equal(adapter.utilityOwners.size,0);
+ const adapter=new PrivateMapBots(room,{graph:{},plans:new Map(),world});adapter.director={begin(){},update(){}};adapter.refresh();adapter.utilityOwners.set('a','T');adapter.utilityOwners.set('b','CT');adapter.reviewAt=0;adapter.refresh();assert.equal(adapter.utilityOwners.size,0);
 });

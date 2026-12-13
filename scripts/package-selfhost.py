@@ -31,14 +31,14 @@ for name in ("Share-Game.cmd","Start-Performance.cmd","Start-Bot-Lab.cmd","LICEN
              "package.json","package-lock.json","vite.config.js","index.html","private.html","portal-tools.html",
              "scripts/start-performance.ps1","scripts/share-game.mjs","scripts/package-selfhost.py",
              "scripts/maps/navigation-movement.mjs","scripts/maps/load-private-physics.mjs","scripts/maps/transport-schema.mjs","scripts/maps/door_visuals.py",
-             "scripts/weapon-assets/list-packaged-skins.mjs","scripts/demos/probe-camera-poses.py","scripts/demos/measure-camera-poses.mjs",
+             "scripts/weapon-assets/list-packaged-skins.mjs","scripts/demos/viewer_tracks.py","scripts/demos/fetch-viewer-rounds.py","scripts/demos/probe-camera-poses.py","scripts/demos/measure-camera-poses.mjs",
              "docs/LOCAL-HOST.md","docs/ASSETS.md","public/sw.js","public/manifest.webmanifest"):
     add(root/name)
 for dirname,extensions in [
     ("client",{".js",".css",".svg",".png",".webp",".json",".glb",".mp3",".otf",".html"}),
     ("server",{".js",".json",".onnx"}),("shared",{".js",".json"}),
     ("scripts/maps/mode-ui",{".js",".css",".vue",".html",".json",".svg",".woff2",".png",".ttf",".txt"}),
-    ("scripts/maps/mode-previews",{".webp",".png",".json",".avif",".jpg"}),("scripts/bots",{".py",".mjs",".html"}),
+    ("scripts/maps/mode-previews",{".webp",".png",".json",".avif",".jpg"}),("scripts/bots",{".py",".mjs",".html",".js",".ps1"}),
     ("public/icons",{".png"})]:
     for f in (root/dirname).rglob("*"):
         if f.is_file() and f.suffix in extensions:add(f)

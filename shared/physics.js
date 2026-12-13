@@ -76,7 +76,9 @@ class MapCollision {
   }
 }
 
-export function initPhysics(positions, surfaceMaterials = null, {mapPatches=true,bulletPositions=null,grenadePositions=null,copyPositions=true,airMovement='legacy',triangleEnabled=null,map=null,collisionKey=null,doors=null}={}) {
+export function initPhysics(positions, surfaceMaterials = null, {mapPatches=true,bulletPositions=null,bulletMaterials=null,grenadePositions=null,copyPositions=true,airMovement='legacy',triangleEnabled=null,map=null,collisionKey=null,doors=null}={}) {
+  if(bulletMaterials && (bulletPositions||positions).length!==bulletMaterials.length*9)
+    throw new Error('Collision channel material count mismatch');
   currentDoors=doors;
   ladders=map?laddersForMap(map):[];ladderIO.landings.clear();
   ladderIO.collisionKey=collisionKey;
@@ -92,13 +94,14 @@ export function initPhysics(positions, surfaceMaterials = null, {mapPatches=true
   world.surfaceMaterials = surfaceMaterials;
   const channel=(source,id)=>{if(!source||source===positions)return world;const g=new BufferGeometry();g.setAttribute('position',attribute(source));return new MapCollision(g,triangleEnabled?i=>triangleEnabled(id,i):null);};
   bulletWorld=channel(bulletPositions,2);grenadeWorld=grenadePositions===bulletPositions?bulletWorld:channel(grenadePositions,4);
+  if(bulletMaterials)bulletWorld.surfaceMaterials=bulletMaterials;
   return world;
 }
 
 export function createPlayerState(spawn = {}) {
   return { x:spawn.x||0, y:spawn.y||0, z:spawn.z||0, vx:0,vy:0,vz:0,
     yaw:spawn.yaw||0,pitch:0,grounded:false,crouch:false,height:STAND_HEIGHT,
-    lastJump:false,lastJumpId:0,jumpBufferRemaining:0,stepDistance:0,ladderId:0,ladderCooldown:0,ladderExit:0 };
+    lastJump:false,lastJumpId:0,jumpBufferRemaining:0,stepDistance:0,ladderId:0,ladderCooldown:0,ladderExit:0,supportId:null };
 }
 
 export function hullFor(p, height=p.crouch?CROUCH_HEIGHT:STAND_HEIGHT) {
@@ -233,8 +236,46 @@ function updateCrouch(p,wanted){
   p.y=y;p.crouch=Boolean(wanted);p.height=newHeight;
 }
 
-export function stepPlayer(p,input={},dt=1/60) {
+// Positions supplied by the room or the last authoritative client snapshot.
+// Feet and heads use the same box convention as static map collision.
+function resolveBodies(p,box,before,near) {
+  let support=null;
+  for(const q of near){
+    // The rider follows its support on its own movement step. During the base's
+    // stand transition the rider can still be at the previous (crouched) height.
+    if(p.id!=null&&q.supportId===p.id&&q.grounded&&q.y>p.y+.75)continue;
+    const top=q.y+(q.crouch?CROUCH_HEIGHT:STAND_HEIGHT);
+    if(box.max.x<=q.x-PLAYER_RADIUS||box.min.x>=q.x+PLAYER_RADIUS||
+       box.max.z<=q.z-PLAYER_RADIUS||box.min.z>=q.z+PLAYER_RADIUS||
+       box.max.y<=q.y||box.min.y>top+.001)continue;
+    if(p.vy<=.1&&before.min.y>=top-.035){
+      box.translate(axis.set(0,top+.0001-box.min.y,0));support=q.id;p.vy=0;continue;
+    }
+    if(before.max.y<=q.y+.025&&p.vy>0){
+      box.translate(axis.set(0,q.y-.0001-box.max.y,0));p.vy=0;continue;
+    }
+    const dx=(box.min.x+box.max.x)*.5-q.x,dz=(box.min.z+box.max.z)*.5-q.z;
+    const px=2*PLAYER_RADIUS-Math.abs(dx),pz=2*PLAYER_RADIUS-Math.abs(dz);
+    if(px<=0||pz<=0)continue;
+    const xFirst=px<pz||(px===pz&&Math.abs(p.vx)>=Math.abs(p.vz));
+    const side=Math.sign(xFirst?dx:dz)||(String(p.id)<String(q.id)?-1:1);
+    const delta=side*((xFirst?px:pz)+.0001);
+    if(xFirst){box.translate(axis.set(delta,0,0));if(p.vx*side<0)p.vx=0;}
+    else{box.translate(axis.set(0,0,delta));if(p.vz*side<0)p.vz=0;}
+  }
+  return support;
+}
+
+export function stepPlayer(p,input={},dt=1/60,bodies=null) {
   if(!world) return p;
+  const near=bodies?bodies.filter(q=>q.alive&&q.id!==p.id&&Math.abs(q.x-p.x)<1.15&&Math.abs(q.z-p.z)<1.15&&Math.abs(q.y-p.y)<2.7):[];
+  if(p.supportId!=null){
+    const base=near.find(q=>q.id===p.supportId);
+    if(base&&Math.abs(base.x-p.x)<2*PLAYER_RADIUS&&Math.abs(base.z-p.z)<2*PLAYER_RADIUS){
+      const top=base.y+(base.crouch?CROUCH_HEIGHT:STAND_HEIGHT);
+      if(p.grounded&&Math.abs(top-p.y)<=STAND_HEIGHT-CROUCH_HEIGHT+.045&&isHullClear({...p,y:top+.0001},p.crouch?CROUCH_HEIGHT:STAND_HEIGHT))p.y=top+.0001;
+    }else{p.supportId=null;p.grounded=false;}
+  }
   dt=Math.min(.05,Math.max(.001,dt));
   p.vx=Number.isFinite(p.vx)?p.vx:0;p.vy=Number.isFinite(p.vy)?p.vy:0;p.vz=Number.isFinite(p.vz)?p.vz:0;
   p.yaw=Number.isFinite(input.yaw)?input.yaw:p.yaw;
@@ -256,7 +297,10 @@ export function stepPlayer(p,input={},dt=1/60) {
     return false;
   };
   if(!p.ladderId)tryJump();
-  updateCrouch(p,input.crouch);
+  // A seated base can raise its rider only where the rider also has headroom.
+  const blockedRise=p.crouch&&!input.crouch&&near.some(q=>q.supportId===p.id&&
+      !isHullClear({...q,y:p.y+STAND_HEIGHT+.0001},q.crouch?CROUCH_HEIGHT:STAND_HEIGHT));
+  updateCrouch(p,blockedRise||input.crouch);
   p.height=p.crouch?CROUCH_HEIGHT:STAND_HEIGHT;
   const forward=Math.max(-1,Math.min(1,Number(input.forward)||0));
   const right=Math.max(-1,Math.min(1,Number(input.right)||0));
@@ -313,6 +357,10 @@ export function stepPlayer(p,input={},dt=1/60) {
       const support=sweepDown(c,STEP_HEIGHT);
       if(support){c.copy(support);ground=true;}
     }
+    const preBodyX=c.min.x,preBodyY=c.min.y,preBodyZ=c.min.z;
+    p.supportId=near.length?resolveBodies(p,c,before,near):null;
+    if(c.min.x!==preBodyX||c.min.y!==preBodyY||c.min.z!==preBodyZ)ground=collide(c,p)||ground;
+    if(p.supportId!=null)ground=true;
     p.x=(c.min.x+c.max.x)/2;p.y=c.min.y;p.z=(c.min.z+c.max.z)/2;
     p.grounded=ground;
     if(ground){

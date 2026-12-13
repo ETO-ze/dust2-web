@@ -1,6 +1,6 @@
 import {floorHeight} from '../shared/physics.js';
 import {getWeapon} from '../shared/weapons.js';
-export function combatMovement(room,p,target,input,burst=p.botAI?.burst){
+export function combatMovement(room,p,target,input,burst=p.botAI?.burst,shotSpeed=.7){
  const ai=p.botAI,now=room.clock(),weapon=getWeapon(p.weapon);
  if(weapon.slot>=3||!p.grounded||p.objectiveLocked)return;
  if(weapon.zoomFovs.length>1&&Math.hypot(target.x-p.x,target.z-p.z)>12)input.zoomLevel=1;
@@ -14,5 +14,5 @@ export function combatMovement(room,p,target,input,burst=p.botAI?.burst){
   if(ground!==null&&Math.abs(ground-p.y)<.55&&room.visibleToBot(a,b)){input.right=sign*.5;input.walk=true;}
   else ai.strafe=-sign;
  }
- if(input.fire&&Math.hypot(p.vx||0,p.vz||0)>.7)input.fire=false;
+ if(input.fire&&Math.hypot(p.vx||0,p.vz||0)>shotSpeed)input.fire=false;
 }

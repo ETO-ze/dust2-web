@@ -3,6 +3,7 @@ import './controls.css';
 import './interface.css';
 import './mobile-layout.css';
 import './portal-controls.css';
+import { viewportSize } from '../shared/video-settings.js';
 import { preferences } from './persistence.js';
 import { initDownloadOrigin } from './download-origin.js';
 import { notifyPortal } from './portal-bridge.js';
@@ -42,7 +43,7 @@ async function settings(panel) {
     { mountFrameSettings },
     { mountBotSettings },
     { normalizeBotDifficulty },
-    { normalizeCrosshair },
+    { savedCrosshair, normalizeViewmodel },
     { TouchControls, mountTouchSettings },
     { MobileAim, mountMobileAimSettings },
   ] = await Promise.all([
@@ -76,7 +77,8 @@ async function settings(panel) {
     aspect: '4:3',
     display: 'stretch',
     ...record.privateVideo,
-    crosshair: normalizeCrosshair(record.crosshair),
+    crosshair: savedCrosshair(record.crosshair),
+    viewmodel: normalizeViewmodel(record.viewmodel),
     quality: renderDetail(),
     brightness: Number(preferences.getItem('dust2.brightness') || 100),
     botDifficulty: normalizeBotDifficulty(record.botDifficulty),
@@ -92,7 +94,7 @@ async function settings(panel) {
   }
   const ui = mountSettings({
     controls,
-    crosshair: { getViewport: () => ({ width: innerWidth, height: innerHeight }) },
+    crosshair: { getViewport: () => viewportSize(innerWidth,innerHeight,current) },
     videoDefaults: { aspect: '4:3', display: 'stretch' },
     getSettings: () => current,
     onSettings: save,

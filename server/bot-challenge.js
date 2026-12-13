@@ -11,7 +11,12 @@ export const botDifficultyFor=(room,p)=>room.botDifficulty==='vitality'?(challen
 export function syncChallengeRoster(room){
  for(const teamId of ['A','B']){
   const bots=[...room.players.values()].filter(p=>p.bot&&p.teamId===teamId).sort((a,b)=>a.seat-b.seat);
-  bots.forEach((p,i)=>{p.baseBotName||=p.name;p.challengeProfile=challengeMember(room,p)?VITALITY_ROSTER[i]||null:null;p.name=p.challengeProfile?.id||p.baseBotName;});
+  bots.forEach((p,i)=>{
+   p.baseBotName||=p.name;
+   let member=challengeMember(room,p)?VITALITY_ROSTER[i]||null:null;
+   if(member?.id==='ropz'&&room.privateMap?.mapId==='de_vertigo')member={id:'Spinx',role:'flank'};
+   p.challengeProfile=member;p.name=member?.id||p.baseBotName;
+  });
  }
 }
 export const challengeEvidence=(room,p)=>evidence.maps[room.privateMap?.mapId||'de_dust2']?.players[p.challengeProfile?.id]?.[p.team.toLowerCase()]||null;

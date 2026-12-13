@@ -88,11 +88,25 @@ export function flattenMapDocument(json, {authoredColors = false} = {}) {
     const factor = material.pbrMetallicRoughness?.baseColorFactor || [1, 1, 1, 1];
     const rgb = authoredColors ? factor.slice(0, 3) : surfaceColor(name);
     const pbr = {baseColorFactor: [...rgb, factor[3]], metallicFactor: 0, roughnessFactor: 1};
-    const cutout = cutoutTexture(material);
-    if (cutout) pbr.baseColorTexture = {...cutout, index: remapTexture(cutout.index)};
+    const sourceAlbedo = authoredColors && material.extras?.sourcePropAlbedo === true;
+    const painted = sourceAlbedo ? material.pbrMetallicRoughness?.baseColorTexture : cutoutTexture(material);
+    if (painted) pbr.baseColorTexture = {...painted, index: remapTexture(painted.index)};
     const flat = {pbrMetallicRoughness: pbr, alphaMode: material.alphaMode || 'OPAQUE',
       doubleSided: !!material.doubleSided, extras: {flatHidden: hidden, flatOverlay: overlay}};
     if (authoredColors && material.extras?.performanceFence === true) flat.extras.performanceFence = true;
+    if (sourceAlbedo) flat.extras.sourcePropAlbedo = true;
+    if (authoredColors && material.extras?.flatSurfaceDepth === 1) flat.extras.flatSurfaceDepth = 1;
+    if (authoredColors && (!painted || sourceAlbedo) && flat.alphaMode === 'OPAQUE' && material.extras?.architecturalFinish === 1) {
+      flat.extras.architecturalFinish = 1;
+      if (json.extras?.atelier && material.extras.drumProfile===true) flat.extras.drumProfile=true;
+      if (json.extras?.atelier && material.extras.projectedDepthFinish === 99 && flat.extras.flatSurfaceDepth) {
+        flat.extras.projectedDepthFinish = 99;
+      }
+    }
+    if (sourceAlbedo && material.extras?.sandstoneRail && flat.alphaMode==='OPAQUE') flat.extras.sandstoneRail=true;
+    if (authoredColors && material.extras?.sandstoneStudy===true && !painted && flat.alphaMode==='OPAQUE') {
+      flat.extras.sandstoneStudy=true;
+    }
     if (authoredColors && json.extras?.surfaceMaterialVersion === 1 &&
         material.extras?.surfaceMaterialVersion === 1 && flat.alphaMode === 'OPAQUE') {
       flat.extras.surfaceMaterialVersion = 1;

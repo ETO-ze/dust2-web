@@ -18,7 +18,7 @@ export function smoothBotAim(current,target,dt){
 
 const motion=new WeakMap();
 /** Continuous angular velocity for ordinary looking and tracking, reset on a new life or view discontinuity. */
-export function followBotView(p,target,dt){
+export function followBotView(p,target,dt,yawLimit=BOT_AIM.maxYawSpeed){
   const step=clamp(dt||0,0,.1),yaw=p.yaw||0,pitch=p.pitch||0;
   let v=motion.get(p);
   if(!v||v.life!==p.lifeId||Math.abs(angleDifference(yaw,v.yaw))>.08||Math.abs(pitch-v.pitch)>.08){
@@ -34,7 +34,7 @@ export function followBotView(p,target,dt){
     if(delta*change>=0&&Math.abs(change)>=Math.abs(delta)){v[field]=0;return delta;}
     return change;
   }
-  const y=yaw+advance(angleDifference(target.yaw,yaw),'yawSpeed',BOT_AIM.maxYawSpeed,16);
+  const y=yaw+advance(angleDifference(target.yaw,yaw),'yawSpeed',clamp(yawLimit,.55,BOT_AIM.maxYawSpeed),16);
   v.yaw=Math.atan2(Math.sin(y),Math.cos(y));
   v.pitch=clamp(pitch+advance(target.pitch-pitch,'pitchSpeed',BOT_AIM.maxPitchSpeed,12),-1.48,1.48);
   return {yaw:v.yaw,pitch:v.pitch,aligned:Math.hypot(angleDifference(target.yaw,v.yaw),target.pitch-v.pitch)<=BOT_AIM.alignedRadians};

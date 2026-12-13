@@ -237,14 +237,14 @@ def viewer(args):
         def log_message(self,*_):pass
         def do_GET(self):
             url=urlsplit(self.path).path
-            asset=re.fullmatch(r"/map/(de_[a-z0-9]+)/(map\.gltf|map\.bin)",url)
+            asset=re.fullmatch(r"/map/(de_[a-z0-9]+)/(map\.gltf|map\.bin|prop-[a-f0-9]{16}\.webp)",url)
             cacheable=False
             mime="application/json"
             if url in static:
                 file=static[url];mime="text/javascript";cacheable=url.startswith("/vendor/")
             elif asset and asset[1] in POOL:
                 file=args.maps/asset[1]/"render"/asset[2]
-                mime="model/gltf+json" if asset[2]=="map.gltf" else "application/octet-stream"
+                mime={".gltf":"model/gltf+json",".bin":"application/octet-stream",".webp":"image/webp"}[file.suffix]
                 cacheable=True
                 packed=file.with_suffix(file.suffix+".gz")
                 if "gzip" in self.headers.get("Accept-Encoding","") and packed.is_file():file=packed

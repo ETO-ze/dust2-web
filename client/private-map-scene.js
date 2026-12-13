@@ -1,6 +1,9 @@
 import {flattenMapDocument} from './flat-map-materials.js';
 import {applyFlatMaterials} from './flat-map-renderer.js';
+import {loadAtelier} from './atelier-materials.js';
+import {prepareMirageFinish} from './mirage-finish-atlas.js';
 import {createFlatSiteMarkings,replaceOriginalFloorPaint} from './flat-site-markings.js';
+import {mobileDevice} from './device-profile.js';
 import {loadFlatSurfaceDetail} from './flat-surface-detail.js';
 import {prepareFlatSky} from './flat-sky.js';
 import * as THREE from 'three';
@@ -40,7 +43,7 @@ export async function createPrivateMapScene(scene,{onProgress=()=>{},signal,flat
  const check=()=>signal?.throwIfAborted();
  let transport=null;
  const progress=new PrivateMapProgress((label,state)=>onProgress(label,{...state,cacheBytes:transport?.stats.cacheBytes||0}));
- let loadedRoot=null,sky=null,breakables=null,loader=null,finishAtlas=null,committed=false,firstFailure=null;
+ let loadedRoot=null,sky=null,breakables=null,loader=null,finishAtlas=null,atelier=null,committed=false,firstFailure=null;
  const stopFailedJob=error=>{firstFailure||=error;controller.abort(firstFailure);manager.abort();return firstFailure;};
  const failTogether=promise=>promise.catch(error=>{throw stopFailedJob(error);});
  try{
@@ -70,7 +73,8 @@ export async function createPrivateMapScene(scene,{onProgress=()=>{},signal,flat
   let visualDefinitions = config.breakables || [];
   let initialHidden = config.initialHiddenNodeIndices || [];
   const entityPolicy=privateEntities(config.id);
-  if(entityPolicy&&(config.id==='de_mirage'||config.movementModel===PRIVATE_MOVEMENT_MODEL||config.breakablesSha256)){
+  const legacyCache=config.id==='de_cache'&&!config.breakablesSha256&&!visualDefinitions.length;
+  if(entityPolicy&&!legacyCache&&(config.id==='de_mirage'||config.movementModel===PRIVATE_MOVEMENT_MODEL||config.breakablesSha256)){
    const visualMatches = config.flatOnly
      ? await hashBytes(gltfBytes) === (config.flatBreakableVisuals?.renderSha256 || gltfFile.sha256)
      : qualityEntityRenderMatches(entityPolicy,qualityHash,files.get('map.bin')?.sha256);
@@ -94,9 +98,16 @@ export async function createPrivateMapScene(scene,{onProgress=()=>{},signal,flat
   loader=privateGLTFLoader(manager,{signal,files,baseURL:root.href,progress,transport,fetcher,onFailure:stopFailedJob});
   const collisionPromise=failTogether(Promise.all([fetchFile(config.physicsUrl,true),fetchFile(config.maskUrl,true),fetchFile(config.groupsUrl),fetchFile(config.policyUrl)]).then(([bytes,maskBytes,groupsText,policyText])=>decodePrivateMapCollision({bytes,maskBytes,groupsText,policyText,map:MAP,expected:config},{channels:[1,2,4]})));
   const jobs=await Promise.allSettled([
-   failTogether(loader.parseAsync(json,root.href).then(gltf=>{loadedRoot=gltf.scene;return gltf;})),
+   failTogether(loader.parseAsync(json,root.href).then(async gltf=>{
+      loadedRoot=gltf.scene;
+      if(flat && config.flatOnly && json.extras?.atelier){
+        atelier=await loadAtelier(gltf,config.id,{signal,compact:mobileDevice()});
+      }
+      return gltf;
+   })),
    collisionPromise,
    failTogether(prepareFlatSky(config.id,{signal}).then(value=>{sky=value;return value;})),
+   flat && config.id==='de_mirage' && json.extras?.mirageDetailRevision>=3 ? prepareMirageFinish() : null,
   ]);
   const failed=jobs.find(job=>job.status==='rejected');if(failed)throw firstFailure||failed.reason;check();progress.finish();
   const collision=jobs[1].value;
@@ -117,10 +128,10 @@ export async function createPrivateMapScene(scene,{onProgress=()=>{},signal,flat
    }
   });
   if(flat){
-    finishAtlas=json.extras?.surfaceMaterialVersion===1 ? await loadFlatSurfaceDetail(config.id) : null;
+    finishAtlas=json.extras?.surfaceMaterialVersion===1 ? await loadFlatSurfaceDetail(config.id,{compact:mobileDevice()}) : null;
     check();
     if(finishAtlas)textures.add(finishAtlas);
-    applyFlatMaterials(group,finishAtlas,config.id);
+    applyFlatMaterials(group,finishAtlas,config.id,atelier);
     if(config.flatOnly){
       const markings=await createFlatSiteMarkings(MAP,manager);
       if(markings){
@@ -140,11 +151,11 @@ export async function createPrivateMapScene(scene,{onProgress=()=>{},signal,flat
   check();if(config.breakables?.length)breakables=new PrivateMapBreakables({gltf:jobs[0].value,scene,definitions:visualDefinitions,initialHiddenNodeIndices:initialHidden});
   scene.add(group,hemisphere,sun);
   sky.mount(scene);
-  group.userData.renderStats={meshCount,triangles,outlineSegments,inactiveLayoutMeshes,materials:materials.size,textures:textures.size,originalCS2Materials:!flat,style:flat?'flat':'original',lightingParityValidated:false};
+  group.userData.renderStats={atelierLayers:atelier?.a.layers.length||0,atelierBytes:atelier?.gpuBytes||0,meshCount,triangles,outlineSegments,inactiveLayoutMeshes,materials:materials.size,textures:textures.size,originalCS2Materials:!flat,style:flat?'flat':'original',lightingParityValidated:false};
   committed=true;onProgress(MAP.name+(flat?' 极简场景已就绪':' 原始场景已就绪'));
   return {mapData:MAP,positions:collision.positionsByChannel[1],bulletPositions:collision.positionsByChannel[2],grenadePositions:collision.positionsByChannel[4],mapPatches:false,group,breakables,breakableCollision,doorView,doors:doorView?.doors,lights:[hemisphere,sun],spawn:MAP.spawns.T[0],physicsSha256:collision.physicsSha256,loadStats:{...progress.snapshot(),duplicateImages,transport:transport?.stats||null}};
  }finally{
   parentSignal?.removeEventListener('abort',abort);
-  if(!committed){controller.abort();manager.abort();loader?.disposePrivateTextures();breakables?.dispose();disposeScene(loadedRoot);sky?.dispose();if(finishAtlas?.userData.mapTiles)finishAtlas.dispose();}
+  if(!committed){controller.abort();manager.abort();loader?.disposePrivateTextures();breakables?.dispose();disposeScene(loadedRoot);atelier?.dispose();sky?.dispose();if(finishAtlas?.userData.mapTiles)finishAtlas.dispose();}
  }
 }

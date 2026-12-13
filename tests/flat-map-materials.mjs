@@ -144,7 +144,7 @@ test('nine arenas share the exact Blender tiles and retain their map palettes wi
     const id = 'de_' + short;
     const texture = await loadFlatSurfaceDetail(id);
     const {width,height,depth,data} = texture.image;
-    assert.deepEqual([width,height,depth], [512,512,6]);
+    assert.deepEqual([width,height,depth], [1024,1024,6]);
     assert.equal(texture.anisotropy,4);
     if (!sharedPixels) {
       sharedPixels = data;
@@ -164,7 +164,7 @@ test('nine arenas share the exact Blender tiles and retain their map palettes wi
     assert.equal(mesh.geometry,geometry);
     assert.equal(mesh.geometry.index,index);
     assert.equal(mesh.geometry.groups.length,batches);
-    assert.equal(mesh.material.customProgramCacheKey(),'dust2-plane-finishes-v3-6');
+    assert.equal(mesh.material.customProgramCacheKey(),'dust2-plane-finishes-v4-6');
     const shader = {...THREE.ShaderLib.basic,uniforms:{}};
     mesh.material.onBeforeCompile(shader);
     assert.equal(shader.uniforms.uFinishScale.value.length,6);
@@ -180,6 +180,10 @@ test('nine arenas share the exact Blender tiles and retain their map palettes wi
     texture.dispose();
   }
   assert.equal(palettes.size,9);
+  const compact=await loadFlatSurfaceDetail('de_dust2',{compact:true});
+  assert.deepEqual([compact.image.width,compact.image.height,compact.image.depth],[512,512,6]);
+  assert.equal(compact.image.data.length,sharedPixels.length/4);
+  compact.dispose();
 });
 
 test('nine map styles use authored finishes, validate the baked rows and work with the JS gzip fallback', async () => {

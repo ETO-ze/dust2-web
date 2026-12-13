@@ -119,11 +119,29 @@ function clearSight(a, b) {
 }
 
 export function applyArmorDamage(rawDamage, player, { headshot=false, armorRatio=1, bypassArmor=false }={}) {
+  if(!Number.isFinite(rawDamage)||rawDamage<=0)return {damage:0,armor:false};
   const armorHit=!bypassArmor&&player.armor>0&&(!headshot||player.helmet===true);
-  let damage=rawDamage;
+  let damage=rawDamage,remaining=player.armor;
   if(armorHit){const protectedDamage=rawDamage*Math.min(1,Math.max(0,armorRatio*.5)),cost=(rawDamage-protectedDamage)*.5;
-    if(cost>player.armor){damage=rawDamage-player.armor*2;player.armor=0;}else{damage=protectedDamage;player.armor-=cost;}}
-  return {damage:Math.max(0,Math.round(damage)),armor:armorHit};
+    if(cost>player.armor){damage=rawDamage-player.armor*2;remaining=0;}else{damage=protectedDamage;remaining-=cost;}}
+  damage=Math.round(damage);
+  if(!Number.isFinite(damage)||damage<=0)return {damage:0,armor:false};
+  if(armorHit){
+    player.armor=remaining;
+    if(remaining===0)player.helmet=false;
+  }
+  return {damage,armor:armorHit};
+}
+
+// Legacy damage describes the resolved hit. Credit and HUD use only the HP
+// removed from this life, even when the final hit exceeds the remaining HP.
+function deductHealth(room,victim,attacker,damage){
+  const actual=Math.min(victim.health,damage);
+  if(!Number.isFinite(actual)||actual<=0)return 0;
+  recordDamage(room,victim,attacker,actual);
+  victim.health-=actual;
+  if(victim.bot)victim.botAI.hurtAt=room.clock();
+  return actual;
 }
 
 export class GameRoom {
@@ -582,9 +600,9 @@ export class GameRoom {
   damagePlayer(victim, attacker, rawDamage, weapon, headshot=false, armorRatio=1, bypassArmor=false) {
     if(!victim.alive||this.match.status==='ended')return;
     const hit=applyArmorDamage(rawDamage,victim,{headshot,armorRatio,bypassArmor});
-    recordDamage(this,victim,attacker,hit.damage);
-    victim.health=Math.max(0,victim.health-hit.damage);if(victim.bot)victim.botAI.hurtAt=this.clock();
-    this.emit('hit',{shooterId:attacker?.id||null,targetId:victim.id,...hit,headshot,weapon});
+    const healthDamage=deductHealth(this,victim,attacker,hit.damage);
+    if(!healthDamage)return;
+    this.emit('hit',{shooterId:attacker?.id||null,targetId:victim.id,...hit,healthDamage,headshot,weapon});
     if(victim.health===0)this.kill(victim,attacker,weapon,headshot);
   }
 
@@ -770,7 +788,10 @@ export class GameRoom {
         // Trace all pellets against a temporary armor state. A winning kill may
         // end the match before later targets are applied, including their armor.
         const total=hits.get(victim.id)||{victim,armorState:{armor:victim.armor,helmet:victim.helmet},damage:0,headshot:false,armor:false,wallbang:false,penetrations:0};
+        // Later samples cannot alter armor or attribution after a lethal sample.
+        if(total.damage>=victim.health)continue;
         const hit=applyArmorDamage(damage,total.armorState,{headshot,armorRatio:w.armorRatio??1,bypassArmor:w.id==='knife'});
+        if(!hit.damage)continue;
         total.damage+=hit.damage;total.headshot||=headshot;total.armor||=hit.armor;total.wallbang||=metadata.wallbang;total.penetrations=Math.max(total.penetrations,metadata.penetrations);hits.set(victim.id,total);
         accepted.push({playerId:victim.id,headshot,...metadata});
       }
@@ -783,10 +804,11 @@ export class GameRoom {
     if(p.bot&&w.zoomStyle==='scope')p.botAI.lastSniperShotAt=now;
     for(const hit of hits.values()){
       if(this.match.status==='ended')break;
+      const healthDamage=deductHealth(this,hit.victim,p,hit.damage);
+      if(!healthDamage)continue;
       hit.victim.armor=hit.armorState.armor;
-      recordDamage(this,hit.victim,p,hit.damage);
-      hit.victim.health=Math.max(0,hit.victim.health-hit.damage);if(hit.victim.bot)hit.victim.botAI.hurtAt=now;
-      this.emit('hit',{shooterId:p.id,targetId:hit.victim.id,damage:hit.damage,headshot:hit.headshot,armor:hit.armor,weapon:w.id,wallbang:hit.wallbang,penetrations:hit.penetrations});
+      hit.victim.helmet=hit.armorState.helmet;
+      this.emit('hit',{shooterId:p.id,targetId:hit.victim.id,damage:hit.damage,healthDamage,headshot:hit.headshot,armor:hit.armor,weapon:w.id,wallbang:hit.wallbang,penetrations:hit.penetrations});
       if(hit.victim.health===0)this.kill(hit.victim,p,w.id,hit.headshot,{wallbang:hit.wallbang,penetrated:hit.wallbang,penetrations:hit.penetrations,attackerBlind:now<(p.flashBlindUntil||0),attackerInAir:!p.grounded,noScope:w.zoomStyle==='scope'&&!scoped,throughSmoke:this.grenades.blocksSight(origin,eye(hit.victim))});
     }
     if(w.unzoomsAfterShot)p.zoomLevel=0;
@@ -804,9 +826,9 @@ export class GameRoom {
     this.emit('shot',{shooterId:p.id,weapon:'knife',shotId:input.shotId||0,inputSeq:input.seq,heavy,origin,...hit,headshot:false,zoomLevel:0,accuracy:0,rewindMs:targets.rewindMs,aim:{yaw:input.yaw,pitch:input.pitch}});
     const victim=this.players.get(hit.hitId);if(!victim?.alive)return;
     const damage=knifeDamage({heavy,backstab:hit.backstab,first,armor:victim.armor});
-    recordDamage(this,victim,p,damage);
-    victim.health=Math.max(0,victim.health-damage);if(victim.bot)victim.botAI.hurtAt=now;
-    this.emit('hit',{shooterId:p.id,targetId:victim.id,weapon:'knife',damage,heavy,backstab:hit.backstab,headshot:false,armor:victim.armor>0});
+    const healthDamage=deductHealth(this,victim,p,damage);
+    if(!healthDamage)return;
+    this.emit('hit',{shooterId:p.id,targetId:victim.id,weapon:'knife',damage,healthDamage,heavy,backstab:hit.backstab,headshot:false,armor:victim.armor>0});
     if(victim.health===0)this.kill(victim,p,'knife',false,{heavy,backstab:hit.backstab});
   }
 
@@ -1049,6 +1071,7 @@ export class GameRoom {
     }
     if(now>=(this.nextSharingAt||0)){this.nextSharingAt=now+600;botSharing(this);}
     const canAct = combatPhase(this.round.phase), canMove=canAct;
+    const bodies=[...this.players.values()];
     for (const p of this.players.values()) {
       if(this.match.status==='ended')break;
       if (!p.alive) { if (p.respawnAt && now >= p.respawnAt) this.respawn(p); continue; }
@@ -1068,7 +1091,7 @@ export class GameRoom {
       if(!canAct)Object.assign(input,{fire:false,fire2:false,interact:false});
       p.objectiveLocked=canAct&&!!this.bombIntent(p,input);
       if(p.objectiveLocked){input.crouch=true;input.forward=input.right=0;input.jump=input.reload=false;p.vx=p.vy=p.vz=0;p.jumpBufferRemaining=0;if(this.bombIntent(p,input)==='plant')input.slot=5;}
-      const movementOptions={canMove,speedLimit:weaponSpeedScale(p.weapon,p.zoomLevel)};
+      const movementOptions={canMove,speedLimit:weaponSpeedScale(p.weapon,p.zoomLevel),bodies};
       const shotMove=p.fireQueue?.[0]?.input.moveId;
       if(p.movementStream){
         // Timer callbacks can arrive late. Accrue real server time, then run
@@ -1089,10 +1112,10 @@ export class GameRoom {
       p.effectiveInput = input;
       p.yaw = input.yaw; p.pitch = input.pitch;
       if(p.movementStream){
-        p.movementStream.advance(p,0,{canMove,speedLimit:input.speedScale},awaitingShotMove?shotMove:Infinity);
+        p.movementStream.advance(p,0,{canMove,speedLimit:input.speedScale,bodies},awaitingShotMove?shotMove:Infinity);
         // View/fire input remains immediate; queued movement never rewinds aim.
         p.yaw=input.yaw;p.pitch=input.pitch;
-      }else stepPlayer(p, input, dt);
+      }else stepPlayer(p, input, dt,bodies);
       movementNoise(this,p,input);
       if (!Number.isFinite(p.x + p.y + p.z) || p.outOfWorld || p.y < (MAP.bounds?.min?.y ?? -200) - 30) { this.kill(p, null); continue; }
       if(p.reloadEndsAt&&now>=p.reloadEndsAt)this.finishReload(p);
@@ -1124,9 +1147,11 @@ export class GameRoom {
     const now = this.clock();
     const players = [...this.players.values()].map(p => ({ id: p.id,seat:p.seat, lifeId:p.lifeId,name: p.name, team: p.team, teamId:p.teamId, bot: p.bot, ...(p.controllerId?{controllerId:p.controllerId}:{}),...(p.controlledBotId?{controlledBotId:p.controlledBotId}:{}), agentId:p.agentId||DEFAULT_AGENT_IDS[p.team], x: round2(p.x), y: round2(p.y), z: round2(p.z),
       vx: round2(p.vx), vy: round2(p.vy), vz: round2(p.vz), yaw: round2(p.yaw), pitch: round2(p.pitch), crouch: !!p.crouch, grounded: !!p.grounded,
+      ...(p.supportId != null ? {supportId:p.supportId} : {}),
       ...(p.movementStream?{movementAck:p.movementStream.ack,movementState:movementState(p)}:{}),
       objectiveLocked:!!p.objectiveLocked,health: p.health, armor: round2(p.armor), helmet:!!p.helmet, defuseKit:!!p.defuseKit,zoomLevel:p.zoomLevel,utilityCounts:Object.fromEntries(UTILITY_IDS.map(id=>[id,p.inventory[id]?.ammo||0])), alive: p.alive, weapon: p.weapon, skinId:this.heldSkin(p), slot: p.slot, ammo: p.inventory[p.weapon]?.ammo || 0, reserve: p.inventory[p.weapon]?.reserve || 0,
       ...(p.hasBomb&&p.alive?{plantSite:p.grounded?this.siteAt(p):null}:{}),
+      ...(p.bot&&p.alive&&!p.controllerId&&!p.controlledBy&&this.round.phase==='live'&&p.botAI?.role==='save'?{savingWeapon:true}:{}),
       ...(getWeapon(p.weapon).burstSize?{burstMode:!!p.inventory[p.weapon]?.burstMode}:{}),
       reserveAmmoAsClips:!!getWeapon(p.weapon).reserveAmmoAsClips,reserveClips:getWeapon(p.weapon).reserveAmmoAsClips?Math.ceil((p.inventory[p.weapon]?.reserve||0)/getWeapon(p.weapon).magazine):0,
       grenadeState:p.grenadeState?{state:'primed',weapon:p.grenadeState.weapon,mode:p.grenadeState.mode,strength:grenadeStrength(p.grenadeState.mode),primedAt:p.grenadeState.primedAt}:{state:'idle',weapon:null,mode:'full',strength:1,primedAt:0},

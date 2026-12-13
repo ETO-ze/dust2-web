@@ -5,8 +5,7 @@ import './mvp-panel.css';
 import {musicKitLabel} from '../shared/music-kits.js';
 import {imageAssetURL} from './image-asset-url.js';
 
-// Original team/weapon icons; transitions are a browser implementation informed
-// by Valve's endofmatch-win / hudwinpanel Panorama styles. No game logic here.
+// Present the server's award independently of the current spectator or team.
 function awardContent(panel, mvp, final) {
   panel.hidden=!mvp;
   if(!mvp)return;
@@ -14,11 +13,11 @@ function awardContent(panel, mvp, final) {
     plant:'成功引爆 C4',defuse:'成功拆除 C4',eliminations:`本回合消灭 ${mvp.kills} 名对手`,
     roundAwards:`获得 ${mvp.stars} 次回合 MVP · ${mvp.kills} 击杀`,matchKills:`全场 ${mvp.kills} 击杀`,
   };
-  panel.querySelector('small').textContent=final?'全场 MVP':'本回合 MVP';
-  panel.querySelector('strong').textContent=mvp.name;
+  panel.querySelector('small').textContent=final?'全场 MVP':'MVP';
+  panel.querySelector('strong').textContent=mvp.name||'玩家';
   panel.querySelector('.award-reason').textContent=description[mvp.reason]||'';
   const kit=panel.querySelector('.award-music');
-  kit.textContent=!final&&mvp.musicKit!=='none'?musicKitLabel(mvp.musicKit):'';
+  kit.textContent=!final&&mvp.musicKit&&mvp.musicKit!=='none'?musicKitLabel(mvp.musicKit):'';
   kit.hidden=!kit.textContent;
 }
 function awardPanel() {
@@ -36,8 +35,10 @@ export class MatchPresentation {
     this.roundPanel=document.createElement('section');
     this.roundPanel.className='round-result-panel';this.roundPanel.hidden=true;
     this.roundPanel.setAttribute('aria-live','polite');
-    this.roundPanel.innerHTML='<header><h2></h2><span></span></header>';
+    this.roundPanel.setAttribute('aria-atomic','true');
+    this.roundPanel.innerHTML='<header><i aria-hidden="true"></i><h2></h2><span></span></header>';
     this.roundAward=awardPanel();this.matchAward=awardPanel();
+    this.roundAward.setAttribute('aria-label','本回合 MVP');
     this.roundPanel.append(this.roundAward);this.element.prepend(this.roundPanel);
     this.result.querySelector('.match-winners').before(this.matchAward);
     this.element.querySelector('#match-return-button').addEventListener('click',onReturn);container.append(this.element);
@@ -50,12 +51,14 @@ export class MatchPresentation {
     if(snapshot.match?.status==='ended'||snapshot.round?.phase==='matchEnded'){this.showResult(snapshot,self);return;}
     const round=snapshot.round;
     if(round?.phase==='ended') {
-      const key=[snapshot.room,round.number,round.winner,round.mvp?.id].join('|');
+      const key=JSON.stringify([snapshot.room,round.number,round.winner,round.reason,round.mvp]);
       if(this.roundKey===key)return;
       clearTimeout(this.swapTimer);this.swap.hidden=true;this.roundKey=key;
-      this.roundPanel.dataset.team=round.winner||'CT';
+      this.roundPanel.dataset.team=round.winner||'';
       this.roundPanel.querySelector('h2').textContent=round.winner==='T'?'恐怖分子获胜':round.winner==='CT'?'反恐精英获胜':'回合结束';
-      this.roundPanel.querySelector('header span').textContent=round.reason||'';
+      const reason=round.reason||'';
+      this.roundPanel.querySelector('header span').textContent=
+        /^(CT|T) 全部被(击败|歼灭)$/.test(reason)?'全歼对手':reason;
       awardContent(this.roundAward,round.mvp,false);
       this.roundPanel.hidden=false;this.element.hidden=false;
     } else if(!this.roundPanel.hidden) {

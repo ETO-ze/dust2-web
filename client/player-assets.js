@@ -27,11 +27,11 @@ export async function loadAgent(id,{onProgress,signal}={}){
  const task=(async()=>{const response=await fetchCachedAsset(new URL(asset.model,document.baseURI).href,{sha256:asset.sha256,bytes:asset.bytes,onProgress,signal});if(!response.ok)throw Error('探员下载失败');const source=await gameGLTFLoader().parseAsync(await response.arrayBuffer(),new URL('.',new URL(asset.model,document.baseURI)).href);prepare(source);agents.set(id,source);return source;})();pending.set(id,task);try{return await task;}finally{pending.delete(id);}
 }
 export function requestAgent(id){if(!id||agents.has(id)||pending.has(id)||(retry.get(id)||0)>performance.now())return;retry.set(id,performance.now()+30000);loadAgent(id).catch(()=>{});}
-export async function loadPlayerAssets(loader){
- animationSource=await loader.loadAsync('assets/characters-cs2/animations.glb');
- const [CT,T]=await Promise.all([loadAgent('ct-sas'),loadAgent('t-phoenix')]);
+export async function loadPlayerAssets(loader,teams=['CT','T']){
+ animationSource??=await loader.loadAsync('assets/characters-cs2/animations.glb');
+ const loaded=await Promise.all(teams.map(team=>loadAgent(team==='CT'?'ct-sas':'t-phoenix')));
  for(const source of agents.values())prepare(source);
- return {CT,T};
+ return Object.fromEntries(teams.map((side,i)=>[side,loaded[i]]));
 }
 
 /** Native forward/back/strafe pose in the same yaw frame as shared physics. */
