@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 78" width="240" height="78" role="img" aria-label="开服下载">
+<title>开服下载</title>
+<rect width="240" height="78" rx="10" fill="#263955"/>
+<path d="M237 12v54a9 9 0 0 1-9 9h-17l24-68z" opacity=".08" fill="#f5f8ff"/>
+<g transform="translate(15 16) scale(.88)" stroke="#f5f8ff" color="#f5f8ff" fill="none" stroke-width="4.1" stroke-linejoin="round" stroke-linecap="round"><path d="M26 6v26m-11-10 11 11 11-11M8 32v10h36V32"/></g>
+<g fill="#f5f8ff" font-family="'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif">
+<text x="78" y="37" font-weight="700" font-size="24" letter-spacing="2">开服下载</text>
+<text x="79" y="59" font-weight="600" font-size="14" letter-spacing="1.5">HOST KIT</text>
+</g></svg>

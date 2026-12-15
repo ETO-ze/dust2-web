@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 78" width="240" height="78" role="img" aria-label="九图人机">
+<title>九图人机</title>
+<rect width="240" height="78" rx="10" fill="#f589ae"/>
+<path d="M237 12v54a9 9 0 0 1-9 9h-17l24-68z" opacity=".08" fill="#211527"/>
+<g transform="translate(15 16) scale(.88)" stroke="#211527" color="#211527" fill="none" stroke-width="4.1" stroke-linejoin="round" stroke-linecap="round"><rect x="6" y="12" width="40" height="31" rx="8"/><path d="m15 5 7 7m15-7-7 7M18 24v6m16-6v6"/></g>
+<g fill="#211527" font-family="'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif">
+<text x="78" y="37" font-weight="700" font-size="24" letter-spacing="2">九图人机</text>
+<text x="79" y="59" font-weight="600" font-size="14" letter-spacing="1.5">BILIBILI TOY</text>
+</g></svg>

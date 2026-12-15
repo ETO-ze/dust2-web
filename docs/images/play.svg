@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 78" width="240" height="78" role="img" aria-label="官网联机">
+<title>官网联机</title>
+<rect width="240" height="78" rx="10" fill="#ffdc37"/>
+<path d="M237 12v54a9 9 0 0 1-9 9h-17l24-68z" opacity=".08" fill="#10182b"/>
+<g transform="translate(15 16) scale(.88)" stroke="#10182b" color="#10182b" fill="none" stroke-width="4.1" stroke-linejoin="round" stroke-linecap="round"><path d="M18 12v28l24-14z" fill="currentColor" stroke="none"/></g>
+<g fill="#10182b" font-family="'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif">
+<text x="78" y="37" font-weight="700" font-size="24" letter-spacing="2">官网联机</text>
+<text x="79" y="59" font-weight="600" font-size="14" letter-spacing="1.5">PLAY ONLINE</text>
+</g></svg>
