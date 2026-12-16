@@ -62,7 +62,7 @@ game.example.com {
 
 1. 用不同网络访问自己的 HTTPS 主页和 `/perf/health`，核对浏览器信任证书，地图数为 9。
 2. 请求 `/perf/share.json` 时应只得到 `{"origin":null}`。请求 `/perf/share/test` 应返回 404。
-3. 查看 `/perf/equipment/catalog.json` 的 `objects`。7.3 版有 2,967 项。用两台设备测试创建和加入私人房，确认皮肤、手套与地图能加载，双方能互相看到。
+3. 查看 `/perf/equipment/catalog.json` 的 `objects`。7.3 版有 2,967 项。用两台设备测试创建和加入同一间房，确认皮肤、手套与地图能加载，双方能互相看到。
 4. 如果只看到大厅、进不去对局，按[故障表](RAINYUN.md#trouble)分别检查服务日志、域名与 WS。
 
 ### 更新与回退
