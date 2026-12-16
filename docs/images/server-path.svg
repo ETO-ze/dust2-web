@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="338" viewBox="0 0 1440 338" role="img" aria-labelledby="title desc">
+  <title id="title">一条链接，手机和电脑进同一间房</title>
+  <desc id="desc">朋友从浏览器打开自己域名下的邀请链接，Caddy 负责 HTTPS 和 WebSocket，游戏网关在回环地址提供房间、九张地图与按需装备。</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".22"><stop stop-color="#0b1928"/><stop offset="1" stop-color="#112b36"/></linearGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.05" fill="#a0cdd5" opacity=".12"/></pattern>
+    <linearGradient id="line"><stop stop-color="#ffc368"/><stop offset="1" stop-color="#5cdec9"/></linearGradient>
+    <style>
+      text{font-family:"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;fill:#f5f9fb}
+      .head{font-size:33px;font-weight:700}.sub{font-size:23px;fill:#b2c6d4}.num{font:bold 18px monospace;letter-spacing:2.2px;fill:#f7c171}.path{fill:none;stroke-width:4;stroke-linejoin:round;stroke-linecap:round}
+    </style>
+  </defs>
+  <rect width="1440" height="338" rx="24" fill="url(#bg)"/>
+  <rect width="1440" height="338" rx="24" fill="url(#dots)"/>
+  <path d="M0 275h1440" stroke="#52727e" stroke-opacity=".45"/>
+  <g class="path" stroke="url(#line)" stroke-width="3">
+    <path d="M180 104H493l-10 -9m10 9-10 9M621 104H916l-10 -9m10 9-10 9" opacity=".74"/>
+  </g>
+  <g transform="translate(58 39)">
+    <text class="num">01  /  INVITE</text>
+    <g transform="translate(0 32)" class="path" stroke="#f8c879">
+      <rect x="2" y="5" width="78" height="49" rx="5"/><path d="M28 65h24M40 55v10"/>
+      <rect x="67" y="19" width="30" height="48" rx="5" fill="#0f1e2d"/><path d="M79 60h6"/>
+    </g>
+    <text class="head" y="153">手机和电脑</text>
+    <text class="sub" y="197">打开房主发来的完整邀请链接</text>
+  </g>
+  <g transform="translate(525 39)">
+    <text class="num">02  /  HTTPS</text>
+    <g transform="translate(2 29)" class="path" stroke="#f1dcac">
+      <path d="M38 2 69 14v22q-1 25-31 38Q8 61 7 36V14Z"/><path d="m23 36 10 10 20-22"/>
+    </g>
+    <text class="head" y="153">你自己的域名</text>
+    <text class="sub" y="197">Caddy 处理证书和长连接</text>
+  </g>
+  <g transform="translate(952 39)">
+    <text class="num" style="fill:#6ce2c8">03  /  DUSKRAIN</text>
+    <g transform="translate(0 30)" class="path" stroke="#6ce2c8">
+      <rect x="2" y="5" width="81" height="26" rx="6"/><rect x="2" y="41" width="81" height="26" rx="6"/>
+      <path d="M16 18h4m-4 36h4m32-36h17M52 54h17"/>
+    </g>
+    <text class="head" y="153">九图联机大厅</text>
+    <text class="sub" y="197">房间保持在线，装备按需加载</text>
+  </g>
+  <text x="58" y="314" style="font-size:22px;fill:#b9ceda">玩家访问你的网站，服务器只在本机监听 127.0.0.1:33471</text>
+  <text x="1376" y="314" text-anchor="end" style="font-size:22px;font-weight:600;fill:#74decd">查看完整部署教程　→</text>
+</svg>

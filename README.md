@@ -11,20 +11,43 @@
 
 <div align="center">
 
-**电脑开房，手机点开链接就能加入。** 一间房最多 10 人，没到齐的席位可以交给人机。
+**在浏览器里约一局。电脑开房，手机点开链接就能加入。** 一间房最多 10 人，没到齐的席位可以交给人机。
 
 [进入联机大厅](https://cs2.duskrain.cn/)　·　[去 B 站单人试玩](https://www.bilibili.com/toy/duskrain/index.html)　·　[下载与安装](https://github.com/ETO-ze/duskrain-releases)　·　[反馈问题](https://github.com/ETO-ze/dust2-web/issues)
 
 </div>
 
-## 今晚怎么玩？
+## 第一次开房
 
-| 你想做什么 | 从这里开始 |
-| --- | --- |
-| 和朋友联机 | 打开[网页版](https://cs2.duskrain.cn/)，选地图开房，把完整邀请链接发给队友。手机和电脑能进同一局。 |
-| 一个人练习 | 打开 [Bilibili Toy · 九图人机](https://www.bilibili.com/toy/duskrain/index.html)，在「设置」旁切换全屏，选好难度和人数后开始对战。第一次加载所选地图和装备需要联网。 |
-| 用电脑当房主 | 前往[下载中心](https://github.com/ETO-ze/duskrain-releases)，获取 Windows 主机、安卓预览包和对应的装备分卷。只加入朋友的房间无需下载整套素材。 |
-| 用自己的域名开服 | 阅读[网站部署指南](docs/SELF-HOST-WEB.md)。网站模式不自动申请临时公网地址。 |
+**已经收到邀请的朋友**，复制完整网址，用手机或电脑的浏览器打开。核对房间号和地图，再选阵营。房间码只在开房的那台主机上有意义，单发房间码给另一台服务器的玩家，双方就找不到彼此。
+
+| 场景 | 房主怎么做 | 朋友怎么进 |
+| --- | --- | --- |
+| 想马上玩 | 打开[官网大厅](https://cs2.duskrain.cn/)，选地图和模式，创建房间 | 点邀请链接。只用浏览器就可以 |
+| 只想练习 | 进入 [B 站 Toy](https://www.bilibili.com/toy/duskrain/index.html)，在「设置」旁切全屏，选择难度和人机人数 | 单人模式。第一次加载地图和装备时需要联网 |
+| 周末临时约局 | 在 Windows 上装好[开服套件](https://github.com/ETO-ze/duskrain-releases/blob/main/INSTALL.md)，用 `Start-Relay.cmd` 开房 | 等房主看到「公网邀请已就绪」再打开链接。房主保持电脑和服务在线 |
+| 想有固定网址 | 用[雨云从零开服教程](docs/RAINYUN.md)配置自己的子域名，或把[网站网关](docs/SELF-HOST-WEB.md)接到已有反代 | 收藏自己的大厅网址。每次新建房间，发当次邀请链接 |
+
+### 在 Windows 上开第一局
+
+1. 安装 [Node.js](https://nodejs.org/zh-cn/download)。开服工具需要 22.12 或以上版本。打开新的 PowerShell，运行 `node -v` 确认版本。
+2. 下载 [DUSKRAIN-Setup.zip](https://github.com/ETO-ze/duskrain-releases/releases/download/v1.4.0-perf.7.3/DUSKRAIN-Setup.zip)，全部解压到独立文件夹，例如 `D:\Dusk`。自动安装预留至少 5 GB。
+3. 双击 `Start-Setup.cmd`。它会下载约 3.18 GB，逐卷校验装备包并解压主机。网络中断时在原目录重新运行，保留 `.partial` 文件。
+4. 打开 `Game`，先双击 `Start-Local.cmd`，确认[本机大厅](http://127.0.0.1:33470/)能打开。想邀请异地朋友时，关闭该进程，再运行 `Start-Relay.cmd`，从[开房大厅](http://127.0.0.1:33469/)创建房间。
+5. 选择地图和模式。私下约局时可以建私人房，点击「创建并进入」。把准备好的公网链接或二维码发给朋友。玩完先关闭分享，再按 `Ctrl+C` 停掉主机。
+
+> [!TIP]
+> 下载中心的 **[Windows 安装、断点续传和常见问题](https://github.com/ETO-ze/duskrain-releases/blob/main/INSTALL.md)** 里有目录示意、手动分卷、安卓加入方法和校验命令。装备包保持 ZIP 状态，和 `Game` 文件夹并排放置。
+
+### 想让电脑关机后，朋友也能玩？
+
+[![用自己的域名部署联机大厅](docs/images/server-path.svg)](docs/RAINYUN.md)
+
+**[跟着雨云实机教程开服](docs/RAINYUN.md)**　·　[已有服务器怎么接](docs/SELF-HOST-WEB.md)　·　[部署脚本源码](https://github.com/ETO-ze/duskrain-releases/blob/main/web/duskrain.sh)
+
+教程从选机房、系统镜像和公网地址讲起。先用本机健康检查确认九图能够启动，再给子域名添加 A 记录、启用 HTTPS，最后让另一台设备进房。雨云 CLI 用于查看实例，游戏通过 SSH 部署。有自己的空闲服务器也能跟着做。
+
+临时公网地址和常驻网站都会提供游戏接口、地图及装备下载，可能产生流量费用。私人房限制的是加入对局的方式。准备公开站点前，请确认资源的使用和分发权限。
 
 ## 从沙二出发
 
@@ -62,6 +85,13 @@
 新版自建主机和官网分别更新。进房前会优先准备房间里用到的装备，浏览器后续优先读取缓存。首次下载、换站点或清理缓存后需要联网。手机可自定义按键布局、灵敏度和帧率上限。
 
 [探员仓库实拍](docs/screenshots/web-agent-library.jpg)　·　[手机界面](docs/screenshots/nine-map-mobile.webp)　·　[独立离线版](https://github.com/ETO-ze/dust2-web/releases/tag/offline-v0.2.0)　·　[版本记录](CHANGELOG.md)
+
+## 进房前后发生了什么？
+
+- **朋友加入前**，客户端先向房间查询本局的外观清单，优先准备需要的皮肤、手套和探员。首次加载耗时取决于网络和缓存。
+- **换设备或换站点时**，浏览器可能重新下载资源。官网、自己电脑的临时链接和常驻服务器分别管理房间。
+- **手机操作**，先在设置里调整按键布局、灵敏度和帧率。遇到卡顿时优先试高帧率地图。浏览器内打开链接受限时，把完整地址复制到系统浏览器。
+- **房主排查问题**，先确认两边网址使用同一域名，再检查地图和房间号。自建网站还要检查长连接和资源下载。[按症状排查](docs/RAINYUN.md#trouble)
 
 ## 在 B 站找我
 
