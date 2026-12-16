@@ -22,7 +22,7 @@
 
 先在服务器上检查 `http://127.0.0.1:33471/perf/health`，应返回 `ok: true` 及 `maps: 9`。首次部署时可改用 `node web/site.mjs --verify-all`，在启动前核对全部装备。
 
-网站工具里有 `web/Caddyfile.example`。替换示例域名，保留网关的回环地址与分享管理路径限制。HTTPS 反向代理需覆盖整个域名根路径，支持 WebSocket 升级和 Range 请求。具体配置见[网站工具内的 README](https://github.com/ETO-ze/duskrain-releases)及 [Caddy 反代说明](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)。
+网站工具里有 `web/Caddyfile.example`。替换示例域名，保留网关的回环地址与分享管理路径限制。HTTPS 反向代理需覆盖整个域名根路径，支持 WebSocket 升级和 Range 请求。具体配置见[网站工具内的 README](https://github.com/ETO-ze/duskrain-releases/tree/v1.4.0-perf.7.3/web)及 [Caddy 反代说明](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)。
 
 新版本可先在独立目录以 `node web/site.mjs --port 33472` 试运行，验证大厅、地图、装备和同房后再切换上游。已有玩家正在对局时，切换服务可能使连接断开。保留旧主机和其配套素材，必要时可将上游切回原端口。
 

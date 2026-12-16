@@ -95,7 +95,7 @@ py -3 -m pip install demoparser2 pandas polars
 .\Start-Bot-Lab.cmd
 ```
 
-启动窗口可以关闭。打开 [本机复盘台](http://127.0.0.1:33560/)，选择比赛、回合和选手，可在战术俯视和选手第一视角中拖动时间轴。原始比赛每个完整回合自动按 tick 读取。程序检查新文件，对同一内容去重，本机按独立系列赛划分训练和验证。至少准备两个独立系列赛，使用可区分的名称，例如 `vitality-vs-9z-m2-mirage.dem` 和 `vitality-vs-fut-m1-anubis.dem`。相同系列赛的多张地图应使用相同的文件名前缀。后台空闲时仅定期检查文件变化。配置更多录像目录、视觉训练和验证方式见[本地人机实验室](VISION-LAB.md)。
+启动窗口可以关闭。打开 [本机复盘台](http://127.0.0.1:33560/)，选择比赛、回合和选手，可在战术俯视和选手第一视角中拖动时间轴。原始比赛每个完整回合自动按 tick 读取。程序检查新文件，对同一内容去重，本机按独立系列赛划分训练和验证。至少准备两个独立系列赛，使用可区分的名称，例如 `vitality-vs-9z-m2-mirage.dem` 和 `vitality-vs-fut-m1-anubis.dem`。相同系列赛的多张地图应使用相同的文件名前缀。后台空闲时仅定期检查文件变化。
 
 ```powershell
 py -3 scripts/bots/replay_lab.py --exact replays/vitality-vs-9z-m2-mirage.dem --round 7
