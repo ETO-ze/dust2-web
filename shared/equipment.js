@@ -32,4 +32,13 @@ export function equipmentPrice(id, player = {}) {
   if (equipment.id === 'helmet' && player.helmet) return 650;
   return equipment.price;
 }
+// The carrying rule is shared by shop quotes, world pickups and the HUD.
+// Different bank-specific fire items share a single inventory allowance.
+export function canCarryUtility(id,counts={}){
+  if(!UTILITY_IDS.includes(id))return false;
+  const amount=key=>Math.max(0,Number(counts[key]?.ammo??counts[key])||0);
+  if((id==='molotov'||id==='incgrenade')&&(amount('molotov')+amount('incgrenade'))>=1)return false;
+  return amount(id)<EQUIPMENT[id].maxCount&&
+    UTILITY_IDS.reduce((total,key)=>total+amount(key),0)<MAX_GRENADES;
+}
 export function grenadeCount(inventory = {}) { return UTILITY_IDS.reduce((sum, id) => sum + Math.max(0, Number(inventory[id]?.ammo) || 0), 0); }

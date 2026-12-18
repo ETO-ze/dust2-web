@@ -49,13 +49,25 @@ function entranceSector(gate,site){
 }
 /** Three bounded, collision-audited choices. The caller supplies only allied
  * positions and expiring perception reports, never unobserved enemy state. */
-export function selectPrivateRoute(graph,start,goal,{preferred=null,alliedPaths=[],teammates=[],reports=[],round=1,seat=0,role='',urgent=false,site=null,entryCounts=null,recordedVisits=null,traversalLandings=null}={}){
+export function selectPrivateRoute(graph,start,goal,{preferred=null,alliedPaths=[],teammates=[],reports=[],round=1,seat=0,role='',urgent=false,site=null,entryCounts=null,recordedVisits=null,traversalLandings=null,memory=null,queueCost=null}={}){
  const shortest=graph.route(start,goal);if(!shortest)return {path:null,variant:-1,reason:'no-verified-route'};
  const squadLane=!alliedPaths.length&&preferred?.length&&['entry','trade','carrier','utility'].includes(role)&&
   preferred.every((node,i)=>graph.standAllowed(node)&&(!i||preferred[i-1].neighbors.includes(node.id)&&graph.edgeAllowed(preferred[i-1],node)));
- if(squadLane&&(!recordedVisits||role!=='entry'))return {path:preferred,variant:0,reason:'squad-lane'};
+ const delay=path=>{
+  if(!queueCost||urgent)return 0;
+  let delays=0;
+  for(let i=1;i<path.length&&delays<18;i++)delays+=queueCost(path[i-1],path[i]);
+  return Math.min(delays,18);
+ };
+ const laneCost=squadLane?(memory?.sum(preferred)||0)+delay(preferred):0;
+ if(squadLane&&laneCost<3&&(!recordedVisits||role!=='entry'))return {path:preferred,variant:0,reason:'squad-lane'};
  const minimum=routeLength(shortest),limit=minimum*(urgent?1.15:1.4)+(urgent?2:6),candidates=graph.alternatives(start,goal,3).filter(p=>routeLength(p)<=limit);
  if(!candidates.length)candidates.push(shortest);
+ if((memory?.sum(shortest)||0)+delay(shortest)>=1.5){
+  const trained=graph.route(start,goal,{edgeCost:(a,b)=>(memory?.cost(a,b)||0)+(urgent?0:queueCost?.(a,b)||0)});
+  if(trained&&routeLength(trained)<=limit&&!candidates.some(p=>signature(p)===signature(trained)))candidates.push(trained);
+ }
+ if(squadLane&&routeLength(preferred)<=limit&&!candidates.some(p=>signature(p)===signature(preferred)))candidates.push(preferred);
  const allies=teammates.filter(p=>p.alive!==false),evidence=reports.filter(r=>r.point&&r.confidence>.12);
  const targetVariant=(round+seat)%candidates.length;
  const occupied=new Map();
@@ -94,8 +106,10 @@ export function selectPrivateRoute(graph,start,goal,{preferred=null,alliedPaths=
    const edge=traversalLandings.get(`${path[i-1].id}>${path[i].id}`);
    if(edge?.samples>=2)observedCrossings+=Math.min(1.5,edge.samples*.25);
   }
-  const score=length+entranceCost+overlap*(urgent?1:Math.min(14,minimum*.33))+exposure*(urgent?.5:2.5)+traffic*1.3-(variant===targetVariant&&!urgent?Math.min(8,minimum*.18):0)-density*Math.min(6,minimum*.12)-Math.min(2,observedCrossings);
-  return {path,variant,length,score,gate,outerGate,recordedCoverage:density,signature:signature(path),reason:evidence.length?'known-contact-and-allied-spacing':'round-and-allied-spacing'};
+  const rehearsal=memory?Math.min(16,memory.sum(path)):0;
+  const formation=squadLane&&signature(path)===signature(preferred)?Math.min(5,minimum*.15):0;
+  const score=length+entranceCost+rehearsal+delay(path)-formation+overlap*(urgent?1:Math.min(14,minimum*.33))+exposure*(urgent?.5:2.5)+traffic*1.3-(variant===targetVariant&&!urgent?Math.min(8,minimum*.18):0)-density*Math.min(6,minimum*.12)-Math.min(2,observedCrossings);
+  return {path,variant,length,score,gate,outerGate,rehearsal,recordedCoverage:density,signature:signature(path),reason:evidence.length?'known-contact-and-allied-spacing':'round-and-allied-spacing'};
  });
  choices.sort((a,b)=>a.score-b.score||a.variant-b.variant);return choices[0];
 }

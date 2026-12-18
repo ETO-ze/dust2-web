@@ -1,6 +1,26 @@
 import {Box3, Matrix4, Vector2, Vector3, Vector4} from 'three';
 import placements from './wall-site-signs.json' with {type:'json'};
 
+// Rebuilt geometry and merged tiles are siblings of the original glTF.
+// Reuse their game-space cell bounds at setup, before frustum culling
+// changes the draw ranges. Do not retain a released map.
+const supports=new WeakMap();
+export function registerSiteSurface(mesh,boxes,refit=false) {
+  supports.set(mesh,{boxes,refit});
+}
+
+// A restored original sign or spray takes priority over a second print.
+// The remaining centres follow the finished surface, not an earlier proxy.
+const restored={
+  de_ancient:{A:null,B:null},
+  de_anubis:{A:null,B:null},
+  de_cache:{B:{center:[-1.65,45.01,39.5163],size:1.32}},
+  de_dust2:{A:{center:[23.25,5.39831,-70.7137],size:1.56},B:null},
+  de_inferno:{A:{center:[46.85608,7.257,-4.3946],size:1.56,depth:.052}},
+  de_mirage:{A:null,B:null},
+  de_train:{B:{center:[-8.3116,-5.0156,19.812]}},
+};
+
 const position = 'varying vec3 sitePaintWorld;';
 const fragment = `
   varying vec3 sitePaintWorld;
@@ -48,10 +68,12 @@ function boundsInGame(mesh,root) {
 export function paintSiteWalls(root,map,atlas) {
   const record=placements[map.id];
   if(record?.source!==map.sourceSha256 || !record.A || !record.B)return ()=>{};
-  const signs=[record.A,record.B];
+  const fit=root.children.some(m=>supports.get(m)?.refit) && restored[map.id];
+  const signs=['A','B'].map(key=>({...record[key],...fit?.[key],hidden:fit?.[key]===null}));
+  if(signs.every(s=>s.hidden))return ()=>{};
   const centers=signs.map(s=>new Vector4(...s.center,1/s.size));
   const normals=signs.map(s=>new Vector3(...s.normal).normalize());
-  const nearby=signs.map(s=>new Box3().setFromCenterAndSize(new Vector3(...s.center),new Vector3().setScalar(Math.max(s.size,s.height || s.size)*1.5)));
+  const nearby=signs.filter(s=>!s.hidden).map(s=>new Box3().setFromCenterAndSize(new Vector3(...s.center),new Vector3().setScalar(Math.max(s.size,s.height || s.size)*1.5)));
   const variants=new Map(), originals=new Map();
   const variant=m=>{
     if(variants.has(m))return variants.get(m);
@@ -62,7 +84,7 @@ export function paintSiteWalls(root,map,atlas) {
       shader.uniforms.sitePaintInk={value:atlas};
       shader.uniforms.sitePaintCenter={value:centers};
       shader.uniforms.sitePaintNormal={value:normals};
-      shader.uniforms.sitePaintDims={value:signs.map(s=>new Vector2(1/(s.height || s.size),s.depth ?? .032))};
+      shader.uniforms.sitePaintDims={value:signs.map(s=>new Vector2(1/(s.height || s.size),s.hidden ? -1 : s.depth ?? .032))};
       shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\n'+position)
         .replace('#include <project_vertex>','#include <project_vertex>\nsitePaintWorld=(modelMatrix * vec4(transformed,1.)).xyz;');
       shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\n'+fragment)
@@ -71,9 +93,15 @@ export function paintSiteWalls(root,map,atlas) {
     variants.set(m,v);return v;
   };
   root.traverse(mesh=>{
-    if(!mesh.isMesh||!mesh.name.startsWith('tile_'))return;
-    const bounds=boundsInGame(mesh,root);
-    if(!nearby.some(b=>b.intersectsBox(bounds)))return;
+    if(!mesh.isMesh)return;
+    const batch=supports.get(mesh);
+    if(batch){
+      if(!batch.boxes.some(bounds=>nearby.some(b=>b.intersectsBox(bounds))))return;
+    }else{
+      if(!mesh.visible || !mesh.name.startsWith('tile_'))return;
+      const bounds=boundsInGame(mesh,root);
+      if(!nearby.some(b=>b.intersectsBox(bounds)))return;
+    }
     originals.set(mesh,mesh.material);
     mesh.material=Array.isArray(mesh.material)?mesh.material.map(variant):variant(mesh.material);
   });

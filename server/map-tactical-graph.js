@@ -2,42 +2,147 @@
  * Collision-validated edges are supplied by the preview validator. No known
  * valid path means no move order, rather than a direct line through a wall.
  */
+// Each queued revision has a stable insertion rank, matching the old Set
+// tie break. A cheaper route replaces its ticket. Stale tickets do not
+// consume the search budget or trigger a second movement probe.
+function before(a,b) {
+  return a.f<b.f || (a.f===b.f && a.order<b.order);
+}
+function enqueue(queue,item) {
+  let i=queue.length;
+  while(i>0) {
+    const parent=(i-1)>>1;
+    if(!before(item,queue[parent])) break;
+    queue[i]=queue[parent]; i=parent;
+  }
+  queue[i]=item;
+}
+function dequeue(queue) {
+  const head=queue[0], tail=queue.pop();
+  if(queue.length) {
+    let i=0;
+    while(2*i+1<queue.length) {
+      let k=2*i+1;
+      if(k+1<queue.length && before(queue[k+1],queue[k])) k++;
+      if(!before(queue[k],tail)) break;
+      queue[i]=queue[k]; i=k;
+    }
+    queue[i]=tail;
+  }
+  return head;
+}
+
+function spatialIndex(entries,depth=0) {
+  if(!entries.length) return null;
+  const axis=['x','z','y'][depth%3];
+  entries.sort((a,b)=>a.node[axis]-b.node[axis]);
+  const half=entries.length>>1;
+  return {...entries[half],axis,left:spatialIndex(entries.slice(0,half),depth+1),
+    right:spatialIndex(entries.slice(half+1),depth+1)};
+}
+
+// Only the immutable, collision-audited map uses this index. Reachability
+// is directional. Filters on a derived graph may remove further edges.
+function indexLinks(graph) {
+  const links=new Map(),reverse=new Map();
+  for(const a of graph.nodes.values()){
+    if(!graph.standAllowed(a))continue;
+    links.set(a.id,[]);reverse.set(a.id,[]);
+  }
+  for(const [id,edges] of links){
+    const a=graph.nodes.get(id);
+    for(const to of a.neighbors){
+      const b=graph.nodes.get(to);
+      if(!links.has(to)||!graph.edgeAllowed(a,b))continue;
+      edges.push({id:to,node:b,length:Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)});
+      reverse.get(to).push({id});
+    }
+  }
+  const flood=(network,start)=>{
+    const reached=new Set([start]);
+    for(const key of reached)for(const e of network.get(key))reached.add(e.id);
+    return reached;
+  };
+  const sites=[];
+  for(const point of Object.values(graph.map?.sites||{})){
+    const site=graph.nearest(point);
+    if(site)sites.push({out:flood(links,site.id),into:flood(reverse,site.id)});
+  }
+  return {links,sites,edge:graph.edgeAllowed,stand:graph.standAllowed,paths:new Map()};
+}
+
 export class MapTacticalGraph {
-  constructor(map, areas, {edgeAllowed=()=>false, standAllowed=()=>false}={}) {
+  constructor(map, areas, {edgeAllowed=()=>false, standAllowed=()=>false, staticTopology=false}={}) {
     this.map=map;
     this.nodes=new Map(areas.filter(a=>a.hull===0).map(a=>[a.id,a]));
+    this.tree=spatialIndex(Array.from(this.nodes.values(),(node,index)=>({node,index})));
     this.edgeAllowed=edgeAllowed;
     this.standAllowed=standAllowed;
+    if(staticTopology)this.index=indexLinks(this);
   }
   nearest(point) {
-    let best=null, distance=Infinity;
-    for(const a of this.nodes.values()) {
-      if(!this.standAllowed(a))continue;
-      // Vertical distance must count, especially on Nuke. Do not snap to a
-      // floor directly overhead because its horizontal distance is shorter.
-      const d=Math.hypot(point.x-a.x,2*(point.y-a.y),point.z-a.z);
-      if(d<distance){best=a;distance=d;}
-    }
+    // Double the vertical distance on multi-level maps. Run the actual
+    // standing test at query time so temporary route restrictions still apply.
+    let best=null, bestSq=Infinity, bestIndex=Infinity;
+    const visit=branch=>{
+      if(!branch)return;
+      const {node,index,axis,left,right}=branch;
+      const delta=(point[axis]-node[axis])*(axis==='y'?2:1);
+      const dx=point.x-node.x, dy=2*(point.y-node.y), dz=point.z-node.z;
+      const sq=dx*dx+dy*dy+dz*dz;
+      if((sq<bestSq||sq===bestSq&&index<bestIndex)&&this.standAllowed(node)) {
+        best=node;bestSq=sq;bestIndex=index;
+      }
+      visit(delta<0?left:right);
+      if(delta*delta<=bestSq)visit(delta<0?right:left);
+    };
+    visit(this.tree);
     return best;
   }
-  route(start, end, {penalties=new Map(), maxVisited=12000}={}) {
+  route(start, end, {penalties=null, edgeCost=null, maxVisited=12000}={}) {
     const from=typeof start==='number'?this.nodes.get(start):this.nearest(start);
     const to=typeof end==='number'?this.nodes.get(end):this.nearest(end);
     if(!from||!to||!this.standAllowed(from)||!this.standAllowed(to))return null;
-    const scores=new Map([[from.id,0]]),parent=new Map(),open=new Set([from.id]);
-    let visited=0;
-    while(open.size&&visited++<maxVisited) {
-      let current=null,best=Infinity;
-      for(const id of open){const a=this.nodes.get(id),score=scores.get(id)+Math.hypot(a.x-to.x,a.y-to.y,a.z-to.z);if(score<best){current=id;best=score;}}
-      if(current===to.id){const path=[];for(let id=current;id!==undefined;id=parent.get(id))path.push(this.nodes.get(id));return path.reverse();}
+    const index=this.index;
+    const stable=index&&this.edgeAllowed===index.edge&&this.standAllowed===index.stand;
+    if(index&&index.sites.some(({out,into})=>out.has(from.id)&&!out.has(to.id)||
+      into.has(to.id)&&!into.has(from.id)))return null;
+    const cacheKey=stable&&!penalties?.size&&!edgeCost&&maxVisited===12000?from.id+'>'+to.id:null;
+    if(cacheKey&&index.paths.has(cacheKey))return index.paths.get(cacheKey).slice();
+    const scores=new Map([[from.id,0]]),parent=new Map(),open=new Map();
+    const queue=[];
+    let visited=0,counter=0;
+    const offer=(node,g)=>{
+      const order=open.get(node.id)?.order??counter++;
+      const ticket={id:node.id,f:g+Math.hypot(node.x-to.x,node.y-to.y,node.z-to.z),order};
+      open.set(node.id,ticket);enqueue(queue,ticket);
+    };
+    offer(from,0);
+    while(queue.length&&visited<maxVisited) {
+      const ticket=dequeue(queue),current=ticket.id;
+      if(ticket!==open.get(current)) continue;
+      visited++;
+      if(current===to.id){
+        const path=[];
+        for(let id=current;id!==undefined;id=parent.get(id))path.push(this.nodes.get(id));
+        path.reverse();
+        if(cacheKey){
+          if(index.paths.size>=384)index.paths.delete(index.paths.keys().next().value);
+          index.paths.set(cacheKey,path.slice());
+        }
+        return path;
+      }
       open.delete(current);
       const a=this.nodes.get(current);
-      for(const id of a.neighbors) {
-        const b=this.nodes.get(id);
-        if(!b||!this.standAllowed(b)||!this.edgeAllowed(a,b))continue;
-        const cost=scores.get(current)+Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)+(penalties.get(id)||0);
+      const currentCost=scores.get(current);
+      for(const edge of index?index.links.get(a.id):a.neighbors) {
+        const id=index?edge.id:edge;
+        const b=index?edge.node:this.nodes.get(id);
+        if(!stable&&(!b||!this.standAllowed(b)||!this.edgeAllowed(a,b)))continue;
+        const length=index?edge.length:Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+        const cost=currentCost+length+(penalties?.get(id)||0)+(edgeCost?edgeCost(a,b):0);
         if(cost>=(scores.get(id)??Infinity))continue;
-        scores.set(id,cost);parent.set(id,current);open.add(id);
+        scores.set(id,cost);parent.set(id,current);offer(b,cost);
       }
     }
     return null;
@@ -60,7 +165,7 @@ export class MapTacticalGraph {
     const candidates=[...this.nodes.values()].filter(a=>this.standAllowed(a)&&Math.abs(a.y-target.y)<2.2&&Math.hypot(a.x-target.x,a.z-target.z)<15);
     candidates.sort((a,b)=>((a.id*31+round*79)%997)-((b.id*31+round*79)%997));
     const chosen=[];
-    for(const p of candidates){if(chosen.every(a=>Math.hypot(a.x-p.x,a.z-p.z)>2.5)&&this.route(p,target))chosen.push(p);if(chosen.length===count)break;}
+    for(const p of candidates){if(chosen.every(a=>Math.hypot(a.x-p.x,a.z-p.z)>2.5)&&this.route(target,p)&&this.route(p,target))chosen.push(p);if(chosen.length===count)break;}
     return chosen;
   }
 }

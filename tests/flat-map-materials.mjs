@@ -64,10 +64,18 @@ test('only explicitly tagged wire panels receive the untextured cutout, keeping 
   assert.equal(near.material.side, THREE.DoubleSide);
   assert.equal(near.material.forceSinglePass, true);
   assert.equal(near.material.map, null);
+  assert.equal(post.geometry, geometry);
+  assert.equal(post.geometry.getAttribute('fenceNormal'), undefined);
+  assert.notEqual(near.geometry, far.geometry);
+  const normal=near.geometry.getAttribute('fenceNormal');
+  assert.equal(normal.count, geometry.index.count);
+  for(let i=0;i<normal.count;i++)assert.equal(normal.getZ(i),1);
   const shader = {...THREE.ShaderLib.basic};
   near.material.onBeforeCompile(shader);
   assert.match(shader.vertexShader, /modelMatrix \* vec4\(transformed/);
   assert.match(shader.fragmentShader, /diffuseColor\.a \*= fenceCoverage\(\)/);
+  assert.match(shader.vertexShader, /attribute vec3 fenceNormal/);
+  assert.doesNotMatch(shader.fragmentShader,/dFdx\(fenceWorld\)/);
 });
 
 test('architectural surfaces share one tiled, mipmapped atlas and preserve opaque coverage', async () => {

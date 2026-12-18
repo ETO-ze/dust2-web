@@ -30,14 +30,16 @@
 
 ### 在 Windows 上开第一局
 
-1. 安装 [Node.js](https://nodejs.org/zh-cn/download)。开服工具需要 22.12 或以上版本。打开新的 PowerShell，运行 `node -v` 确认版本。
-2. 下载 [DUSKRAIN-Setup.zip](https://github.com/ETO-ze/duskrain-releases/releases/download/v1.4.0-perf.7.3/DUSKRAIN-Setup.zip)，全部解压到独立文件夹，例如 `D:\Dusk`。自动安装预留至少 5 GB。
-3. 双击 `Start-Setup.cmd`。它会下载约 3.18 GB，逐卷校验装备包并解压主机。网络中断时在原目录重新运行，保留 `.partial` 文件。
+1. 安装 [Node.js](https://nodejs.org/zh-cn/download)。推荐 Windows x64 配合 Node.js 22.x，版本至少为 22.12。这个组合支持内置的备用公网线路。打开新的 PowerShell，运行 `node -v` 确认版本。
+2. 下载 [DUSKRAIN-Setup.zip](https://github.com/ETO-ze/duskrain-releases/releases/download/v1.4.0-perf.8/DUSKRAIN-Setup.zip)，全部解压到独立文件夹，例如 `D:\Dusk`。自动安装预留至少 6 GB。
+3. 双击 `Start-Setup.cmd`。首次安装下载约 3.29 GB，逐卷校验装备包并解压主机。已有 7.3 完整装备包时，把 `DUSKRAIN-Equipment.zip` 放在 `setup.mjs` 旁边，验证通过就只需下载约 688 MB 的新版主机。网络中断时在原目录重新运行，保留 `.partial` 文件。
 4. 打开 `Game`，先双击 `Start-Local.cmd`，确认[本机大厅](http://127.0.0.1:33470/)能打开。想邀请异地朋友时，关闭该进程，再运行 `Start-Relay.cmd`，从[开房大厅](http://127.0.0.1:33469/)创建房间。
 5. 选择地图和模式。想先试联机，可以把人机数量设为「关闭」，再点「创建并进入」。把准备好的公网链接或二维码发给朋友。玩完先关闭分享，再按 `Ctrl+C` 停掉主机。
 
 > [!TIP]
 > 下载中心的 **[Windows 安装、断点续传和常见问题](https://github.com/ETO-ze/duskrain-releases/blob/main/INSTALL.md)** 里有目录示意、手动分卷、安卓加入方法和校验命令。装备包保持 ZIP 状态，和 `Game` 文件夹并排放置。
+
+在本机大厅里也可以手动开启公网邀请。主线路遇到限流时，支持备用线路的电脑会自动尝试切换。等页面确认连接成功，再分享新的完整链接。详见[房间邀请组件](docs/ROOM-LINKS.md)。
 
 ### 想让电脑关机后，朋友也能玩？
 
@@ -51,19 +53,30 @@
 
 ## 从沙二出发
 
+九张地图都可以在**高画质**和**低画质**之间切换。下面的头图由游戏引擎以 4K 渲染，点图查看适合网页的高清版本。在大厅点「光影对比」，可以拖动分界线，查看同一机位下墙面、阴影和金属反射的差别。
+
+| [![炙热沙城 II](scripts/maps/mode-previews/de_dust2-2c81faae4358-tile.webp)](scripts/maps/mode-previews/de_dust2-90a414ae13a6-cover.webp)<br>**炙热沙城 II** | [![荒漠迷城](scripts/maps/mode-previews/de_mirage-bbd34b589f04-tile.webp)](scripts/maps/mode-previews/de_mirage-ae30826d9e69-cover.webp)<br>**荒漠迷城** | [![炼狱小镇](scripts/maps/mode-previews/de_inferno-3385a00b9dc9-tile.webp)](scripts/maps/mode-previews/de_inferno-31547094f74a-cover.webp)<br>**炼狱小镇** |
+| :---: | :---: | :---: |
+| [![核子危机](scripts/maps/mode-previews/de_nuke-134732167352-tile.webp)](scripts/maps/mode-previews/de_nuke-4040b6846741-cover.webp)<br>**核子危机** | [![远古遗迹](scripts/maps/mode-previews/de_ancient-205ffdaf607c-tile.webp)](scripts/maps/mode-previews/de_ancient-9d7b22c0353e-cover.webp)<br>**远古遗迹** | [![阿努比斯](scripts/maps/mode-previews/de_anubis-d5d7c04772bd-tile.webp)](scripts/maps/mode-previews/de_anubis-d466985b2376-cover.webp)<br>**阿努比斯** |
+| [![死城之谜](scripts/maps/mode-previews/de_cache-9d4d171ad129-tile.webp)](scripts/maps/mode-previews/de_cache-ec91f8ad71c4-cover.webp)<br>**死城之谜** | [![列车停放站](scripts/maps/mode-previews/de_train-f9c45b9983d8-tile.webp)](scripts/maps/mode-previews/de_train-97e61a4d3def-cover.webp)<br>**列车停放站** | [![殒命大厦](scripts/maps/mode-previews/de_vertigo-444a0c0bfacd-tile.webp)](scripts/maps/mode-previews/de_vertigo-c82af896a691-cover.webp)<br>**殒命大厦** |
+
+### 怎么选画质
+
 <p align="center">
-  <a href="docs/screenshots/nine-map-selector.webp"><img src="docs/screenshots/nine-map-selector.webp" alt="地图选择与画面模式" width="49%"></a>
-  <a href="docs/screenshots/nine-map-lobby.webp"><img src="docs/screenshots/nine-map-lobby.webp" alt="公开房间与玩家列表" width="49%"></a>
+  <a href="docs/screenshots/perf8-train.png"><img src="docs/screenshots/perf8-train.png" alt="列车停放站 · 手机横屏选图" width="49%"></a>
+  <a href="docs/screenshots/perf8-settings.png"><img src="docs/screenshots/perf8-settings.png" alt="低画质与分辨率设置" width="49%"></a>
 </p>
 
-**官网提供九张高帧率地图。** 炙热沙城 II、荒漠迷城、炼狱小镇还可切换高画质。相同地图的两种画质可以同房，朋友用手机时可以各自选择合适的画面设置。
+- **桌面端**可选高画质，保留固定日光、动态人物投影和材质反射。帧率不够时，先降低分辨率，再切低画质。
+- **手机和低配置电脑**首次进入优先低画质。保留自动分辨率，或在「设置 → 画面」中选固定分辨率或渲染比例。降低分辨率只影响 3D 场景，按钮和文字保持原尺寸。
+- **地图资源**单独选择。炙热沙城 II、荒漠迷城和炼狱小镇另有高清材质包。队友可以使用不同画面设置进入同一个房间。[查看光照与性能说明](docs/SCENE-LIGHTING.md)
 
 | 想玩一场完整比赛 | 只有几分钟 | 想自己练习 |
 | :--- | :--- | :--- |
 | 竞技爆破先到 13 胜，12 比 12 进入加时 | 团队死斗率先达到 100 次击杀获胜 | 在训练中心查看反应时间和瞄准角度，或在回合复盘里拖动时间轴 |
 
 <details>
-<summary><b>看九图实景和制作过程</b>　·　地图、光照与天空</summary>
+<summary><b>查看早期实景和制作过程</b>　·　地图、光照与天空</summary>
 
 ![九张地图实景](docs/screenshots/nine-map-paint.webp)
 
@@ -78,19 +91,19 @@
 | 入口 | 使用场景 | 获取方式 |
 | --- | --- | --- |
 | 官网联机 | 常驻大厅，浏览器直接进入 | [cs2.duskrain.cn](https://cs2.duskrain.cn/) |
-| 自建主机 `1.4.0-perf.7.3` | 九图、1,314 款外观、4 副手套、10 位探员、24 个音乐盒 | [开服套件与校验工具](https://github.com/ETO-ze/duskrain-releases) |
-| Android | 手机浏览器可直接加入。独立预览版支持输入电脑邀请链接 | [预览版](https://github.com/ETO-ze/duskrain-releases) · [原正式版](https://github.com/ETO-ze/dust2-web/releases/tag/online-v1.2.0-cdn.1) |
+| 自建主机 `1.4.0-perf.8` | 九图、1,314 款外观、4 副手套、10 位探员、24 个音乐盒 | [开服套件与校验工具](https://github.com/ETO-ze/duskrain-releases) |
+| Android | 手机浏览器可直接加入。独立预览版支持输入电脑邀请链接 | [安卓预览版下载](https://github.com/ETO-ze/duskrain-releases/releases/download/v1.4.0-perf.8/DUSKRAIN-Mobile-1.4.0-preview.apk) · [原正式版](https://github.com/ETO-ze/dust2-web/releases/tag/online-v1.2.0-cdn.1) |
 | 旧版自建主机 `1.4.0-perf.7.1` | 继续使用此前的 TGZ 部署方式 | [原版教程](docs/LOCAL-HOST.md) · [原版附件](https://github.com/ETO-ze/dust2-web/releases/tag/online-v1.4.0-perf.7.1) |
 
-新版自建主机和官网分别更新。进房前会优先准备房间里用到的装备，浏览器后续优先读取缓存。首次下载、换站点或清理缓存后需要联网。手机可自定义按键布局、灵敏度和帧率上限。
+新版自建主机和官网分别更新。进房前会优先准备房间里用到的装备，浏览器后续优先读取缓存。首次下载、换站点或清理缓存后需要联网。手机可自定义按键布局、灵敏度和帧率上限。轻点眼睛图标就能检视枪械和刀具，开火或换武器会立即结束检视。
 
-[探员仓库实拍](docs/screenshots/web-agent-library.jpg)　·　[手机界面](docs/screenshots/nine-map-mobile.webp)　·　[独立离线版](https://github.com/ETO-ze/dust2-web/releases/tag/offline-v0.2.0)　·　[版本记录](CHANGELOG.md)
+[探员仓库实拍](docs/screenshots/web-agent-library.jpg)　·　[手机画面设置](docs/screenshots/perf8-settings.png)　·　[独立离线版](https://github.com/ETO-ze/dust2-web/releases/tag/offline-v0.2.0)　·　[版本记录](CHANGELOG.md)
 
 ## 进房前后发生了什么？
 
 - **朋友加入前**，客户端先向房间查询本局的外观清单，优先准备需要的皮肤、手套和探员。首次加载耗时取决于网络和缓存。
 - **换设备或换站点时**，浏览器可能重新下载资源。官网、自己电脑的临时链接和常驻服务器分别管理房间。
-- **手机操作**，先在设置里调整按键布局、灵敏度和帧率。遇到卡顿时优先试高帧率地图。浏览器内打开链接受限时，把完整地址复制到系统浏览器。
+- **手机操作**，先在设置里调整按键布局、灵敏度和帧率。遇到卡顿时可选「低画质」和 540p，仍然吃力可降至 360p。浏览器内打开链接受限时，把完整地址复制到系统浏览器。
 - **房主排查问题**，先确认两边网址使用同一域名，再检查地图和房间号。自建网站还要检查长连接和资源下载。[按症状排查](docs/RAINYUN.md#trouble)
 
 ## 在 B 站找我

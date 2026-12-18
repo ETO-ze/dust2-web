@@ -51,19 +51,22 @@ export function edgeMovementInput(state,p) {
   return {yaw,forward:jumpMode&&!p.grounded?Math.min(1,remaining/.3):Math.min(1,remaining/.45),crouch,jump};
 }
 
-export function probeNavEdge(a,b,{maxTicks=240,initialState=null}={}) {
+export function probeNavEdge(a,b,{maxTicks=240,initialState=null,walkOnly=false,goals=undefined,speedScale=1,jumpOnly=false,bodies=null,groundOnly=false,unassisted=false}={}) {
   let lastFailure=null;
-  const modes=['walk','crouch','jump','jump-early','jump-near'];
+  const modes=jumpOnly?['jump']:walkOnly?['walk']:['walk','crouch','jump','jump-early','jump-near'];
   for(const mode of modes){
     const p=initialState?{...initialState}:{...createPlayerState(a),crouch:!!a.crouch,height:a.crouch?CROUCH_HEIGHT:STAND_HEIGHT,grounded:true};
-    const control=createEdgeController(a,b,{mode});
+    const control=createEdgeController(a,b,{mode,goals});
     for(let i=0;i<maxTicks;i++){
       const input=edgeMovementInput(control,p);
       if(!input){
         if(isHullClear({...p,y:p.y+.004},p.height))return {passed:true,mode,goals:control.goals,ticks:i,final:{x:p.x,y:p.y,z:p.z,crouch:p.crouch},endState:p,jumps:control.jumps};
         break;
       }
-      stepPlayer(p,input,1/30);
+      input.speedScale=mode.startsWith('jump')?1:speedScale;
+      stepPlayer(p,input,1/30,bodies);
+      if(groundOnly&&!p.grounded)break;
+      if((groundOnly||unassisted)&&(p.ladderId||p.supportId!=null))break;
       if(!Number.isFinite(p.x+p.y+p.z)||p.outOfWorld||p.y<Math.min(a.y,b.y)-1.5||control.stalled>40)break;
     }
     lastFailure={passed:false,mode,position:{x:p.x,y:p.y,z:p.z},remaining:distance(p,b),heightError:p.y-b.y,stalled:control.stalled};

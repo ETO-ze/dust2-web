@@ -55,3 +55,23 @@ test('private map uses actual GameRoom combat, objective and WSS with 1 human + 
   }finally{for(const socket of sockets)socket.terminate();await app.close();}
  });
 });
+
+test('an isolated map worker shuts down with an active socket if its gateway disappears',{skip:!available,timeout:35000},async t=>{
+ const {fork}=await import('node:child_process');
+ const {once}=await import('node:events');
+ const child=fork('server/private-map-server.js',[],{env:{...process.env,PORT:'0',HOST:'127.0.0.1'},silent:true,windowsHide:true,execArgv:[]});
+ const exited=once(child,'exit');
+ let ws;
+ t.after(async()=>{
+  ws?.terminate();
+  if(child.exitCode===null&&child.signalCode===null)child.kill();
+  await exited;
+ });
+ const [out]=await once(child.stdout,'data',{signal:AbortSignal.timeout(20000)});
+ const {port}=JSON.parse(String(out));
+ ws=new WebSocket('ws://127.0.0.1:'+port+'/ws');
+ await once(ws,'open',{signal:AbortSignal.timeout(3000)});
+ child.disconnect();
+ const [code]=await once(child,'exit',{signal:AbortSignal.timeout(4000)});
+ assert.equal(code,0);
+});

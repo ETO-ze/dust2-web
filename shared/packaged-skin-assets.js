@@ -1,6 +1,7 @@
 // These optional files can accompany the game gateway before the next CDN release.
 export function isPackagedSkinPath(path) {
-  return /^assets\/weapons\/cs2-skins\/(?:official-wear\/[a-z0-9_-]+\.glb|(?:expansion|stock-guns|popular|knives)\/(?:[a-z0-9_-]+\.glb|previews\/[a-z0-9_-]+\.webp|animations\/[a-z0-9_-]+\.glb))$/.test(path);
+  return /^assets\/weapons\/wardrobe-r1\/[a-z0-9_-]+\.webp$/.test(path)||
+    /^assets\/weapons\/cs2-skins\/(?:official-wear\/[a-z0-9_-]+\.glb|(?:expansion|stock-guns|popular|knives|local)\/(?:[a-z0-9_-]+\.glb|previews\/[a-z0-9_-]+\.webp|animations\/[a-z0-9_-]+\.glb))$/.test(path);
 }
 
 export function packagedSkinAssets(skins) {

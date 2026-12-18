@@ -5,7 +5,11 @@ export const MUSIC_KITS=Object.freeze({
   alleycvt_01:'ALLEYCVT & LEVEL UP · 相信',arcando_01:'Arcando & Pirapus · 超声波',
   djdiesel_01:'DJ DIESEL & Hairitage · 甩起头来',fool_01:'F.O.O.L · 狂徒',
   noisestorm_01:'Noisestorm · 横行无忌',pegboardnerds_01:'Pegboard Nerds · 断开连接',
-  tristam_braken_01:'Tristam & Braken · 翱翔',vicetone_01:'Vicetone & Cozi Zuehlsdorff · 内华达',none:'关闭音乐',
+  tristam_braken_01:'Tristam & Braken · 翱翔',vicetone_01:'Vicetone & Cozi Zuehlsdorff · 内华达',
+  valve_02:'Valve · 全球攻势 02',troelsfolmann_01:'Troels Folmann · 超爆话筒',twinatlantic_01:'Twin Atlantic · GLA',
+  treeadams_benbromfield_01:'Tree Adams & Ben Bromfield · M.U.D.D. 军团',timhuling_01:'Tim Huling · 新黑色电影',
+  valve_01:'Valve · 全球攻势 01',radcat_01:'Rad Cat · 理由',health_01:'HEALTH · 鼠役',
+  jamesandthecoldgun_01:'James and the Cold Gun · 嚼玻璃',borne_01:'borne · 给我',pirapus_01:'Pirapus · 每夜',none:'关闭音乐',
 });
 export function isMusicKit(id){return typeof id==='string'&&Object.hasOwn(MUSIC_KITS,id);}
 // A map response advertises complete local kits by ID, keeping cue manifests

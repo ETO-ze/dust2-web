@@ -12,7 +12,7 @@ function localOrigin(request, port) {
 }
 
 // The UI, CLI and status reader share one connector lock per gateway port.
-export function localShareRoutes(root, {run=serve, inspect=shareActivity, stop=requestShareStop} = {}) {
+export function localShareRoutes(root, {run=serve, inspect=shareActivity, stop=requestShareStop, autoShare=process.env.DUSK_AUTO_SHARE==='1'} = {}) {
   const key = randomUUID();
   let job, error = '';
   function launch(port) {
@@ -49,7 +49,7 @@ export function localShareRoutes(root, {run=serve, inspect=shareActivity, stop=r
       if (read) {
         if (!['GET', 'HEAD'].includes(req.method)) reply(res, 405, {error:'Method not allowed'});
         else if (!local || req.headers['sec-fetch-site'] === 'cross-site' || (req.headers.origin && req.headers.origin !== local)) reply(res, 200, {origin:null});
-        else reply(res, 200, {...await status(port), canManage:true, key});
+        else reply(res, 200, {...await status(port), canManage:true, autoShare, key});
         return true;
       }
       if (!local || req.headers.origin !== local || req.headers['x-dust2-share'] !== key ||
@@ -65,7 +65,7 @@ export function localShareRoutes(root, {run=serve, inspect=shareActivity, stop=r
         if (job) job.abort();
         else if (state.phase !== 'off' && state.phase !== 'error') await stop(root, port);
       }
-      reply(res, 200, {...await status(port), canManage:true, key});
+      reply(res, 200, {...await status(port), canManage:true, autoShare, key});
       return true;
     },
   };

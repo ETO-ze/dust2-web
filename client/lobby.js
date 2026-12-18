@@ -11,7 +11,7 @@ export function mountLobby({connection,onJoin,mapId='de_dust2'}){
   if(disposed)return;
   list.replaceChildren();entry.textContent=rooms.length?`联机大厅 (${rooms.length})`:'联机大厅';status.textContent=rooms.length?'加入已有房间时，玩家将替换人机席位。':'当前地图暂无在线房间。';
   for(const room of rooms){const row=document.createElement('button');row.className='public-room';row.disabled=!room.joinable;
-   const title=document.createElement('b');title.textContent=room.code+' · '+(room.mode==='defuse'?'竞技爆破':'团队死斗');
+   const title=document.createElement('b');title.textContent=room.code+' · '+(room.mode==='defuse'?'竞技爆破':'团队死斗')+(room.classicFeel?' · 经典手感':'');
    const info=document.createElement('span');info.textContent=`${room.humans} 名玩家 · ${room.bots} 名人机 · ${room.scores.CT}:${room.scores.T} · ${room.joinable?'加入 →':'已满 / 已结束'}`;
    row.append(title,info);row.onclick=()=>join(room.code);list.append(row);
   }

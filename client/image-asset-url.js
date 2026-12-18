@@ -1,11 +1,33 @@
 import {assetDownloadURL,getDownloadOrigin,initDownloadOrigin} from './download-origin.js';
 import {bundled} from './bundled-assets.js';
 
+// Blobs live as long as the gameplay frame. Late HUD updates reuse the same
+// URL per icon. No data for a custom skin or another origin is substituted.
+let artwork=null;
+export function installArt(plan,pack,base=document.baseURI){
+ if(artwork)for(const entry of artwork.values())if(entry.url)URL.revokeObjectURL(entry.url);
+ artwork=new Map();
+ const assets=new Map();
+ for(const [file,item] of plan.paths){
+  if(!assets.has(item.sha256))assets.set(item.sha256,{...item,blob:pack.blob,url:null});
+  artwork.set(new URL(file,base).href,assets.get(item.sha256));
+ }
+}
+export function preparedImage(file){
+ const item=artwork?.get(new URL(file.path,document.baseURI).href);
+ return !!item&&item.sha256===file.sha256&&file.bytes===item.bytes;
+}
 /** Shared UI art follows the verified delivery config; installed art stays local.
  * Radar/preview URLs outside this document's assets directory stay unchanged. */
-export function imageAssetURL(value,pageURL=document.baseURI){
+export function imageAssetURL(value,pageURL=document.baseURI,sha256){
  if(bundled)return value;
- const original=new URL(value,pageURL),mapped=assetDownloadURL(original,{pageURL});
+ const original=new URL(value,pageURL);
+ const item=artwork?.get(original.href);
+ if(item&&(!sha256||item.sha256===sha256)){
+  item.url??=URL.createObjectURL(item.blob.slice(item.offset,item.offset+item.bytes,item.type));
+  return item.url;
+ }
+ const mapped=assetDownloadURL(original,{pageURL,sha256});
  return mapped.href===original.href?value:mapped.href;
 }
 export function hydrateHomeImages(root=document){

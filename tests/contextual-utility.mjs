@@ -87,6 +87,7 @@ test('after a live teammate retreats, the private room aborts a primed grenade a
   friend.z=8;friend.vz=3;
   const input=adapter.utility(p,s,{fire:true,utilityId:'flashbang',slot:4},order,null,false,1/30);
   assert.equal(input.cancelGrenade,true);assert.equal(input.fire,false);assert.equal(input.slot,2);
+  assert.equal(input.fire2,false);assert.equal(input.utilityId,null);
   assert.equal(s.utility,null);assert.equal(adapter.utilityOwners.size,0);
 });
 test('a sound call only becomes tactical evidence after the hearing delay and expires',()=>{
@@ -96,4 +97,28 @@ test('a sound call only becomes tactical evidence after the hearing delay and ex
   assert.equal(perception.eligibleReports(p).length,0);
   now+=680;assert.equal(perception.eligibleReports(p).length,1);
   now+=1900;assert.equal(perception.eligibleReports(p).length,0);
+});
+
+test('sideways motion while responding to a live teammate cue preserves a prior benefit only for that actor',()=>{
+  const {p,friend,room,order}=fixture();
+  const adapter=new PrivateMapBots(room,{graph:{},plans:new Map(),world:{clearSight:()=>true}});
+  Object.assign(friend,{bot:true,z:-.3,vx:5.8,vz:.1,yaw:Math.PI,botAI:{action:'avoid-team-flash'}});
+  const s=adapter.state(p);
+  s.utility={weapon:'flashbang',phase:'prime',beneficiaries:[friend.id]};
+  const cue={ownerId:p.id,until:50500,turning:new Set([friend.id])};
+  adapter.flashes.warnings.set(p.team,cue);
+  const benefit=()=>utilityPurpose(p,'flashbang',spot,adapter.situation(p,s,order,null));
+  assert.deepEqual(benefit()?.beneficiaries,[friend.id]);
+  friend.controllerId='local';
+  assert.equal(benefit(),null);
+  delete friend.controllerId;
+  friend.botAI.action='advance';
+  assert.equal(benefit(),null);
+  friend.botAI.action='avoid-team-flash';
+  friend.vx=0;friend.vz=5.5;
+  assert.equal(benefit(),null);
+  friend.vx=5.5;friend.vz=0;
+  cue.turning.clear();assert.equal(benefit(),null);
+  cue.turning.add(friend.id);s.utility.beneficiaries=[];assert.equal(benefit(),null);
+  s.utility.beneficiaries=[friend.id];cue.until=49999;assert.equal(benefit(),null);
 });

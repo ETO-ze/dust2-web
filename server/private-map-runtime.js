@@ -8,7 +8,7 @@ import {configurePrivateMap} from '../shared/private-map-context.js';
 import {initPhysics,sightBlocked,raycastGrenadeWorld,raycastWorldContact} from '../shared/physics.js';
 import {PRIVATE_MOVEMENT_MODEL,laddersForMap} from '../shared/ladder-movement.js';
 import {loadPrivatePhysics} from '../scripts/maps/load-private-physics.mjs';
-import {MapTacticalGraph} from './map-tactical-graph.js';
+import {mapRouteTable} from './map-route-table.js';
 import {PrivateMapBots} from './private-map-bots.js';
 import {privateEntities} from '../shared/private-map-entities.js';
 import {PrivateMapBreakables} from '../shared/private-map-breakables.js';
@@ -38,12 +38,7 @@ export function loadPrivateMapRuntime(directory,{id,libraryUrl=''}={}) {
  const mapSignature=sha(JSON.stringify(identity));
  configurePrivateMap(meta,nav,{...identity,mapSignature});
  initPhysics(player.positions,null,{map:meta,doors:doors.length?()=>activeDoors:null,collisionKey:()=>activeBreakables.collisionKey(),mapPatches:false,bulletPositions:bullet.positions,bulletMaterials:bullet.surfaceMaterials,grenadePositions:grenade.positions,copyPositions:false,airMovement:'source',triangleEnabled:(channel,index)=>activeBreakables.triangleEnabled(channel,index)});
- const stands=new Map(audit.standPoints.map(n=>[n.id,n])),accepted=new Set(audit.acceptedEdges),nodes=nav.map(n=>({...n,...stands.get(n.id)}));
- const jumpEdges=new Set(jumpLinks.map(link=>`${link.navFrom}>${link.navTo}`));
- for(const link of jumpLinks){const from=nodes.find(n=>n.id===link.navFrom),to=nodes.find(n=>n.id===link.navTo);if(!from||!to||!stands.has(from.id)||!stands.has(to.id))throw Error('Jump link has no validated navigation anchor');if(!from.neighbors.includes(to.id))from.neighbors=[...from.neighbors,to.id];}
- const graph=new MapTacticalGraph(meta,nodes,{standAllowed:n=>stands.has(n.id),edgeAllowed:(a,b)=>accepted.has(`${a.id}>${b.id}`)||jumpEdges.has(`${a.id}>${b.id}`)});
- const plans=new Map(audit.edgePlans.map(p=>[p.key,p]));
- for(const link of jumpLinks)plans.set(`${link.navFrom}>${link.navTo}`,{mode:'scripted-jump',link});
+ const {graph,plans}=mapRouteTable(meta,nav,audit,jumpLinks);
  const base=`maps/${meta.id}/`,config={private:true,id:meta.id,name:meta.name,...identity,mapSignature,doors,breakables,initialHiddenNodeIndices:breakablePolicy?.initialHiddenNodeIndices||[],metadataUrl:base+'map.json',navUrl:base+'nav.json',physicsUrl:base+'physics.f32',maskUrl:base+'physics-mask.u8',groupsUrl:base+'physics-groups.json',policyUrl:base+'entity-collision-policy.json',renderUrl:`${libraryUrl.replace(/\/$/,'')}/maps/${meta.id}/render/map.gltf`,socketPath:'ws'};
  const allowed=new Map(['map.json','nav.json','physics.f32','physics-mask.u8','physics-groups.json'].map(f=>['/'+base+f,path.join(compiled,f)]));allowed.set('/'+base+'entity-collision-policy.json',path.join(directory,'entity-collision-policy.json'));
  const glassTriangle=index=>activeBreakables.atTriangle(2,index)?.material==='glass';

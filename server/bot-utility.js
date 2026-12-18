@@ -44,21 +44,18 @@ function choose(room,p){
  // Cover sightlines first, clear a close angle with fire, flash just before
  // entry. Claims distribute different throws among the available teammates.
  const order={smokegrenade:0,molotov:1,incgrenade:1,flashbang:2,hegrenade:3};choices.sort((a,b)=>order[a.weapon]-order[b.weapon]||Number(b.player===p.challengeProfile?.id&&!!b.player)-Number(a.player===p.challengeProfile?.id&&!!a.player)||distance(p,a.stand)-distance(p,b.stand));
- const context=p.challengeProfile&&classicSituation(room,p);
+ const context=classicSituation(room,p);
  const purposes=new Map();
- if(context){
-  for(const candidate of choices){
-   const decision=utilityPurpose(p,candidate.weapon,candidate.target,context);
-   if(decision)purposes.set(candidate,decision);
-  }
-  choices.sort((a,b)=>(purposes.get(b)?.score??-Infinity)-(purposes.get(a)?.score??-Infinity));
+ for(const candidate of choices){
+  const decision=utilityPurpose(p,candidate.weapon,candidate.target,context);
+  if(decision)purposes.set(candidate,decision);
  }
- const support=!context&&demoSupportWindow(room,p,ai.site);
+ choices.sort((a,b)=>(purposes.get(b)?.score??-Infinity)-(purposes.get(a)?.score??-Infinity));
+ const support=demoSupportWindow(room,p,ai.site);
  const follows=s=>Boolean(support&&s.weapon==='flashbang'&&distance(s.target,support.origin)<20);
  if(support)choices.sort((a,b)=>Number(follows(b))-Number(follows(a)));
  for(const s of choices){
-  if(context&&!purposes.has(s))continue;
-  if(!context&&s.weapon==='hegrenade'&&(!ai.lastKnown||now-ai.lastSeenAt>3000||distance(ai.lastKnown,s.target)>5))continue;
+  if(!purposes.has(s))continue;
   if(s.weapon==='smokegrenade'&&room.grenades.smokes.some(c=>distance(c,s.target)<5))continue;
   if(s.weapon!=='flashbang'&&teammateRisk(room.grenades,p,s.expected,[...room.players.values()],s.weapon))continue;
   const path=utilityApproach(room,p,s.stand);if(!path)continue;

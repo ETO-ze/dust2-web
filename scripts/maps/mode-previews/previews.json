@@ -4,49 +4,85 @@
       "performance": "de_dust2-performance.webp",
       "quality": "de_dust2-quality.webp",
       "thumbnail": "de_dust2-thumb.webp",
-      "aligned": true
+      "aligned": true,
+      "cover": "de_dust2-90a414ae13a6-cover.webp",
+      "tile": "de_dust2-2c81faae4358-tile.webp",
+      "small": "de_dust2-210864bd19fd-small.webp",
+      "classic": "de_dust2-0753b86144b7-classic.webp"
     },
     "de_mirage": {
       "performance": "de_mirage-performance.webp",
       "quality": "de_mirage-quality.webp",
       "thumbnail": "de_mirage-thumb.webp",
-      "aligned": true
+      "aligned": true,
+      "cover": "de_mirage-ae30826d9e69-cover.webp",
+      "tile": "de_mirage-bbd34b589f04-tile.webp",
+      "small": "de_mirage-a8e5fad38e04-small.webp",
+      "classic": "de_mirage-55a0c784509d-classic.webp"
     },
     "de_inferno": {
       "performance": "de_inferno-performance.webp",
       "quality": "de_inferno-quality.webp",
       "thumbnail": "de_inferno-thumb.webp",
-      "aligned": true
+      "aligned": true,
+      "cover": "de_inferno-31547094f74a-cover.webp",
+      "tile": "de_inferno-3385a00b9dc9-tile.webp",
+      "small": "de_inferno-77a851c76bd0-small.webp",
+      "classic": "de_inferno-57e170224e8f-classic.webp"
     },
     "de_nuke": {
       "performance": "de_nuke-performance.webp",
       "thumbnail": "de_nuke-thumb.webp",
-      "aligned": false
+      "aligned": false,
+      "cover": "de_nuke-4040b6846741-cover.webp",
+      "tile": "de_nuke-134732167352-tile.webp",
+      "small": "de_nuke-e67468a8fa7e-small.webp",
+      "classic": "de_nuke-1f18e8258864-classic.webp"
     },
     "de_ancient": {
       "performance": "de_ancient-performance.webp",
       "thumbnail": "de_ancient-thumb.webp",
-      "aligned": false
+      "aligned": false,
+      "cover": "de_ancient-9d7b22c0353e-cover.webp",
+      "tile": "de_ancient-205ffdaf607c-tile.webp",
+      "small": "de_ancient-4a7b11c50353-small.webp",
+      "classic": "de_ancient-e12e8e796051-classic.webp"
     },
     "de_anubis": {
       "performance": "de_anubis-performance.webp",
       "thumbnail": "de_anubis-thumb.webp",
-      "aligned": false
+      "aligned": false,
+      "cover": "de_anubis-d466985b2376-cover.webp",
+      "tile": "de_anubis-d5d7c04772bd-tile.webp",
+      "small": "de_anubis-cc5e1677396a-small.webp",
+      "classic": "de_anubis-b341d9b0c6cd-classic.webp"
     },
     "de_cache": {
       "performance": "de_cache-performance.webp",
       "thumbnail": "de_cache-thumb.webp",
-      "aligned": false
+      "aligned": false,
+      "cover": "de_cache-ec91f8ad71c4-cover.webp",
+      "tile": "de_cache-9d4d171ad129-tile.webp",
+      "small": "de_cache-d43f146ba824-small.webp",
+      "classic": "de_cache-e19d83df0b1c-classic.webp"
     },
     "de_train": {
       "performance": "de_train-performance.webp",
       "thumbnail": "de_train-thumb.webp",
-      "aligned": false
+      "aligned": false,
+      "cover": "de_train-97e61a4d3def-cover.webp",
+      "tile": "de_train-f9c45b9983d8-tile.webp",
+      "small": "de_train-ec7aa91138b3-small.webp",
+      "classic": "de_train-802c4118c65f-classic.webp"
     },
     "de_vertigo": {
       "performance": "de_vertigo-performance.webp",
       "thumbnail": "de_vertigo-thumb.webp",
-      "aligned": false
+      "aligned": false,
+      "cover": "de_vertigo-c82af896a691-cover.webp",
+      "tile": "de_vertigo-444a0c0bfacd-tile.webp",
+      "small": "de_vertigo-4a1654573f63-small.webp",
+      "classic": "de_vertigo-68e193743f6f-classic.webp"
     }
   }
 }

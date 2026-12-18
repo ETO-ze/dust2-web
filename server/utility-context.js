@@ -1,3 +1,4 @@
+import {rankRelease} from './squad-policy.js';
 import {readFileSync} from 'node:fs';
 
 const flat = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
@@ -65,6 +66,18 @@ function approaching(q,target){
   return len<9&&(-Math.sin(q.yaw||0)*dx-Math.cos(q.yaw||0)*dz)/len>.5;
 }
 
+// A teammate already moving with a warning can turn and strafe past the
+// thrower. Require a live response and a previous benefit. Retreating players,
+// new arrivals and human-controlled pawns do not count as a response.
+function responding(q,target,ctx){
+  if(!ctx.turningAway?.includes(q.id)||!q.bot||q.controllerId||q.controlledBy)return false;
+  const speed=Math.hypot(q.vx||0,q.vz||0);
+  if(speed<.5)return true;
+  if(!ctx.responding?.has(q.id)||q.botAI?.action!=='avoid-team-flash')return false;
+  const closing=(q.vx||0)*(target.x-q.x)+(q.vz||0)*(target.z-q.z);
+  return closing>=-.35*speed*flat(q,target);
+}
+
 export function utilityPurpose(p,weapon,target,ctx){
   if(ctx.critical||!target)return null;
   const kind=family(weapon),d=flat(p,target);
@@ -72,7 +85,7 @@ export function utilityPurpose(p,weapon,target,ctx){
   const nearby=ctx.friends.filter(q=>near(q,p,12));
   const forward=ctx.friends.filter(q=>near(q,target,18,4)&&flat(q,target)+2<=d);
   const followers=ctx.friends.filter(q=>near(q,target,18,4)&&flat(q,target)<=d+3&&
-    (approaching(q,target)||ctx.turningAway?.includes(q.id)&&q.bot&&!q.controllerId&&!q.controlledBy&&Math.hypot(q.vx||0,q.vz||0)<.5));
+    (approaching(q,target)||kind==='flashbang'&&responding(q,target,ctx)));
   const local=ctx.contacts.filter(r=>near(r.point,target,Math.min(9,5+(r.uncertainty||0)),3));
   const seen=local.filter(r=>r.kind==='visual'&&r.confidence>=.3);
   const sight=seen.length>0;
@@ -108,5 +121,6 @@ export function utilityPurpose(p,weapon,target,ctx){
   });
   const features={near:bucket(nearby.length),ahead:bucket(forward.length),moving:bucket(moving.length),planted:ctx.planted?'1':'0'};
   const prior=exampleAdjustment(ctx.groups?.[p.team+'/'+weapon],features);
-  return {reason,score:base+prior,features,prior,beneficiaries:followers.map(q=>q.id)};
+  const rhythm = rankRelease(ctx.models?.[kind],ctx.rhythm);
+  return {reason,score:base+prior+rhythm,features,prior,rhythm,beneficiaries:followers.map(q=>q.id)};
 }

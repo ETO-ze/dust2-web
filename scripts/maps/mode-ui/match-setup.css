@@ -1,0 +1,166 @@
+/* Controls stay in DOM order for keyboard, controller and mobile assistive navigation. */
+.room-form,.extra-fields {
+  --pad:clamp(18px,1.8vw,34px);
+  --row:clamp(42px,5.2dvh,58px);
+  --spacing:clamp(11px,1.95dvh,24px);
+  --form-size:clamp(14px,.98vw,17px);
+  --label:clamp(13px,.84vw,16px);
+  font-size:var(--form-size);
+  color:var(--ink);
+}
+.room-form {
+  grid-area:form;display:flex;flex-direction:column;min-width:0;
+  background:linear-gradient(170deg,#1e2a37,#141d27 84%);padding:0 var(--pad) var(--pad);
+}
+.segments {display:flex;margin:0 calc(-1 * var(--pad));border-bottom:1px solid var(--line)}
+.segments button {
+  flex:1 1 0;display:flex;justify-content:center;align-items:center;gap:9px;border-radius:12px 12px 0 0;
+  color:var(--muted);min-height:clamp(54px,7.5dvh,84px);font-weight:700;font-size:clamp(16px,1.12vw,20px);
+}
+.segments [aria-pressed=true] {color:var(--accent);background:linear-gradient(0deg,#ffcd7714,transparent);box-shadow:inset 0 -3px var(--accent)}
+.setup-fields {display:flex;flex:1;flex-direction:column;justify-content:space-evenly;gap:var(--spacing);padding:var(--spacing) 0}
+.setup-fields.joining {justify-content:flex-start;gap:calc(var(--spacing)*1.5)}
+.room-form legend,.field,.bot-label b {font-size:var(--label);color:#d3dce4;font-weight:600}
+.room-form legend {margin-bottom:clamp(5px,.9dvh,11px)}
+.field {display:grid;gap:clamp(5px,.9dvh,11px);min-width:0}
+.field input,.field select,.bot-count select {
+  width:100%;min-width:0;min-height:var(--row);border-radius:7px;padding:0 14px;
+  color:var(--ink);font-weight:500;background:var(--well);border:1px solid #ffffff32;font-size:var(--form-size);
+}
+.field select,.bot-count select {cursor:pointer}
+.input-icon {position:relative;display:flex;align-items:center}
+.input-icon svg {position:absolute;left:13px;color:var(--muted)}
+.input-icon input {padding-left:42px}
+.field :is(input,select):focus {border-color:var(--focus)}
+.choice-list {display:flex;align-items:stretch;gap:clamp(6px,.56vw,12px)}
+.choice-list label {position:relative;min-width:0;cursor:pointer;flex:1}
+.choice-list input {position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.choice-list label>span {
+  display:flex;align-items:center;justify-content:center;min-height:var(--row);height:100%;gap:8px;
+  background:#ffffff06;border:1px solid #ffffff29;border-radius:7px;color:#b7c4d1;
+  font-weight:600;transition:background-color .15s,border-color .15s;
+}
+.choice-list input:checked+span {color:var(--accent);border-color:#f5c579bf;background:#ffbf5519}
+.choice-list input:focus-visible+span {outline:2px solid var(--focus);outline-offset:3px}
+.choice-list .CT input:checked+span {color:#a8d8ff;border-color:#88ceffb0;background:#69bdff1a}
+.choice-list .auto input:checked+span {color:white;border-color:#d6e2eab0;background:#e8f4ff1a}
+.team-choice b {font:800 1.05em Arial,sans-serif}
+.bot-label,.bot-count {display:flex;align-items:center;justify-content:space-between}
+.bot-label {margin-bottom:clamp(6px,1dvh,12px)}
+.bot-count {font-size:13px;gap:9px;color:var(--muted)}
+.bot-count select {width:auto;min-height:32px;font-size:14px;padding:0 5px 0 10px;border-radius:6px}
+.levels label>span {min-height:clamp(58px,7.15dvh,82px);flex-direction:column;gap:6px;font-size:var(--label)}
+.bars {display:flex;align-items:flex-end;gap:3px;height:16px}
+.bars i {height:5px;width:4px;background:currentColor;opacity:.24;border-radius:1px}
+.bars i:nth-child(2) {height:9px}
+.bars i:nth-child(3) {height:13px}
+.bars i:nth-child(4) {height:17px}
+.bars .on {opacity:1}
+.hint {font-size:clamp(12px,.79vw,14px);margin-top:clamp(6px,.95vh,11px);color:var(--muted);line-height:1.5}
+.setup-actions {display:grid;gap:clamp(8px,1.25dvh,15px)}
+.more-settings {
+  border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;
+  font-size:var(--label);color:#c1ccd8;min-height:clamp(44px,5.9vh,64px);text-align:left;
+}
+.more-settings small {font-size:.85em;color:var(--accent);margin-left:auto}
+.form-error {font-size:13px;color:#ffb3a6}
+.primary-action {
+  display:flex;align-items:center;justify-content:center;gap:16px;
+  color:#191912;border-radius:8px;min-height:clamp(50px,6.7dvh,76px);
+  font-size:clamp(17px,1.12vw,21px);letter-spacing:.055em;font-weight:700;
+  background:linear-gradient(106deg,#ffda97,#ffbf60);box-shadow:inset 0 1px 0 #fff7,0 3px 14px #0b101b33;
+}
+.primary-action:disabled {opacity:.65}
+.primary-action svg {transition:transform .18s ease}
+.extra-fields {max-width:min(92vw,460px);width:100%;padding:0;border:1px solid #43505d;border-radius:14px;background:var(--panel)}
+.extra-fields::backdrop {background:#020913aa;backdrop-filter:blur(8px)}
+.extra-fields form {display:grid;padding:clamp(18px,3vw,28px);gap:24px}
+.extra-fields header,.feel-choice {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.extra-fields h2 {font-size:20px}
+.extra-fields header button {width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px}
+.feel-choice {cursor:pointer;min-height:44px}
+.feel-choice small {display:block;font-size:13px;color:var(--muted);margin-top:5px}
+.feel-choice input {height:24px;width:24px;accent-color:var(--accent);cursor:pointer;flex-shrink:0}
+@media(hover:hover) {
+  .segments button:hover,.more-settings:hover {color:var(--accent)}
+  .choice-list label:hover > span {background-color:#ffffff10}
+  .primary-action:enabled:hover {filter:brightness(1.08)}
+  .primary-action:enabled:hover svg {transform:translateX(4px)}
+}
+@media(max-height:800px), (max-width:1060px) {
+  .room-form {--pad:18px;--spacing:12px;--form-size:14px;--row:42px;--label:13px}
+  .segments button {min-height:54px;font-size:16px}
+  .room-form legend,.bot-label {margin-bottom:6px}
+  .levels label>span {min-height:56px;gap:5px}
+  .hint {margin-top:6px;font-size:12px}
+  .setup-actions {gap:6px}
+  .more-settings {min-height:40px}
+  .primary-action {min-height:50px}
+}
+@media(max-width:760px), (max-width:1024px) and (orientation:portrait), (max-height:690px) {
+  .room-form {--pad:14px;--spacing:10px;--row:40px}
+  .segments button {min-height:48px}
+  .room-form .player-name {grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:14px}
+  .field input {font-size:16px}
+  .levels label>span {flex-direction:row;min-height:42px}
+  .bars {height:14px;gap:2px}
+  .bars i {width:3px}
+  .choice-list {gap:6px}
+  .setup-actions {gap:3px}
+  .more-settings {min-height:40px}
+  .primary-action {min-height:48px}
+}
+@media(max-width:345px) {
+  .room-form {--pad:10px}
+  .choice-list label>span {gap:4px}
+  .bot-count {font-size:12px}
+  .levels label>span {flex-direction:column;min-height:49px}
+}
+@media(max-width:760px) and (orientation:portrait), (orientation:landscape) and (max-height:540px) and (min-width:560px) {
+  .room-form legend {float:left;line-height:var(--row);margin:0 10px 0 0}
+  .room-form .player-name {column-gap:10px}
+  .choice-list label>span {gap:5px}
+  .mode-choice svg {display:none}
+  .setup-actions {
+    display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;
+    position:sticky;bottom:0;z-index:1;background:#141d27;
+    padding:8px var(--pad) max(10px,env(safe-area-inset-bottom));
+    margin:0 calc(-1 * var(--pad)) calc(-1 * var(--pad));border-radius:0 0 14px 14px;border-top:1px solid var(--line);
+  }
+  .form-error {grid-area:1/1/2/-1}
+  .more-settings {border:0;gap:5px}
+  .more-settings small,.more-settings svg:last-child {display:none}
+  .primary-action {gap:6px;letter-spacing:0;font-size:16px;min-height:46px}
+  .room-form {scroll-margin-bottom:75px}
+  .room-form :is(button,input,select) {scroll-margin-block-end:78px}
+}
+@media(max-width:480px) and (max-height:820px) and (orientation:portrait) {
+  .room-form {--spacing:8px;--row:38px}
+  .segments button {min-height:44px;font-size:15px}
+  .hint {margin-top:4px}
+  .bot-label {margin-bottom:5px}
+  .levels label>span {min-height:40px}
+  .setup-actions {padding-top:6px}
+}
+@media(orientation:landscape) and (max-height:540px) and (min-width:560px) {
+  .room-form {--spacing:6px;--row:36px;--pad:10px;--label:12px;--form-size:13px}
+  .segments button {min-height:38px;font-size:14px}
+  .setup-fields {justify-content:flex-start}
+  .room-form legend {float:left;line-height:var(--row);margin:0 7px 0 0}
+  .room-form .player-name {column-gap:8px}
+  .room-form .field input {font-size:14px}
+  .choice-list {gap:4px}
+  .choice-list label>span {gap:4px}
+  .choice-list svg {display:none}
+  .levels label>span {min-height:35px}
+  .levels .bars {gap:2px}
+  .bot-label {margin-bottom:4px}
+  .bot-count select {min-height:30px}
+  .hint {margin-top:4px}
+  .setup-actions {gap:7px;padding:4px var(--pad) max(6px,env(safe-area-inset-bottom))}
+  .primary-action {gap:6px;letter-spacing:0;font-size:15px;min-height:42px}
+}
+@media(forced-colors:active) {
+  .choice-list input:checked+span {outline:2px solid Highlight;outline-offset:-4px}
+  .choice-list input:focus-visible+span {outline-offset:1px}
+}

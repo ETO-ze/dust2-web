@@ -58,7 +58,7 @@ export function mountRoomDirectory(section, {
     const card = node('article', 'directory-room', '');
     const details = node('div', 'directory-details', '');
     const name = room.mapNameZh || room.mapName || room.mapId;
-    details.append(node('h3', '', name + ' · ' + modeLabels[room.mode]));
+    details.append(node('h3', '', name + ' · ' + modeLabels[room.mode] + (room.classicFeel ? ' · 经典手感' : '')));
     const seats = room.capacity - room.humans;
     details.append(node('div', 'directory-meta', '房间 ' + room.code + ' · ' + room.humans + ' 名玩家 · '
       + room.bots + ' 名人机 · 可加入 ' + (room.joinable ? seats : 0) + ' 人'));

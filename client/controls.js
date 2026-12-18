@@ -7,7 +7,7 @@ export const CONTROL_ACTIONS = Object.freeze([
   ['fire', '开火', '战斗'], ['altFire', '副攻击 / 开镜', '战斗'], ['reload', '换弹', '战斗'],
   ['primary', '主武器', '武器'], ['secondary', '手枪', '武器'], ['knife', '近战武器', '武器'], ['utility', '切换投掷物', '武器'], ['bomb','C4 炸弹','武器'],
   ['lastWeapon', '上一把使用的武器', '武器'], ['previousWeapon', '切换上一件武器', '武器'], ['nextWeapon', '切换下一件武器', '武器'],
-  ['drop', '丢弃当前枪械', '武器'], ['buy', '购买菜单', '界面'], ['inspect', '检视武器', '界面'], ['interact', '拾取 / 使用 / 安装 / 拆除', '界面'],
+  ['drop', '丢弃当前装备', '武器'], ['buy', '购买菜单', '界面'], ['inspect', '检视武器', '界面'], ['interact', '拾取 / 使用 / 安装 / 拆除', '界面'],
   ['scoreboard', '计分板（按住）', '界面'], ['menu', '游戏菜单', '界面'], ['chatAll','全体聊天','界面'], ['chatTeam','队伍聊天','界面'],
 ].map(([id, label, group]) => Object.freeze({ id, label, group })));
 const ACTIONS = new Map(CONTROL_ACTIONS.map(action => [action.id, action]));

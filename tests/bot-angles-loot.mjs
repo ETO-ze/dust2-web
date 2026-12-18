@@ -51,3 +51,37 @@ test('repeated static preaim points reuse navigation lookup with bounded cache s
  for(let i=0;i<300;i++)assert.deepEqual(standingAimPoint(room,{x:0,y:1.62,z:-8}),{x:0,y:1.62,z:-8});assert.equal(calls,1);
  for(let i=0;i<1200;i++)standingAimPoint(room,{x:i,y:1.62,z:-8});assert.ok(room.botAnchorCache.size<=1024);
 });
+
+test('an occupied sidestep is skipped without checking any unseen opponents',()=>{
+ const {room,a,b}=roomFixture();
+ room.round.phase='live';
+ Object.assign(a,createPlayerState(),{alive:true,grounded:true,team:'T',botAI:{strafe:1}});
+ Object.assign(b,createPlayerState({x:1.1}),{alive:true,grounded:true,team:'T'});
+ room.visibleToBot=from=>from.x>.8;
+ const watch={x:0,y:1.62,z:-14};
+ assert.equal(botPeek(room,a,{yaw:0},watch,false),false);
+ assert.equal(a.botAI.peek??null,null);
+ b.team='CT';
+ Object.defineProperty(b,'x',{get(){throw Error('hidden opponent should not be sampled');}});
+ a.botAI.nextPeekAt=0;
+ assert.equal(botPeek(room,a,{yaw:0},watch,false),true);
+});
+test('a blocked sidestep gives movement back promptly and respects normal pause phases',()=>{
+ for(const phase of ['back','out','return','wait']){
+  const {room,a,advance}=roomFixture();
+  room.round.phase='live';
+  const side={x:1.12,y:0,z:0},now=room.clock();
+  const peek={home:side,out:side,phase,expires:now+6500,until:now+1100};
+  Object.assign(a,createPlayerState(),{alive:true,grounded:true,botAI:{peek}});
+  for(let i=0;i<19;i++){
+   botPeek(room,a,{yaw:0,fire:false},null,false);
+   advance(1000/30);
+  }
+  if(phase==='wait')assert.equal(a.botAI.peek,peek);
+  else{
+   assert.equal(a.botAI.peek,null);
+   assert.ok(a.botAI.nextPeekAt>room.clock());
+   assert.equal(a.botAI.peekCompleted,undefined);
+  }
+ }
+});

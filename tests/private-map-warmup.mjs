@@ -27,3 +27,18 @@ test('render failure restores camera and renderer; graphics loss fails before up
  const lost=fixture();lost.args.renderer.getContext=()=>({isContextLost:()=>true});
  await assert.rejects(warmPrivateMap(lost.args),/显卡/);assert.equal(lost.log.length,0);
 });
+
+test('mobile prepares hidden directions in a small viewport and restores it before every yield or error',async()=>{
+ for(const fail of [false,true]){
+  const f=fixture(),r=f.args.renderer,base=[2,4,938,405],active=[...base],views=[];
+  r.getViewport=v=>v.set(...active);
+  r.setViewport=(...args)=>active.splice(0,4,...(args[0]?.isVector4?args[0].toArray():args));
+  r.render=()=>{views.push([...active]);if(fail&&views.length===5)throw Error('interrupted');};
+  const run=warmPrivateMap({...f.args,mobile:true,yieldFrame:async()=>assert.deepEqual(active,base)});
+  if(fail)await assert.rejects(run,/interrupted/);else await run;
+  assert.deepEqual(views.slice(0,2),[base,base]);
+  assert(views.slice(2).every(([x,y,w,h])=>w>0&&w<=64&&h>0&&h<=64));
+  assert.deepEqual(active,base);
+  assert.equal(f.rotation.y,.4);
+ }
+});

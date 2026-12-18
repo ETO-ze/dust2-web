@@ -54,6 +54,18 @@ export function applySandstoneStudy(material) {
         #ifdef USE_COLOR_ALPHA
           pane=vColor.rgb;
         #endif
+        // New A Long arches store signed world normals scaled by ambient
+        // light in the colour attribute. The older 40/41 meshes keep RGB.
+        vec3 drCarvedNormal=vec3(0.);
+        if(tag==140. || tag==141.) {
+          vec3 packedAxis=2.*pane-1.;
+          float contact=length(packedAxis);
+          drCarvedNormal=packedAxis/max(contact,1.e-5);
+          normalAxis=abs(drCarvedNormal);
+          vec3 pigment=tag==140.?vec3(.361,.318,.243):vec3(.310,.286,.247);
+          diffuseColor.rgb=pigment*clamp(contact,.56,1.);
+          tag-=100.;
+        }
         vec2 st=vec2(pane.x,1.-pane.y)*(236./512.);
         vec2 gx=dFdx(st),gy=dFdy(st);
         if(tag==1. && sn.y < .25*max(sn.x,sn.z)) {

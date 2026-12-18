@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>装备核对清单 · DUSKRAIN</title>
+<style>
+*{box-sizing:border-box}
+:root{--line:#2f404b;--muted:#a6b6c1;--gold:#efc681;--green:#8ddac0;--panel:#15222d}
+body{margin:0;color:#f2f5f7;background:#0d171f;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1300px;padding:30px clamp(16px,4vw,60px) 60px;margin:auto}
+header,nav,.row,.pager,.filters{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header{padding:0 0 20px;border-bottom:1px solid var(--line);justify-content:space-between}
+.logo{font-size:18px;font-weight:900;letter-spacing:.12em;color:var(--gold)}
+small,.sub,.pager,#count,p{color:var(--muted)}
+h1{font-size:clamp(26px,4vw,44px);letter-spacing:.02em;line-height:1.2;margin:28px 0 8px}
+p{margin:5px 0 18px}a{color:var(--gold);text-underline-offset:4px;font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0}
+article{border:1px solid var(--line);padding:18px 20px;background:var(--panel);border-radius:8px}
+article span{display:block;font-size:13px;color:var(--muted)}
+article b{display:inline-block;line-height:1.4;font-size:32px;padding-right:8px;color:var(--green)}
+button,input,select{font:inherit;color:inherit;border:1px solid #42535f;border-radius:5px;background:#182733;padding:8px 13px}
+button{cursor:pointer}button:hover{border-color:var(--gold)}button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true]{background:var(--gold);color:#161d23;border-color:var(--gold);font-weight:700}
+:focus-visible{outline:3px solid #f5cf93;outline-offset:2px}
+nav{gap:18px}.filters{margin:15px 0}input{flex:1;min-width:210px}
+#count{font-size:13px;margin-left:auto}
+.table{overflow:auto;max-height:63vh;border:1px solid var(--line);border-radius:7px}
+table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}
+td,th{padding:12px 15px;vertical-align:middle;min-width:92px}
+th{position:sticky;top:0;font-weight:600;color:#cad6dc;background:#1c2b37}
+td{border-top:1px solid var(--line)}td:first-child{min-width:205px}td:last-child{min-width:168px}
+td:nth-child(2){min-width:135px;overflow-wrap:anywhere}tr:hover{background:#15222d}
+.sub{display:block;font-size:12px;overflow-wrap:anywhere}
+.yes{color:var(--green)}.no{color:#eab58c}.alias{color:#9ac6e8}
+.pager{padding:15px 0;justify-content:flex-end}.pager span{margin-right:auto}
+footer{border-top:1px solid var(--line);padding:16px 0 0}footer p{margin:14px 0;font-size:13px}
+@media(max-width:650px){main{padding-top:15px}.cards{grid-template-columns:repeat(2,1fr);gap:5px}article{padding:9px}article b{font-size:23px}article span{font-size:11px}button,input,select{padding:7px 9px;font-size:13px}.row{gap:6px}#count{width:100%}.filters input{flex-basis:100%}select{max-width:100%}td,th{padding:9px}.table{max-height:57vh}nav{gap:12px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="logo">DUSKRAIN</div><small id="rev"></small></header>
+<h1>装备核对清单</h1>
+<p>按模型、涂装编号和音频目录核对项目素材。缺件只列在清单里。</p>
+<div class="cards"></div>
+<div class="row" id="tabs" role="group" aria-label="查看范围">
+<button data-tab="all" aria-pressed="true">全部</button>
+<button data-tab="ready" aria-pressed="false">可以使用</button>
+<button data-tab="missing" aria-pressed="false">缺件</button>
+<button data-tab="blue" aria-pressed="false">淬火</button>
+<button data-tab="alias" aria-pressed="false">共用编号</button>
+<span id="count" role="status"></span>
+</div>
+<div class="filters">
+<input type="search" placeholder="搜索中英文名、编号、模型或缺件原因" aria-label="搜索清单">
+<select id="kind" aria-label="装备类别"><option value="">全部类别</option></select>
+<select id="model" aria-label="型号"><option value="">全部型号</option></select>
+<button id="reset">重置</button>
+</div>
+<div class="table">
+<table><thead><tr><th>装备</th><th>型号或目录</th><th>编号</th><th>状态</th><th>说明</th></tr></thead><tbody></tbody></table>
+</div>
+<div class="pager"><span id="page"></span><button id="prev">上一页</button><button id="next">下一页</button></div>
+<footer>
+<nav aria-label="导出 CSV"><a href="all.csv" download>全部 CSV</a><a href="missing.csv" download>缺件 CSV</a><a href="gloves.csv" download>手套 CSV</a><a href="music.csv" download>音乐盒 CSV</a><a href="patterns.csv" download>淬火编号 CSV</a></nav>
+<p>同一款式的新旧编号只计一次。无崭新版本时采用该款最低磨损。手套按款式核对双手模型和材质，缺模型时优先标记模型。淬火参考编号用于本地蓝色优先投影，与原版图案位置可能有差异。音乐盒缺少菜单曲时，仍可在对局中使用。</p>
+</footer>
+</main>
+<script>
+'use strict';
+const data=/*DATA*/null;
+const $=q=>document.querySelector(q), all=data.rows, size=60;
+const el=(type,text,cls='')=>{const node=document.createElement(type);node.textContent=text;node.className=cls;return node};
+const ready=r=>r.state==='已接入'||r.state==='缺菜单曲';
+const missing=r=>r.state!=='已接入'&&r.state!=='共用外观';
+$('#rev').textContent='本地资源版本  /  '+data.revision.slice(0,12);
+for(const type of ['武器外观','手套','探员','音乐盒']){
+ const list=all.filter(r=>r.kind===type),box=el('article','');
+ box.append(el('b',list.filter(ready).length),el('strong',type));
+ const partial=list.filter(r=>r.state==='缺菜单曲').length;
+ box.append(el('span','缺完整素材 '+list.filter(r=>!ready(r)&&r.state!=='共用外观').length+
+ (partial?' · 缺菜单曲 '+partial:'')));
+ $('.cards').append(box);
+}
+for(const k of new Set(all.map(r=>r.kind)))$('#kind').add(new Option(k,k));
+for(const k of Array.from(new Set(all.filter(r=>['武器外观','手套'].includes(r.kind)).map(r=>r.key))).sort())$('#model').add(new Option(k.replace(/^weapon_/,''),k));
+let page=0,tab='all';
+function render(reset=true){
+ if(reset)page=0;
+ const words=$('input').value.toLowerCase().trim().split(/\s+/);
+ const list=all.filter(r=>(!$('#kind').value||$('#kind').value===r.kind)&&(!$('#model').value||$('#model').value===r.key)&&
+   (tab==='all'||tab==='ready'&&ready(r)||tab==='missing'&&missing(r)||tab==='blue'&&r.seed||tab==='alias'&&r.state==='共用外观')&&
+   words.every(w=>Object.values(r).join(' ').toLowerCase().includes(w)));
+ const pages=Math.max(1,Math.ceil(list.length/size));
+ const body=$('tbody');body.replaceChildren();
+ for(const r of list.slice(page*size,page*size+size)){
+   const tr=el('tr',''),title=el('td',r.title);
+   if(r.other&&r.title!==r.other)title.append(el('span',r.other,'sub'));
+   const model=el('td',r.key.replace(/^weapon_/,''));
+   model.append(el('span',r.kind,'sub'));
+   const note=el('td',r.detail);
+   if(r.local)note.append(el('span',r.local,'sub'));
+   tr.append(title,model,el('td',r.ref),el('td',r.state,missing(r)?'no':ready(r)?'yes':'alias'),note);
+   body.append(tr);
+ }
+ if(!list.length){const tr=el('tr',''),td=el('td','没有匹配项，请调整筛选条件。');td.colSpan=5;tr.append(td);body.append(tr)}
+ $('.table').scrollTop=0;$('#count').textContent=list.length+' 条记录';
+ $('#page').textContent='第 '+(page+1)+' / '+pages+' 页';
+ $('#prev').disabled=page===0;$('#next').disabled=page>=pages-1;
+ for(const button of document.querySelectorAll('[data-tab]'))button.setAttribute('aria-pressed',String(tab===button.dataset.tab));
+}
+$('#tabs').onclick=e=>{if(e.target.dataset.tab){tab=e.target.dataset.tab;render()}};
+$('input').oninput=()=>render();
+$('#kind').onchange=()=>{$('#model').value='';render()};
+$('#model').onchange=()=>{if($('#model').value)$('#kind').value=all.find(r=>r.key===$('#model').value).kind;render()};
+$('#reset').onclick=()=>{$('input').value=$('#kind').value=$('#model').value='';tab='all';render()};
+$('#prev').onclick=()=>{page--;render(false)};$('#next').onclick=()=>{page++;render(false)};
+render();
+</script>
+</body>
+</html>

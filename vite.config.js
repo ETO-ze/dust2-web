@@ -2,8 +2,9 @@ import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import {fileURLToPath} from 'node:url';
 import {teamReviewAssets} from './scripts/bots/team-review-assets.mjs';
+import {effectPackPlugin} from './scripts/effect-pack.mjs';
 export default defineConfig({
-  plugins: [vue(),teamReviewAssets()],
+  plugins: [vue(),teamReviewAssets(),effectPackPlugin()],
   experimental: { renderBuiltUrl(file, {hostType, hostId}) {
     if (hostType === 'html' && hostId.endsWith('mode-ui/index.html')) return '/perf/' + file;
     return {relative:true};

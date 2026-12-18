@@ -178,3 +178,74 @@ test('root HOME and index navigation still update the complete lobby cache',asyn
  }
  f.routes.clear();assert.match(await(await f.dispatch('index.html','navigate')).text(),/Updated index.html/);
 });
+
+async function effectFixture(t){
+ const f=await assetFixture(t);
+ const {effectIndex}=await import('../shared/effect-pack.js');
+ const bodies=new Map();
+ const files=['cue-a','cue-b','cue-a'].map((body,i)=>{
+  const path='assets/audio/cs2/sample-'+i+'.mp3';
+  f.routes.set('/'+path,body);
+  bodies.set(sha(body),body);
+  return {path,sha256:sha(body),bytes:body.length,group:'audio'};
+ });
+ f.routes.set('/assets/asset-manifest.json',JSON.stringify({files}));
+ const plan=effectIndex(files),source=[...plan.index.keys()].map(id=>bodies.get(id)).join('');
+ const url='/assets/dusk-fx-'+sha(source).slice(0,8)+'.bin';
+ f.routes.set(url,source);
+ const meta={content:'fx1:'+sha(plan.fingerprint)+':'+sha(source),hasAttribute:()=>false};
+ document.querySelector=name=>name==='meta[name="dusk-effects"]'?meta:null;
+ return {...f,files,plan,source,url,meta};
+}
+test('shared sound pack deduplicates aliases, reads slices, survives a cold map change and is counted once',async t=>{
+ const f=await effectFixture(t);
+ assert.equal(f.plan.index.size,2);
+ for(let i=0;i<2;i++){
+  const api=await f.load();let last;
+  await api.downloadAssets({onProgress:x=>last=x});
+  assert.equal(last.complete,3);assert.equal(last.bytes,last.total);
+  api.releaseDownloads();
+  for(const file of f.files){
+   const res=await api.fetchCachedAsset(file.path);
+   assert.equal(res.headers.get('content-type'),'audio/mpeg');
+   assert.equal(sha(await res.text()),file.sha256);
+  }
+  const stats=await api.getAssetCacheStats();
+  assert.equal(stats.bytes,f.source.length);
+  assert.equal(stats.complete,true);
+  assert.equal(stats.baseCount,3);assert.equal(stats.count,1);
+ }
+ assert.equal(f.requests.filter(r=>r.endsWith('.bin')).length,1);
+ assert.equal(f.requests.some(r=>new URL(r).pathname.endsWith('.mp3')),false);
+});
+test('a corrupted effect block cannot replace a cue and falls back to verified individual objects',async t=>{
+ const f=await effectFixture(t);
+ f.routes.set(f.url,'x'.repeat(f.source.length));
+ const api=await f.load();let last;
+ await api.downloadAssets({onProgress:x=>last=x});
+ assert.equal(last.bytes,last.total);
+ assert.equal(f.requests.filter(r=>new URL(r).pathname.endsWith('.mp3')).length,2);
+ for(const file of f.files)assert.equal(sha(await (await api.fetchCachedAsset(file.path)).text()),file.sha256);
+ assert.equal((await api.getAssetCacheStats()).count,2);
+ api.releaseDownloads();
+});
+test('stale sound index is skipped and custom music is never added to a sound block',async t=>{
+ const f=await effectFixture(t);
+ f.meta.content=f.meta.content.replace(sha(f.plan.fingerprint),'0'.repeat(64));
+ const api=await f.load();
+ await api.downloadAssets();
+ api.releaseDownloads();
+ assert.equal(f.requests.some(r=>r.endsWith('.bin')),false);
+ const {effectIndex}=await import('../shared/effect-pack.js');
+ assert.equal(effectIndex([{...f.files[0],path:'assets/audio/music/kit.mp3'}]),null);
+ assert.equal(effectIndex([{...f.files[0],path:'assets/audio/../../bad.mp3'}]),null);
+});
+test('a full storage quota does not discard a verified in-memory sound pack',async t=>{
+ const f=await effectFixture(t);
+ const cache=await f.caches.open('dust2-assets-v1:/');
+ cache.put=async()=>{throw Error('quota');};
+ const api=await f.load();await api.downloadAssets();
+ assert.equal(await (await api.fetchCachedAsset(f.files[1].path)).text(),'cue-b');
+ assert.equal(f.requests.some(r=>new URL(r).pathname.endsWith('.mp3')),false);
+ assert.equal((await api.getAssetCacheStats()).complete,false);
+});

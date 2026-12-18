@@ -28,7 +28,7 @@ async function reveal() {
   const el = rail.value,
     card = el?.querySelector('[aria-pressed=true]');
   if (!card) return;
-  const offset = card.offsetLeft - el.offsetLeft;
+  const offset = card.offsetLeft;
   if (offset < el.scrollLeft) el.scrollLeft = offset;
   else if (offset + card.offsetWidth > el.scrollLeft + el.clientWidth)
     el.scrollLeft = offset + card.offsetWidth - el.clientWidth;
@@ -61,12 +61,11 @@ function fallback(e, id) {
   <section class="map-pool">
     <header class="section-title">
       <div>
-        <Icon name="map" :size="22" />
-        <h2>地图池</h2>
+        <h2>选择地图</h2>
         <span class="count">{{ filtered.length }}</span>
       </div>
-      <div class="rail-controls">
-        <label class="filter"><input type="checkbox" v-model="pairsOnly" /><i></i>仅双画质</label>
+      <div class="rail-controls" :class="{ fixed: !left && !right }">
+        <label class="filter" v-if="maps.some(m => m.qualityURL) && maps.some(m => !m.qualityURL)"><input type="checkbox" v-model="pairsOnly" /><i></i>有高清材质</label>
         <button
           type="button"
           class="round"
@@ -90,7 +89,7 @@ function fallback(e, id) {
     <div class="map-rail" ref="rail" @scroll.passive="bounds" role="group" aria-label="选择对战地图">
       <button
         v-for="map in filtered"
-        :key="map.id"
+        type="button" :key="map.id"
         class="map-card"
         :data-map="map.id"
         :aria-pressed="selected === map.id"
@@ -98,7 +97,7 @@ function fallback(e, id) {
       >
         <span class="card-photo"
           ><img
-            :src="previewURL(images[map.id]?.thumbnail) || '/perf/radars/' + map.id + '.png'"
+            :src="previewURL(images[map.id]?.tile) || previewURL(images[map.id]?.thumbnail) || '/perf/radars/' + map.id + '.png'"
             alt=""
             loading="lazy"
             @error="fallback($event, map.id)" /><i v-if="selected === map.id"

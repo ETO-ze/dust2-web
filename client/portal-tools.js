@@ -7,7 +7,8 @@ import { viewportSize } from '../shared/video-settings.js';
 import { preferences } from './persistence.js';
 import { initDownloadOrigin } from './download-origin.js';
 import { notifyPortal } from './portal-bridge.js';
-import { entryRenderQuality, saveRenderQuality } from './map-style.js';
+import { savedResolution } from '../shared/render-quality.js';
+import { defaultQuality, entryRenderQuality, saveRenderQuality } from './map-style.js';
 
 const query = new URLSearchParams(location.search);
 const active = query.get('panel');
@@ -24,7 +25,7 @@ async function inventory(panel) {
     import('./skin-menu.js'),
     import('./loadout-menu.js'),
   ]);
-  const skins = new SkinMenu({ onEquip: async () => {}, onLoadout: () => armory.open() });
+  const skins = new SkinMenu({ getTeam: () => team, onEquip: async () => {}, onLoadout: () => armory.open() });
   const armory = new LoadoutMenu({
     getSkins: () => skins.loadout,
     onSaved: () => {},
@@ -32,9 +33,10 @@ async function inventory(panel) {
     canEdit: () => true,
     onApply: async () => {},
   });
-  (panel === 'skins' ? skins : armory).open();
+  if (panel === 'gloves') skins.gloves.open(team);
+  else (panel === 'skins' ? skins : armory).open();
 }
-async function settings(panel) {
+async function settings() {
   const [
     { GameControls },
     { mountSettings },
@@ -66,7 +68,8 @@ async function settings(panel) {
     entryRenderQuality(
       preferences.getItem('dust2.quality.v2'),
       mapConfig(),
-      preferences.readJSON('dust2.cs-settings.v1').renderQualityByStyle
+      preferences.readJSON('dust2.cs-settings.v1').renderQualityByStyle,
+      record.mapLighting === 'classic' ? 'low' : defaultQuality()
     );
   const current = {
     sensitivity: 1,
@@ -80,6 +83,7 @@ async function settings(panel) {
     crosshair: savedCrosshair(record.crosshair),
     viewmodel: normalizeViewmodel(record.viewmodel),
     quality: renderDetail(),
+    resolution: savedResolution(record),
     brightness: Number(preferences.getItem('dust2.brightness') || 100),
     botDifficulty: normalizeBotDifficulty(record.botDifficulty),
   };
@@ -96,22 +100,23 @@ async function settings(panel) {
     controls,
     crosshair: { getViewport: () => viewportSize(innerWidth,innerHeight,current) },
     videoDefaults: { aspect: '4:3', display: 'stretch' },
+    usesFlatMap: () => mode === 'performance',
+    defaultQuality,
     getSettings: () => current,
     onSettings: save,
   });
-  if (query.has('graphics')) {
+  if (query.get('dual') === '1') {
     const row = document.createElement('label');
     row.className = 'config-row';
     row.innerHTML =
-      '地图画面<select aria-label="地图画面"><option value="performance">高帧率</option><option value="quality">高画质</option></select>';
+      '地图资源<select aria-label="地图资源"><option value="performance">标准包</option><option value="quality">高清材质包</option></select>';
     const select = row.querySelector('select');
     select.value = mode;
-    select.options[1].disabled = query.get('dual') !== '1';
-    ui.element.querySelector('[data-panel=video] h3').after(row);
+    ui.element.querySelector('.quality-hint').after(row);
     select.onchange = () => {
       mode = select.value;
       current.quality = renderDetail();
-      ui.element.querySelector('#cs-quality').value = current.quality;
+      ui.videoRefresh();
       notifyPortal('graphics', { mode });
     };
   }
@@ -140,13 +145,17 @@ async function settings(panel) {
   const { mountMobileShell } = await import('./mobile-shell.js');
   mountMobileShell({ settingsUI: ui, storage: preferences });
   ui.open();
-  ui.element.querySelector('[data-tab="' + (panel === 'music' ? 'audio' : 'video') + '"]').click();
+  ui.element.querySelector('[data-tab="video"]').click();
 }
 async function open() {
   if (active !== 'credits')
     await initDownloadOrigin({ configURL: '/perf/download-config.json', pageURL: document.baseURI });
-  if (active === 'loadout' || active === 'skins') await inventory(active);
-  else if (active === 'settings' || active === 'music') await settings(active);
+  if (active === 'loadout' || active === 'skins' || active === 'gloves') await inventory(active);
+  else if (active === 'settings') await settings();
+  else if (active === 'music') {
+    const { mountMusicShelf } = await import('./music-shelf.js');
+    mountMusicShelf();
+  }
   else if (active === 'agents') {
     const { AgentMenu } = await import('./agent-menu.js');
     new AgentMenu().open(team);

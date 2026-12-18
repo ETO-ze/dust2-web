@@ -182,6 +182,871 @@
         "source": "sounds/music/isoxo_01/deathcam.vsnd_c",
         "bytes": 144033,
         "sha256": "d7312cbf6fcb77a3edb7629eee15c256288003c0d89783ea01af8099198d9c85"
+      },
+      "menu": {
+        "file": "isoxo_01/mainmenu-4439efc109cc.mp3",
+        "source": "sounds/music/isoxo_01/mainmenu.vsnd_c",
+        "sha256": "4439efc109cc4a0658fbc25c7752edbe6f381110b908262433819f32c4bbb679",
+        "bytes": 3396177,
+        "duration": 198.095238
+      }
+    }
+  },
+  "valve_02": {
+    "id": "valve_02",
+    "artist": "Valve",
+    "name": "全球攻势 · 02",
+    "downloadRequired": true,
+    "cues": {
+      "menu": {
+        "file": "valve_02/mainmenu-2e8cffb7f9d6.mp3",
+        "source": "sounds/music/valve_02/mainmenu.vsnd_c",
+        "sha256": "2e8cffb7f9d6a940d87e945e7d1fa89e440c6a86d75853c318895780b9795cb7",
+        "bytes": 818783,
+        "duration": 51.173938
+      },
+      "roundStart": {
+        "file": "valve_02/startround_01-8b681fcc990a.mp3",
+        "source": "sounds/music/valve_02/startround_01.vsnd_c",
+        "sha256": "8b681fcc990ae4fd57f9906e86e019fb4c92e94c06622ead8dd37feb8c06287a",
+        "bytes": 544601,
+        "duration": 34.037563
+      },
+      "roundWon": {
+        "file": "valve_02/wonround-3810f5a3c288.mp3",
+        "source": "sounds/music/valve_02/wonround.vsnd_c",
+        "sha256": "3810f5a3c288e6db47834c0a1a69f9d53056073b8079a6b1ce5cc17014264207",
+        "bytes": 201039,
+        "duration": 12.564938
+      },
+      "roundLost": {
+        "file": "valve_02/lostround-b40c9954cc2a.mp3",
+        "source": "sounds/music/valve_02/lostround.vsnd_c",
+        "sha256": "b40c9954cc2a7894c5371f32e6fc733b42b549034755faf55e4942b2f990065a",
+        "bytes": 195605,
+        "duration": 12.225313
+      },
+      "mvp": {
+        "file": "valve_02/roundmvpanthem_01-35fe7235ce99.mp3",
+        "source": "sounds/music/valve_02/roundmvpanthem_01.vsnd_c",
+        "sha256": "35fe7235ce99708a1c3b9e9c15cfee7e342bc4210565049b27da3b2ce070bf35",
+        "bytes": 201039,
+        "duration": 12.564938
+      },
+      "matchEnd": {
+        "file": "valve_02/endofmatch-7bfdf36465c0.mp3",
+        "source": "sounds/music/valve_02/endofmatch.vsnd_c",
+        "sha256": "7bfdf36465c056c84c97244d926e88bae3171e362439744c5d927550ef32231a",
+        "bytes": 849691,
+        "duration": 51.135261
+      },
+      "bombPlanted": {
+        "file": "valve_02/bombplanted-f6ff760032e8.mp3",
+        "source": "sounds/music/valve_02/bombplanted.vsnd_c",
+        "sha256": "f6ff760032e870ca3d5f15f9184c0f30466145b1aba1256c36406b6e30283731",
+        "bytes": 607295,
+        "duration": 37.955938
+      },
+      "bombWarning": {
+        "file": "valve_02/bombtenseccount-df30b044d88f.mp3",
+        "source": "sounds/music/valve_02/bombtenseccount.vsnd_c",
+        "sha256": "df30b044d88fa95c7c9bd16f327e557b1eec1d2a3d53fda1a28d412b5d6f99ae",
+        "bytes": 211488,
+        "duration": 13.218
+      },
+      "roundWarning": {
+        "file": "valve_02/roundtenseccount-48ca4278aa3b.mp3",
+        "source": "sounds/music/valve_02/roundtenseccount.vsnd_c",
+        "sha256": "48ca4278aa3b9bc5545f29dcaf80a8b8a53e8b6c397b16c19c483054b4066223",
+        "bytes": 317649,
+        "duration": 19.853063
+      },
+      "death": {
+        "file": "valve_02/deathcam-ccad22795bf2.mp3",
+        "source": "sounds/music/valve_02/deathcam.vsnd_c",
+        "sha256": "ccad22795bf2cc7007ab9b61a522f05fb18a365ac9762f43a1751b6da2609c5c",
+        "bytes": 55589,
+        "duration": 3.474313
+      }
+    }
+  },
+  "troelsfolmann_01": {
+    "id": "troelsfolmann_01",
+    "artist": "Troels Folmann",
+    "name": "超爆话筒",
+    "downloadRequired": true,
+    "cues": {
+      "menu": {
+        "file": "troelsfolmann_01/mainmenu-869e6da48999.mp3",
+        "source": "sounds/music/troelsfolmann_01/mainmenu.vsnd_c",
+        "sha256": "869e6da48999bc3b361f437019c9709aa824b73636bbd7b02878d918c914436d",
+        "bytes": 3921712,
+        "duration": 245.107
+      },
+      "roundStart": {
+        "file": "troelsfolmann_01/startround_01-a43bf7965319.mp3",
+        "source": "sounds/music/troelsfolmann_01/startround_01.vsnd_c",
+        "sha256": "a43bf79653198d0c1b587637e3e7e8f0fee38a8310081228938f78814ba8fb28",
+        "bytes": 393718,
+        "duration": 24.607375
+      },
+      "roundWon": {
+        "file": "troelsfolmann_01/wonround-099c4bfdf11c.mp3",
+        "source": "sounds/music/troelsfolmann_01/wonround.vsnd_c",
+        "sha256": "099c4bfdf11c2a8939efb8d5dcd150c8905c4d6443f4d129b8c26c2b45c3520a",
+        "bytes": 152974,
+        "duration": 9.560875
+      },
+      "roundLost": {
+        "file": "troelsfolmann_01/lostround-9c40528e4eee.mp3",
+        "source": "sounds/music/troelsfolmann_01/lostround.vsnd_c",
+        "sha256": "9c40528e4eeee3f7e45d16bf33af7db7015fa46696959c1b1df3c8b34c85ad25",
+        "bytes": 218593,
+        "duration": 13.662063
+      },
+      "mvp": {
+        "file": "troelsfolmann_01/roundmvpanthem_01-106e0dc13a71.mp3",
+        "source": "sounds/music/troelsfolmann_01/roundmvpanthem_01.vsnd_c",
+        "sha256": "106e0dc13a71d9730135be8fc7b9182cb00aa9b551b1a8001963169f3bc5a840",
+        "bytes": 157989,
+        "duration": 9.874313
+      },
+      "matchEnd": {
+        "file": "troelsfolmann_01/endofmatch-ad1949a5d60f.mp3",
+        "source": "sounds/music/troelsfolmann_01/endofmatch.vsnd_c",
+        "sha256": "ad1949a5d60ff7e8d8b3f4028b18b5baa74c167ee8bf8ea9e4b77f8aef35239c",
+        "bytes": 1155574,
+        "duration": 53.647597
+      },
+      "bombPlanted": {
+        "file": "troelsfolmann_01/bombplanted-ac494a4da538.mp3",
+        "source": "sounds/music/troelsfolmann_01/bombplanted.vsnd_c",
+        "sha256": "ac494a4da5385b802e45a563df17b133b663ccb69e4c519ac17060a7b55741e8",
+        "bytes": 581800,
+        "duration": 36.3625
+      },
+      "bombWarning": {
+        "file": "troelsfolmann_01/bombtenseccount-a8672aacddc8.mp3",
+        "source": "sounds/music/troelsfolmann_01/bombtenseccount.vsnd_c",
+        "sha256": "a8672aacddc849b930573e2d30dc2389be91345f8e24005d453c37522d0bd4c7",
+        "bytes": 238237,
+        "duration": 14.889813
+      },
+      "roundWarning": {
+        "file": "troelsfolmann_01/roundtenseccount-77080356cbb1.mp3",
+        "source": "sounds/music/troelsfolmann_01/roundtenseccount.vsnd_c",
+        "sha256": "77080356cbb1ac902c1e4e6e26baf8fc89c1e35a57b2bacc503be99358657765",
+        "bytes": 196859,
+        "duration": 12.303688
+      },
+      "death": {
+        "file": "troelsfolmann_01/deathcam-c6c53ed9ce63.mp3",
+        "source": "sounds/music/troelsfolmann_01/deathcam.vsnd_c",
+        "sha256": "c6c53ed9ce6352056d716733805db69a0a8ce73f87e97bbb171420fd3f5d939c",
+        "bytes": 63530,
+        "duration": 3.970625
+      }
+    }
+  },
+  "twinatlantic_01": {
+    "id": "twinatlantic_01",
+    "artist": "Twin Atlantic",
+    "name": "GLA",
+    "downloadRequired": true,
+    "cues": {
+      "menu": {
+        "file": "twinatlantic_01/mainmenu-002c8cacf6fd.mp3",
+        "source": "sounds/music/twinatlantic_01/mainmenu.vsnd_c",
+        "sha256": "002c8cacf6fd0aea27bff85241594d95eac76765c08174c6e86a4eae33bb33e8",
+        "bytes": 3584837,
+        "duration": 224.052313
+      },
+      "roundStart": {
+        "file": "twinatlantic_01/startround_01-da1792e2807e.mp3",
+        "source": "sounds/music/twinatlantic_01/startround_01.vsnd_c",
+        "sha256": "da1792e2807eaac4e2bfd5741384e03f764ee9db92eb1724678ed91a98bebae5",
+        "bytes": 316814,
+        "duration": 19.800875
+      },
+      "roundWon": {
+        "file": "twinatlantic_01/wonround-9bfb78c47b70.mp3",
+        "source": "sounds/music/twinatlantic_01/wonround.vsnd_c",
+        "sha256": "9bfb78c47b7040ad3d001a841f4c21f5a21578b9412982b37df5e29a4b9fd8e3",
+        "bytes": 167184,
+        "duration": 10.449
+      },
+      "roundLost": {
+        "file": "twinatlantic_01/lostround-1372a1831ca5.mp3",
+        "source": "sounds/music/twinatlantic_01/lostround.vsnd_c",
+        "sha256": "1372a1831ca54968b0cc20a8e73397f47ae02c7dca33da602db7f7dc18c92679",
+        "bytes": 168856,
+        "duration": 10.5535
+      },
+      "mvp": {
+        "file": "twinatlantic_01/roundmvpanthem_01-ccac137c40ea.mp3",
+        "source": "sounds/music/twinatlantic_01/roundmvpanthem_01.vsnd_c",
+        "sha256": "ccac137c40eab3dd255b88d2db432697ea9e66f16600f8e6664c6b4289f6ee56",
+        "bytes": 132911,
+        "duration": 8.306938
+      },
+      "matchEnd": {
+        "file": "twinatlantic_01/endofmatch-87fd2a72ce6f.mp3",
+        "source": "sounds/music/twinatlantic_01/endofmatch.vsnd_c",
+        "sha256": "87fd2a72ce6ff6108de8e46cc993b5eb724b33ebad15986c34a7b2c7f446572b",
+        "bytes": 1000629,
+        "duration": 49.82988
+      },
+      "bombPlanted": {
+        "file": "twinatlantic_01/bombplanted-0d99ca6670f9.mp3",
+        "source": "sounds/music/twinatlantic_01/bombplanted.vsnd_c",
+        "sha256": "0d99ca6670f9b0638aad9396c78b8473b8b709c27d0bd5500d58331844f1cfad",
+        "bytes": 598936,
+        "duration": 37.4335
+      },
+      "bombWarning": {
+        "file": "twinatlantic_01/bombtenseccount-817d1f76f7c1.mp3",
+        "source": "sounds/music/twinatlantic_01/bombtenseccount.vsnd_c",
+        "sha256": "817d1f76f7c1ec13f7a53c241cfa17343f7910f0f75eabaf2443d31d325b4c0f",
+        "bytes": 193098,
+        "duration": 12.068625
+      },
+      "roundWarning": {
+        "file": "twinatlantic_01/roundtenseccount-5890891cd67b.mp3",
+        "source": "sounds/music/twinatlantic_01/roundtenseccount.vsnd_c",
+        "sha256": "5890891cd67bf9f8deedde165b90ccea8ca4b9237efe1b2bf71b9cc05e52b57a",
+        "bytes": 168856,
+        "duration": 10.5535
+      },
+      "death": {
+        "file": "twinatlantic_01/deathcam-6acc40be9f01.mp3",
+        "source": "sounds/music/twinatlantic_01/deathcam.vsnd_c",
+        "sha256": "6acc40be9f010fbb7138bb67a6d72731bdee21a03cbbd07066de5b81d6fa49f7",
+        "bytes": 75233,
+        "duration": 4.702063
+      }
+    }
+  },
+  "treeadams_benbromfield_01": {
+    "id": "treeadams_benbromfield_01",
+    "artist": "Tree Adams & Ben Bromfield",
+    "name": "M.U.D.D. 军团",
+    "downloadRequired": true,
+    "cues": {
+      "menu": {
+        "file": "treeadams_benbromfield_01/mainmenu-bd00d8bbd27c.mp3",
+        "source": "sounds/music/treeadams_benbromfield_01/mainmenu.vsnd_c",
+        "sha256": "bd00d8bbd27c6843dca2341a290f67799953238f504de184d7b709f8f825b96c",
+        "bytes": 3131769,
+        "duration": 195.735563
+      },
+      "roundStart": {
+        "file": "treeadams_benbromfield_01/startround_01-15dafe3ec3e6.mp3",
+        "source": "sounds/music/treeadams_benbromfield_01/startround_01.vsnd_c",
+        "sha256": "15dafe3ec3e6e85e076fe33e9e48d7369630824157a50f24da9379028c63a39e",
+        "bytes": 423811,
+        "duration": 26.488188
+      },
+      "roundWon": {
+        "file": "treeadams_benbromfield_01/wonround-2d9060c04cfa.mp3",
+        "source": "sounds/music/treeadams_benbromfield_01/wonround.vsnd_c",
+        "sha256": "2d9060c04cfaa4ac4ef65543ac76011dfef33587d1cf402b61adab4ce9172f18",
+        "bytes": 167602,
+        "duration": 10.475125
+      },
+      "roundLost": {
+        "file": "treeadams_benbromfield_01/lostround-90c73be10c7c.mp3",
+        "source": "sounds/music/treeadams_benbromfield_01/lostround.vsnd_c",
+        "sha256": "90c73be10c7c268b52bf27e76390d36decf31de89b4ebdc4c71875a9cde85c55",
+        "bytes": 144614,
+        "duration": 9.038375
+      },
+      "mvp": {
+        "file": "treeadams_benbromfield_01/roundmvpanthem_01-bec4e2dd24ed.mp3",
+        "source": "sounds/music/treeadams_benbromfield_01/roundmvpanthem_01.vsnd_c",
+        "sha256": "bec4e2dd24edaf95d55f806e6a5ed6f18602a93dd8a909b1e5aff562c8c54fb9",
+        "bytes": 154227,
+        "duration": 9.639188
+      },
+      "matchEnd": {
+        "file": "treeadams_benbromfield_01/endofmatch-e15e140b4e5c.mp3",
+        "source": "sounds/music/treeadams_benbromfield_01/endofmatch.vsnd_c",
+        "sha256": "e15e140b4e5c9184e87d15978a3e5b8146ec5e3bc674f410daf4ffab16f34e01",
+        "bytes": 1200261,
+        "duration": 51.874874
+      },
+      "bombPlanted": {
+        "file": "treeadams_benbromfield_01/bombplanted-839b40884523.mp3",
+        "source": "sounds/music/treeadams_benbromfield_01/bombplanted.vsnd_c",
+        "sha256": "839b40884523249990a9795203e562c3009adcf7797ce57292956afbddca505c",
+        "bytes": 620252,
+        "duration": 38.76575
+      },
+      "bombWarning": {
+        "file": "treeadams_benbromfield_01/bombtenseccount-448564f73703.mp3",
+        "source": "sounds/music/treeadams_benbromfield_01/bombtenseccount.vsnd_c",
+        "sha256": "448564f737036b5248b8959a0d43716952904bb402ef1215d39da59d50a301d7",
+        "bytes": 197277,
+        "duration": 12.329813
+      },
+      "roundWarning": {
+        "file": "treeadams_benbromfield_01/roundtenseccount-81a1da3b41cc.mp3",
+        "source": "sounds/music/treeadams_benbromfield_01/roundtenseccount.vsnd_c",
+        "sha256": "81a1da3b41cc154429f5b2e5094e2af94897b4de54eda3f1c13f0e92811468a1",
+        "bytes": 209398,
+        "duration": 13.087375
+      },
+      "death": {
+        "file": "treeadams_benbromfield_01/deathcam-de29fd0f2450.mp3",
+        "source": "sounds/music/treeadams_benbromfield_01/deathcam.vsnd_c",
+        "sha256": "de29fd0f24502c61c87663f31ef58543e3876f220421ddf816a94cbd11a09bf8",
+        "bytes": 102818,
+        "duration": 6.426125
+      }
+    }
+  },
+  "timhuling_01": {
+    "id": "timhuling_01",
+    "artist": "Tim Huling",
+    "name": "新黑色电影",
+    "downloadRequired": true,
+    "cues": {
+      "menu": {
+        "file": "timhuling_01/mainmenu-c1803937fb74.mp3",
+        "source": "sounds/music/timhuling_01/mainmenu.vsnd_c",
+        "sha256": "c1803937fb74005b1ea7d31404c1a61805ee1f5e658f8bddad4f566193fd6da1",
+        "bytes": 2320928,
+        "duration": 145.058
+      },
+      "roundStart": {
+        "file": "timhuling_01/startround_01-eea3be6a8fab.mp3",
+        "source": "sounds/music/timhuling_01/startround_01.vsnd_c",
+        "sha256": "eea3be6a8fab8811769194257deebdca07a15c297d5a625c46db68b8d51f4122",
+        "bytes": 297587,
+        "duration": 18.599188
+      },
+      "roundWon": {
+        "file": "timhuling_01/wonround-444e730254b7.mp3",
+        "source": "sounds/music/timhuling_01/wonround.vsnd_c",
+        "sha256": "444e730254b7510fc9e31ec51bb5d2eda2733c4419379dc97f7f04c69a15c9af",
+        "bytes": 145868,
+        "duration": 9.11675
+      },
+      "roundLost": {
+        "file": "timhuling_01/lostround-25adb6657c84.mp3",
+        "source": "sounds/music/timhuling_01/lostround.vsnd_c",
+        "sha256": "25adb6657c8442eba1ec73042ebba31ce6ea3b1479658e3c5d93eb340d31504f",
+        "bytes": 141271,
+        "duration": 8.829438
+      },
+      "mvp": {
+        "file": "timhuling_01/roundmvpanthem_01-7e3a87ff3efe.mp3",
+        "source": "sounds/music/timhuling_01/roundmvpanthem_01.vsnd_c",
+        "sha256": "7e3a87ff3efee7507920bf4c07d06f88b4ecda2c18ba55488e8c23e0b73843b5",
+        "bytes": 144614,
+        "duration": 9.038375
+      },
+      "matchEnd": {
+        "file": "timhuling_01/endofmatch-e405c479779d.mp3",
+        "source": "sounds/music/timhuling_01/endofmatch.vsnd_c",
+        "sha256": "e405c479779d9aa7ac4e4c7a2a0c783c3565d87bae0c275e109756e0f2ee3918",
+        "bytes": 896112,
+        "duration": 37.946229
+      },
+      "bombPlanted": {
+        "file": "timhuling_01/bombplanted-7dd721574ebc.mp3",
+        "source": "sounds/music/timhuling_01/bombplanted.vsnd_c",
+        "sha256": "7dd721574ebcd420de359649a2edd66bf0187020009fd772238c1839d9f38dc2",
+        "bytes": 726832,
+        "duration": 45.427
+      },
+      "bombWarning": {
+        "file": "timhuling_01/bombtenseccount-a7b621948093.mp3",
+        "source": "sounds/music/timhuling_01/bombtenseccount.vsnd_c",
+        "sha256": "a7b62194809306658f2bb632ef1c2be33ac884adae933b7f37a85e718eee889d",
+        "bytes": 258717,
+        "duration": 16.169813
+      },
+      "roundWarning": {
+        "file": "timhuling_01/roundtenseccount-f90863b7b4ed.mp3",
+        "source": "sounds/music/timhuling_01/roundtenseccount.vsnd_c",
+        "sha256": "f90863b7b4ed17cca52fef0d677ca79e2ad7d42df8747babd29b9aa4bd1504b8",
+        "bytes": 254538,
+        "duration": 15.908625
+      },
+      "death": {
+        "file": "timhuling_01/deathcam-dfd1d24f363c.mp3",
+        "source": "sounds/music/timhuling_01/deathcam.vsnd_c",
+        "sha256": "dfd1d24f363cb98127c7f85f8b0fd1df561a34542369e8849604fd5086912f4b",
+        "bytes": 97803,
+        "duration": 6.112688
+      }
+    }
+  },
+  "valve_01": {
+    "id": "valve_01",
+    "artist": "Valve",
+    "name": "全球攻势 · 01",
+    "downloadRequired": true,
+    "cues": {
+      "menu": {
+        "file": "valve_01/mainmenu-1a72de27c912.mp3",
+        "source": "sounds/music/valve_01/mainmenu.vsnd_c",
+        "sha256": "1a72de27c912b31c2cbeda394db9091f554efde1e131c4285e5cfa08778e8ec4",
+        "bytes": 2061375,
+        "duration": 128.835938
+      },
+      "roundStart": {
+        "file": "valve_01/startround_01-98fb150b4532.mp3",
+        "source": "sounds/music/valve_01/startround_01.vsnd_c",
+        "sha256": "98fb150b4532139d5da53be0eec7b60c28c268f3adcfd66347ba93013f12a861",
+        "bytes": 409600,
+        "duration": 25.6
+      },
+      "roundWon": {
+        "file": "valve_01/wonround-b9aa2d0fd4f6.mp3",
+        "source": "sounds/music/valve_01/wonround.vsnd_c",
+        "sha256": "b9aa2d0fd4f6f40aaeb5b783a32b3a9637be7b00c83de7004f89d4117cc2f6bd",
+        "bytes": 535824,
+        "duration": 33.489
+      },
+      "roundLost": {
+        "file": "valve_01/lostround-21131e68defa.mp3",
+        "source": "sounds/music/valve_01/lostround.vsnd_c",
+        "sha256": "21131e68defa6c07754d8db76d31fed6fa1b0516315e8b241f54b2368872685a",
+        "bytes": 286720,
+        "duration": 17.92
+      },
+      "mvp": {
+        "file": "valve_01/roundmvpanthem_01-90da535369a7.mp3",
+        "source": "sounds/music/valve_01/roundmvpanthem_01.vsnd_c",
+        "sha256": "90da535369a78cd9bfa35cf2e072e2663d96e33413d958b7c7b6c045504ee25d",
+        "bytes": 535824,
+        "duration": 33.489
+      },
+      "matchEnd": {
+        "file": "valve_01/endofmatch-1350893b80a2.mp3",
+        "source": "sounds/music/valve_01/endofmatch.vsnd_c",
+        "sha256": "1350893b80a24e762a170104f4f2cafd5282b9579b3d4764a0ecd3dd0e3d76a9",
+        "bytes": 1091800,
+        "duration": 46.555972
+      },
+      "bombPlanted": {
+        "file": "valve_01/bombplanted-b522c86102bd.mp3",
+        "source": "sounds/music/valve_01/bombplanted.vsnd_c",
+        "sha256": "b522c86102bd640264914e019b75c2a81a027724ec56e8172d897662dd6da428",
+        "bytes": 658286,
+        "duration": 41.142875
+      },
+      "bombWarning": {
+        "file": "valve_01/bombtenseccount-2633d3a5ef91.mp3",
+        "source": "sounds/music/valve_01/bombtenseccount.vsnd_c",
+        "sha256": "2633d3a5ef91cfc047702ef6c34748cdcc6bdd3fda5d2af45a2f1c27ab52b7c4",
+        "bytes": 203965,
+        "duration": 12.747813
+      },
+      "roundWarning": {
+        "file": "valve_01/roundtenseccount-c26271a0f282.mp3",
+        "source": "sounds/music/valve_01/roundtenseccount.vsnd_c",
+        "sha256": "c26271a0f282b4643a73e571f663be8082941a362431ef93d92ed684075a7099",
+        "bytes": 249940,
+        "duration": 15.62125
+      },
+      "death": {
+        "file": "valve_01/deathcam-36a4b48bd76c.mp3",
+        "source": "sounds/music/valve_01/deathcam.vsnd_c",
+        "sha256": "36a4b48bd76ce324e56402a9d5dae1ec9934bd7b41d6e1c9005be841a9b22298",
+        "bytes": 81503,
+        "duration": 5.093938
+      }
+    }
+  },
+  "radcat_01": {
+    "id": "radcat_01",
+    "artist": "Rad Cat",
+    "name": "理由",
+    "downloadRequired": true,
+    "cues": {
+      "menu": {
+        "file": "radcat_01/mainmenu-915327309d91.mp3",
+        "source": "sounds/music/radcat_01/mainmenu.vsnd_c",
+        "sha256": "915327309d9118ac8cfc6f1950ee34a2dafa8d174605160c51a1cf44b40c1975",
+        "bytes": 2973379,
+        "duration": 165.714286
+      },
+      "roundStart": {
+        "file": "radcat_01/startround_01-ffe984bbcab4.mp3",
+        "source": "sounds/music/radcat_01/startround_01.vsnd_c",
+        "sha256": "ffe984bbcab4b365715936ac2021ccb462914136eb24404f912dbf61f93d2aeb",
+        "bytes": 332708,
+        "duration": 15.238095
+      },
+      "roundWon": {
+        "file": "radcat_01/wonround-ea7ce9a88bda.mp3",
+        "source": "sounds/music/radcat_01/wonround.vsnd_c",
+        "sha256": "ea7ce9a88bdac6ec3fd58d5d39f4bf3b34d582e2af0299e6e473bc6851586172",
+        "bytes": 169588,
+        "duration": 9.047619
+      },
+      "roundLost": {
+        "file": "radcat_01/lostround-d6fa0c10b205.mp3",
+        "source": "sounds/music/radcat_01/lostround.vsnd_c",
+        "sha256": "d6fa0c10b2053eade41a1664800520c8d6053d977050eff08ac1b59feba1b199",
+        "bytes": 187756,
+        "duration": 9.52381
+      },
+      "mvp": {
+        "file": "radcat_01/roundmvpanthem_01-0997adfd530f.mp3",
+        "source": "sounds/music/radcat_01/roundmvpanthem_01.vsnd_c",
+        "sha256": "0997adfd530f94eff5d0fec38d8aa30a3f102d85dd6f0a7309cf576812993da7",
+        "bytes": 197344,
+        "duration": 10.47619
+      },
+      "matchEnd": {
+        "file": "radcat_01/endofmatch-e0d8e82e80f4.mp3",
+        "source": "sounds/music/radcat_01/endofmatch.vsnd_c",
+        "sha256": "e0d8e82e80f43929bb20a38e87a49ccaf400055937174bf6c9c3032cb85935bd",
+        "bytes": 876431,
+        "duration": 46.666667
+      },
+      "bombPlanted": {
+        "file": "radcat_01/bombplanted-bbc773b84e05.mp3",
+        "source": "sounds/music/radcat_01/bombplanted.vsnd_c",
+        "sha256": "bbc773b84e0587408923b4520026f39b080918ecc3b9f04f1ecf4d5d39a575ec",
+        "bytes": 520845,
+        "duration": 30.47619
+      },
+      "bombWarning": {
+        "file": "radcat_01/bombtenseccount-f8b5c68b59da.mp3",
+        "source": "sounds/music/radcat_01/bombtenseccount.vsnd_c",
+        "sha256": "f8b5c68b59dabc278095756d30403723df617b9ac743032ee9d502cb22351f94",
+        "bytes": 250027,
+        "duration": 15.238095
+      },
+      "roundWarning": {
+        "file": "radcat_01/roundtenseccount-e5d184414044.mp3",
+        "source": "sounds/music/radcat_01/roundtenseccount.vsnd_c",
+        "sha256": "e5d1844140442baac749fe2f9aeaf35adb2b0108a7e71c26fc1c775de4965b75",
+        "bytes": 286955,
+        "duration": 17.142857
+      },
+      "death": {
+        "file": "radcat_01/deathcam-664f7a5a430a.mp3",
+        "source": "sounds/music/radcat_01/deathcam.vsnd_c",
+        "sha256": "664f7a5a430aca8d92b13266a9e0833c62620f8aeeb5e0ce34ba2ea9b6bdaf48",
+        "bytes": 110546,
+        "duration": 6.428571
+      }
+    }
+  },
+  "health_01": {
+    "id": "health_01",
+    "artist": "HEALTH",
+    "name": "鼠役",
+    "downloadRequired": true,
+    "cues": {
+      "menu": {
+        "file": "health_01/mainmenu-d80bb90d81d9.mp3",
+        "source": "sounds/music/health_01/mainmenu.vsnd_c",
+        "sha256": "d80bb90d81d971a59258e49a216f9c1929333b2c42cb381a6528a24ca352dc69",
+        "bytes": 2417708,
+        "duration": 146.063991
+      },
+      "roundStart": {
+        "file": "health_01/startround_01-c0f0aae1a66f.mp3",
+        "source": "sounds/music/health_01/startround_01.vsnd_c",
+        "sha256": "c0f0aae1a66f18a7223e4bd348741fa61f8e35c7157fa268dfbfdfe0d0ec0edd",
+        "bytes": 330646,
+        "duration": 19.511995
+      },
+      "roundWon": {
+        "file": "health_01/wonround-8e7a842f3808.mp3",
+        "source": "sounds/music/health_01/wonround.vsnd_c",
+        "sha256": "8e7a842f3808e16ac60f249513ab532b938dd44155d6fd4150d11cd490bd5b90",
+        "bytes": 134416,
+        "duration": 8.0
+      },
+      "roundLost": {
+        "file": "health_01/lostround-b7b83e40d7b5.mp3",
+        "source": "sounds/music/health_01/lostround.vsnd_c",
+        "sha256": "b7b83e40d7b5a0b8273f1121af797efdd6864f13d347185fc06d106eda124fab",
+        "bytes": 128853,
+        "duration": 8.063991
+      },
+      "mvp": {
+        "file": "health_01/roundmvpanthem_01-ebe9cdcb7d43.mp3",
+        "source": "sounds/music/health_01/roundmvpanthem_01.vsnd_c",
+        "sha256": "ebe9cdcb7d437fdeb60505d886bf8ea2449ee096a5f2fa9a871c22c955404ad3",
+        "bytes": 157061,
+        "duration": 8.687982
+      },
+      "matchEnd": {
+        "file": "health_01/endofmatch-d79f3f2aee4f.mp3",
+        "source": "sounds/music/health_01/endofmatch.vsnd_c",
+        "sha256": "d79f3f2aee4fecef4482067153bee1c1333aabe67544c4f4f16a502fa7061f92",
+        "bytes": 957265,
+        "duration": 57.520816
+      },
+      "bombPlanted": {
+        "file": "health_01/bombplanted-23e9415fc749.mp3",
+        "source": "sounds/music/health_01/bombplanted.vsnd_c",
+        "sha256": "23e9415fc749312b5faf91b6bdc6a6189a6c19297835d078407426c82a376f30",
+        "bytes": 670385,
+        "duration": 38.063991
+      },
+      "bombWarning": {
+        "file": "health_01/bombtenseccount-2cb17f8990e3.mp3",
+        "source": "sounds/music/health_01/bombtenseccount.vsnd_c",
+        "sha256": "2cb17f8990e32659d4b549cac23780f61c19fcb073822268ae0473d23461c92c",
+        "bytes": 151611,
+        "duration": 9.047982
+      },
+      "roundWarning": {
+        "file": "health_01/roundtenseccount-9e5ebfe9d8e1.mp3",
+        "source": "sounds/music/health_01/roundtenseccount.vsnd_c",
+        "sha256": "9e5ebfe9d8e1dba9d027930ae0a6400e5577fd67276950e8f0d7d9d32c9d5bd8",
+        "bytes": 165466,
+        "duration": 10.055986
+      },
+      "death": {
+        "file": "health_01/deathcam-bd21b00e9b1e.mp3",
+        "source": "sounds/music/health_01/deathcam.vsnd_c",
+        "sha256": "bd21b00e9b1ee0f34a5356fa62783b8d118015380caaeb6644e22a48410eca46",
+        "bytes": 106762,
+        "duration": 6.551995
+      }
+    }
+  },
+  "jamesandthecoldgun_01": {
+    "id": "jamesandthecoldgun_01",
+    "artist": "James and the Cold Gun",
+    "name": "嚼玻璃",
+    "downloadRequired": true,
+    "cues": {
+      "menu": {
+        "file": "jamesandthecoldgun_01/mainmenu-0060e8e0c822.mp3",
+        "source": "sounds/music/jamesandthecoldgun_01/mainmenu.vsnd_c",
+        "sha256": "0060e8e0c82282feb6e2ff66c968bf92007d4c497221f854758b1de94f7c2ad5",
+        "bytes": 3682838,
+        "duration": 221.293333
+      },
+      "roundStart": {
+        "file": "jamesandthecoldgun_01/startround_01-62f9986f5d51.mp3",
+        "source": "sounds/music/jamesandthecoldgun_01/startround_01.vsnd_c",
+        "sha256": "62f9986f5d5190aa369cf98bae64fa8131a4819f3b3c2b8c93701f98cb2b6e3e",
+        "bytes": 354670,
+        "duration": 22.0
+      },
+      "roundWon": {
+        "file": "jamesandthecoldgun_01/wonround-6928db7c9a1b.mp3",
+        "source": "sounds/music/jamesandthecoldgun_01/wonround.vsnd_c",
+        "sha256": "6928db7c9a1b20da8e5d849864fc70f2a6e38bb6446d41fb0ff75150c7937974",
+        "bytes": 194123,
+        "duration": 12.0
+      },
+      "roundLost": {
+        "file": "jamesandthecoldgun_01/lostround-3d06d194c341.mp3",
+        "source": "sounds/music/jamesandthecoldgun_01/lostround.vsnd_c",
+        "sha256": "3d06d194c3419b2246805242943f9ef217ebfd1d6409ed2be46d0cce759f9b81",
+        "bytes": 135535,
+        "duration": 8.3
+      },
+      "mvp": {
+        "file": "jamesandthecoldgun_01/roundmvpanthem_01-5118108a77fe.mp3",
+        "source": "sounds/music/jamesandthecoldgun_01/roundmvpanthem_01.vsnd_c",
+        "sha256": "5118108a77fe30232dd5eb492bd9d5fb26ae84ea912bec3a31551d883f346763",
+        "bytes": 131157,
+        "duration": 8.041655
+      },
+      "matchEnd": {
+        "file": "jamesandthecoldgun_01/endofmatch-2af8f14dd909.mp3",
+        "source": "sounds/music/jamesandthecoldgun_01/endofmatch.vsnd_c",
+        "sha256": "2af8f14dd909f190d38ea82a51ed7337b9e970c1634325ac8d251c859ccbee51",
+        "bytes": 891146,
+        "duration": 54.406667
+      },
+      "bombPlanted": {
+        "file": "jamesandthecoldgun_01/bombplanted-a0a93a6665f6.mp3",
+        "source": "sounds/music/jamesandthecoldgun_01/bombplanted.vsnd_c",
+        "sha256": "a0a93a6665f69fcd937608c4a47f7c6e6a3c4cd0aaf80b8bb874a84d99432732",
+        "bytes": 719427,
+        "duration": 43.844785
+      },
+      "bombWarning": {
+        "file": "jamesandthecoldgun_01/bombtenseccount-42c25e5d3c7a.mp3",
+        "source": "sounds/music/jamesandthecoldgun_01/bombtenseccount.vsnd_c",
+        "sha256": "42c25e5d3c7a072c47c38f33ed79f769b6d5e0dc1831841f01f9fcfcec8a6b0d",
+        "bytes": 177647,
+        "duration": 11.0
+      },
+      "roundWarning": {
+        "file": "jamesandthecoldgun_01/roundtenseccount-c6f8f721645d.mp3",
+        "source": "sounds/music/jamesandthecoldgun_01/roundtenseccount.vsnd_c",
+        "sha256": "c6f8f721645da9779a14ed0123d2e707802ce33b66b55a9d4c9eb438b5fe2ade",
+        "bytes": 176139,
+        "duration": 10.270522
+      },
+      "death": {
+        "file": "jamesandthecoldgun_01/deathcam-be626389c954.mp3",
+        "source": "sounds/music/jamesandthecoldgun_01/deathcam.vsnd_c",
+        "sha256": "be626389c9543c83885de577e13526adda75718b920067d9e718eb756b28107b",
+        "bytes": 98127,
+        "duration": 5.815102
+      }
+    }
+  },
+  "borne_01": {
+    "id": "borne_01",
+    "artist": "borne",
+    "name": "给我",
+    "downloadRequired": true,
+    "cues": {
+      "menu": {
+        "file": "borne_01/mainmenu-133c5daa9d5c.mp3",
+        "source": "sounds/music/borne_01/mainmenu.vsnd_c",
+        "sha256": "133c5daa9d5cd82178bce9ffb48465c22ae6119552a1a75bc2fe404ce91df94d",
+        "bytes": 2379154,
+        "duration": 137.491066
+      },
+      "roundStart": {
+        "file": "borne_01/startround_01-57da2752ff58.mp3",
+        "source": "sounds/music/borne_01/startround_01.vsnd_c",
+        "sha256": "57da2752ff58138fb7656b94ba899bde1c5530836702f905d31885d90ea89653",
+        "bytes": 408357,
+        "duration": 23.642857
+      },
+      "roundWon": {
+        "file": "borne_01/wonround-a5185352e960.mp3",
+        "source": "sounds/music/borne_01/wonround.vsnd_c",
+        "sha256": "a5185352e960128ff96042d68e9797c0152c218d2dbe444c12ff09af02187504",
+        "bytes": 218460,
+        "duration": 12.968753
+      },
+      "roundLost": {
+        "file": "borne_01/lostround-720fe3f6ce42.mp3",
+        "source": "sounds/music/borne_01/lostround.vsnd_c",
+        "sha256": "720fe3f6ce429be72080ab89287f66a2223333d26a8ae55227a5a4d09b33a2d4",
+        "bytes": 120961,
+        "duration": 7.160726
+      },
+      "mvp": {
+        "file": "borne_01/roundmvpanthem_01-6737d74986e8.mp3",
+        "source": "sounds/music/borne_01/roundmvpanthem_01.vsnd_c",
+        "sha256": "6737d74986e8822cc437e7b155b0a18281b8cfedee8f212a7e3a940ef1ff3986",
+        "bytes": 221695,
+        "duration": 12.924104
+      },
+      "matchEnd": {
+        "file": "borne_01/endofmatch-3cfdd295afd9.mp3",
+        "source": "sounds/music/borne_01/endofmatch.vsnd_c",
+        "sha256": "3cfdd295afd96c56b79aeb3fe6d6b96010a6538aaa725f6b515b2f50d953ff65",
+        "bytes": 754357,
+        "duration": 43.785714
+      },
+      "bombPlanted": {
+        "file": "borne_01/bombplanted-cc799cffc299.mp3",
+        "source": "sounds/music/borne_01/bombplanted.vsnd_c",
+        "sha256": "cc799cffc299d19ed6bf7785186cae567f29312e6d6cff8d117f91297413e0ce",
+        "bytes": 804437,
+        "duration": 42.5
+      },
+      "bombWarning": {
+        "file": "borne_01/bombtenseccount-add407253489.mp3",
+        "source": "sounds/music/borne_01/bombtenseccount.vsnd_c",
+        "sha256": "add407253489a0bbac6c211bc0dff83e53a7c71797312e4027c5a81aa810ec41",
+        "bytes": 256677,
+        "duration": 14.0
+      },
+      "roundWarning": {
+        "file": "borne_01/roundtenseccount-b37db6083437.mp3",
+        "source": "sounds/music/borne_01/roundtenseccount.vsnd_c",
+        "sha256": "b37db6083437ef9d257c8b15fbcd6f08253ff1c43ba1f64d38b7a77992338ced",
+        "bytes": 248492,
+        "duration": 14.624989
+      },
+      "death": {
+        "file": "borne_01/deathcam-805f1b2c0d02.mp3",
+        "source": "sounds/music/borne_01/deathcam.vsnd_c",
+        "sha256": "805f1b2c0d024fdbda7cd8f6840bec923953b18ff0037ee795883607a57c4c2a",
+        "bytes": 74347,
+        "duration": 4.357143
+      }
+    }
+  },
+  "pirapus_01": {
+    "id": "pirapus_01",
+    "artist": "Pirapus",
+    "name": "每夜",
+    "downloadRequired": true,
+    "cues": {
+      "menu": {
+        "file": "pirapus_01/mainmenu-16e945933ea1.mp3",
+        "source": "sounds/music/pirapus_01/mainmenu.vsnd_c",
+        "sha256": "16e945933ea179413c78f628b5506a41978bb3505cb6d0e5687ba5c1d2ba4b14",
+        "bytes": 3525752,
+        "duration": 200.571429
+      },
+      "roundStart": {
+        "file": "pirapus_01/startround_01-f4b9c546247f.mp3",
+        "source": "sounds/music/pirapus_01/startround_01.vsnd_c",
+        "sha256": "f4b9c546247f46f24071b40a39b843e9ca541b2deeed042e7e44c8a7ec87be11",
+        "bytes": 371295,
+        "duration": 22.285714
+      },
+      "roundWon": {
+        "file": "pirapus_01/wonround-64c3eac8bdd7.mp3",
+        "source": "sounds/music/pirapus_01/wonround.vsnd_c",
+        "sha256": "64c3eac8bdd717202b6aa952ba36611ae7ecfced4ff8b361b5bd8a9559a081b0",
+        "bytes": 164183,
+        "duration": 8.228571
+      },
+      "roundLost": {
+        "file": "pirapus_01/lostround-acb15fa7e677.mp3",
+        "source": "sounds/music/pirapus_01/lostround.vsnd_c",
+        "sha256": "acb15fa7e677c1140efbc95de0989f53cbf288d4628ef1d49b5f1a1bca82ad91",
+        "bytes": 180665,
+        "duration": 11.314286
+      },
+      "mvp": {
+        "file": "pirapus_01/roundmvpanthem_01-456efbf98853.mp3",
+        "source": "sounds/music/pirapus_01/roundmvpanthem_01.vsnd_c",
+        "sha256": "456efbf988535f59e39aea44e9e5f187e1ba391712957c9f7a704948f69d1a57",
+        "bytes": 146009,
+        "duration": 8.228571
+      },
+      "matchEnd": {
+        "file": "pirapus_01/endofmatch-1d13d2b5719f.mp3",
+        "source": "sounds/music/pirapus_01/endofmatch.vsnd_c",
+        "sha256": "1d13d2b5719f723f8f768617590b39a6c3e44a33887c9b5795a69a8b881c87a2",
+        "bytes": 888650,
+        "duration": 50.057143
+      },
+      "bombPlanted": {
+        "file": "pirapus_01/bombplanted-ee0964886c73.mp3",
+        "source": "sounds/music/pirapus_01/bombplanted.vsnd_c",
+        "sha256": "ee0964886c730ee642f72e524fce1852298a96cb0ad1c1ee7cfe1bd37549975a",
+        "bytes": 618170,
+        "duration": 37.542857
+      },
+      "bombWarning": {
+        "file": "pirapus_01/bombtenseccount-9bd84dea2444.mp3",
+        "source": "sounds/music/pirapus_01/bombtenseccount.vsnd_c",
+        "sha256": "9bd84dea2444c67663aebb9cc1fa215b964aa62433971781e6a9cc6c691d2e67",
+        "bytes": 181942,
+        "duration": 10.971429
+      },
+      "roundWarning": {
+        "file": "pirapus_01/roundtenseccount-5fa93022be31.mp3",
+        "source": "sounds/music/pirapus_01/roundtenseccount.vsnd_c",
+        "sha256": "5fa93022be316fb87c9e5f7f63190d342873e318281dfdec88e6c4094c378de4",
+        "bytes": 166101,
+        "duration": 9.988753
+      },
+      "death": {
+        "file": "pirapus_01/deathcam-54df96365d5c.mp3",
+        "source": "sounds/music/pirapus_01/deathcam.vsnd_c",
+        "sha256": "54df96365d5c51d89c7593d33a190e55028a6282487ab96256ad19fed56938b6",
+        "bytes": 86451,
+        "duration": 5.142857
       }
     }
   }

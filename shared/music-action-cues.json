@@ -102,5 +102,82 @@
     "bytes": 217869,
     "duration": 12.098798,
     "sourceCrc32": "305ba692"
+  },
+  "valve_02": {
+    "file": "valve_02/startaction_01-5192892fc013.mp3",
+    "source": "sounds/music/valve_02/startaction_01.vsnd_c",
+    "sha256": "5192892fc013097645b32edf325943cd3e569060d6afeac31a5d3ffd13b3a647",
+    "bytes": 583471,
+    "duration": 36.466938
+  },
+  "troelsfolmann_01": {
+    "file": "troelsfolmann_01/startaction_01-1e15375cc57e.mp3",
+    "source": "sounds/music/troelsfolmann_01/startaction_01.vsnd_c",
+    "sha256": "1e15375cc57e17177ea2523aeaf77c660f81fd8fb06d12046190b12bc63150ff",
+    "bytes": 265405,
+    "duration": 16.587813
+  },
+  "twinatlantic_01": {
+    "file": "twinatlantic_01/startaction_01-b262240dbbde.mp3",
+    "source": "sounds/music/twinatlantic_01/startaction_01.vsnd_c",
+    "sha256": "b262240dbbdeadae93d9347f7b5026693cff0c71ddfeae488130aeb373c044de",
+    "bytes": 197277,
+    "duration": 12.329813
+  },
+  "treeadams_benbromfield_01": {
+    "file": "treeadams_benbromfield_01/startaction_01-606dc47f24dd.mp3",
+    "source": "sounds/music/treeadams_benbromfield_01/startaction_01.vsnd_c",
+    "sha256": "606dc47f24dd6f7ee41e58125657107b1e35e8e700a51e51c5e4b1829a801661",
+    "bytes": 238237,
+    "duration": 14.889813
+  },
+  "timhuling_01": {
+    "file": "timhuling_01/startaction_01-aa0f1bdc1529.mp3",
+    "source": "sounds/music/timhuling_01/startaction_01.vsnd_c",
+    "sha256": "aa0f1bdc15297d72fec0c7541e5f5ec590c4d96b9935fb4c1a46de85ae70fd55",
+    "bytes": 316396,
+    "duration": 19.77475
+  },
+  "valve_01": {
+    "file": "valve_01/startaction_01-34fb9dfdd215.mp3",
+    "source": "sounds/music/valve_01/startaction_01.vsnd_c",
+    "sha256": "34fb9dfdd215dd7ff1bf47f07b35a0fe131d1c248b870a476ab4c776e66295e6",
+    "bytes": 625685,
+    "duration": 39.105313
+  },
+  "radcat_01": {
+    "file": "radcat_01/startaction_01-5f65b6652dbe.mp3",
+    "source": "sounds/music/radcat_01/startaction_01.vsnd_c",
+    "sha256": "5f65b6652dbe117094da367237f38b8adce562d3faf9358eeb34c3596bbc08c4",
+    "bytes": 346606,
+    "duration": 15.238095
+  },
+  "health_01": {
+    "file": "health_01/startaction_01-48e60307ece1.mp3",
+    "source": "sounds/music/health_01/startaction_01.vsnd_c",
+    "sha256": "48e60307ece1c7310d0504a6ab7686cf1f6b2f1e1e84910391f7b7f72323572e",
+    "bytes": 311357,
+    "duration": 18.6
+  },
+  "jamesandthecoldgun_01": {
+    "file": "jamesandthecoldgun_01/startaction_01-3174f903653d.mp3",
+    "source": "sounds/music/jamesandthecoldgun_01/startaction_01.vsnd_c",
+    "sha256": "3174f903653d3cb551f66e8120e02fe84cb9b8066167c6d8e7b2fe0f6ecb8cdf",
+    "bytes": 205436,
+    "duration": 12.056757
+  },
+  "borne_01": {
+    "file": "borne_01/startaction_01-d4eabac341b3.mp3",
+    "source": "sounds/music/borne_01/startaction_01.vsnd_c",
+    "sha256": "d4eabac341b3f88b988f671d70d128fa0f4cee7ee5a85fea5968e96cb6cd1809",
+    "bytes": 297338,
+    "duration": 16.11161
+  },
+  "pirapus_01": {
+    "file": "pirapus_01/startaction_01-5eadc7316f61.mp3",
+    "source": "sounds/music/pirapus_01/startaction_01.vsnd_c",
+    "sha256": "5eadc7316f61a0d7728f592aeedc9f7f51f4964414e50f40f3e7b47e1eb97bd4",
+    "bytes": 288545,
+    "duration": 17.142857
   }
 }

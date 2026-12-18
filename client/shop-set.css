@@ -1,0 +1,67 @@
+#buy-menu #shop-set-open,.shop-set button {
+  border:1px solid #c6dbdf36;
+  border-radius:5px;
+  padding:8px 14px;
+  color:var(--team-ink);
+  background:#ffffff0d;
+  font-size:14px;
+  font-weight:600;
+  line-height:1.35;
+  white-space:nowrap;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+#buy-menu #shop-set-open { margin-left:auto; }
+#buy-menu #shop-set-open:not([hidden]) + .buy-wallet { margin-left:0; }
+#buy-menu #shop-set-open:hover,.shop-set nav [aria-pressed="true"] {
+  background:var(--team-mist);
+  border-color:var(--team-ink);
+}
+.shop-set {
+  width:min(400px,92vw);
+  color:#f1f5f5;
+  background:linear-gradient(135deg,var(--team-mist),transparent 60%),#122029;
+  margin:auto;
+  padding:0 20px;
+  border:1px solid #bdd5e550;
+  border-radius:10px;
+  box-shadow:0 24px 56px #0008;
+  max-height:92dvh;
+  font-variant-numeric:tabular-nums;
+}
+.shop-set::backdrop { background:#030911bd; }
+.shop-set[open] { display:flex; flex-direction:column; }
+.shop-set header,.shop-set footer,.shop-set nav,.shop-set-list label {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:14px 0;
+}
+.shop-set h3 {font-size:21px;line-height:1.2;margin:3px 0 0}
+.shop-set small {color:var(--team-ink);font-weight:600;letter-spacing:.13em}
+.shop-set nav {padding:0 0 14px;}
+.shop-set nav button {flex:1;}
+.shop-set footer {font-size:14px;color:#d1e1e8;}
+.shop-set-list {
+  overflow:auto;
+  font-size:15px;
+  border-block:1px solid var(--line);
+  padding:6px 0;
+}
+.shop-set-list label {padding:10px 6px;cursor:pointer;line-height:1.25;}
+.shop-set-list label:hover {background:#ffffff09;}
+.shop-set-list input {width:17px;height:17px;accent-color:var(--team-ink);margin:0;}
+.shop-set-list b {margin-left:auto;color:var(--sand);}
+.shop-set button[data-order] {padding:10px 18px;color:#101a21;background:var(--team-ink);}
+.shop-set button:disabled,#buy-menu #shop-set-open:disabled {cursor:default;opacity:.56;}
+@media (max-height:510px) and (orientation:landscape) {
+  #buy-menu #shop-set-open {font-size:12px;padding:5px 9px;}
+  .shop-set {width:min(640px,95vw);padding:0 14px;}
+  .shop-set h3 {font-size:16px;margin:0;}
+  .shop-set small {display:none;}
+  .shop-set nav,.shop-set header,.shop-set footer {padding:7px 0;}
+  .shop-set-list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;font-size:13px;}
+  .shop-set-list label {padding:8px 3px;}
+  .shop-set-list input {width:18px;height:18px;}
+}

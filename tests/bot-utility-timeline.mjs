@@ -22,3 +22,20 @@ test('authoritative room events feed the timeline; new rounds clear it without e
  r.emit('smoke',{grenadeId:'real',duration:18});assert.equal(r.botUtilityTimeline.coverPending(bot),false);r.startRound();assert.equal(r.botUtilityTimeline.items.size,0);
  assert.equal(JSON.stringify(r.snapshot()).includes('botUtilityTimeline'),false);
 });
+
+test('a pending effect preserves the walk up to the waiting area, then uses the real effect event to resume',()=>{
+ const f=fixture();
+ assert.equal(f.t.entrySpeed(f.p,7),1);
+ f.throw('s','smokegrenade');
+ const item=f.t.items.get('s');
+ item.predictedEffectAt=3200;
+ const speed=f.t.entrySpeed(f.p,7);
+ assert.ok(speed>0&&speed<1);
+ assert.equal(f.t.entrySpeed(f.p,3),0);
+ assert.equal(f.t.entrySpeed(player('other','CT'),3),1);
+ assert.equal(f.t.entrySpeed(f.p,12),1);
+ f.advance(2400);
+ assert.equal(f.t.entrySpeed(f.p,3),0);
+ f.t.observe('smoke',{grenadeId:'s',origin:{x:1,y:2,z:3}},f.players);
+ assert.equal(f.t.entrySpeed(f.p,3),1);
+});

@@ -107,10 +107,20 @@ test('directory follows real map workers and shared graphics rooms', {skip:!inst
   await waitRooms(rows => rows.length === 1 && rows[0].id === shared.id);
   const hidden = await join(dust.performanceURL, {name:'Invite only',room:'SECRET',visibility:'private'});
   assert.deepEqual((await directory()).rooms.map(row=>row.id), [shared.id]);
+  const resolve=async code=>{
+    const response=await fetch(origin+'/perf/room-route',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code})});
+    assert.equal(response.status,200);
+    assert.equal(response.headers.get('cache-control'),'no-store');
+    return response.json();
+  };
+  assert.deepEqual(await resolve('SECRET'),{routes:[{mapId:'de_dust2',mode:hidden.reply.mode}]});
+  assert.deepEqual(await resolve('SECR'),{routes:[]});
+  assert.equal((await fetch(origin+'/perf/room-route')).status,405);
   const invited = await join(dust.performanceURL, {name:'Invited',room:'SECRET',existing:true,visibility:'public'});
   assert.deepEqual((await directory()).rooms.map(row=>row.id), [shared.id]);
   await Promise.all([host.socket,hidden.socket,invited.socket].map(leave));
   await waitRooms(rows => rows.length === 0);
+  assert.deepEqual(await resolve('SECRET'),{routes:[]});
   assert.deepEqual((await get('/perf/health')).workers.map(worker => worker.id).sort(), ['de_dust2','de_mirage']);
   const stale = await join(mirage.performanceURL, {name:'Late',existing:true}, 'error');
   assert.equal(stale.reply.code,'ROOM_GONE');

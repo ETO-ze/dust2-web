@@ -1,5 +1,9 @@
 plugins { id 'com.android.application' }
 if(System.getenv('DUSTII_BUILD_ROOT'))layout.buildDirectory.set(file(System.getenv('DUSTII_BUILD_ROOT')+'/android-app'))
+def emulatorPort = System.getenv('DUSTII_EMULATOR_PORT') ?: '0'
+if (!(emulatorPort ==~ /0|[1-9][0-9]{0,4}/) || emulatorPort.toInteger()>65535) {
+    throw new GradleException('DUSTII_EMULATOR_PORT must be a local port or 0')
+}
 def secret = rootProject.file('signing/release.json')
 def signing = secret.exists() ? new groovy.json.JsonSlurper().parse(secret) : null
 android {
@@ -7,13 +11,15 @@ android {
     compileSdk 35
     defaultConfig {
         applicationId 'cn.duskrain.dustii'
+        testInstrumentationRunner 'android.test.InstrumentationTestRunner'
         minSdk 26
         targetSdk 35
-        versionCode 3
-        versionName '1.2.0'
+        buildConfigField 'int', 'EMULATOR_PORT', '0'
+        versionCode 8
+        versionName '1.4.0-mobile.5'
     }
     sourceSets { main { assets.srcDirs = [System.getenv('DUSTII_INSTALLED_CLIENT') ?: '../../artifacts/installed-client']; java.srcDirs += '../shared/src/main/java' } }
-    androidResources { noCompress += ['glb','bin','webp','png','jpg','mp3','ogg','wav','hdr','f32','u8'] }
+    androidResources { noCompress += ['glb','bin','webp','png','jpg','mp3','ogg','wav','hdr','f32','u8','dpack'] }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     buildFeatures { buildConfig true }
     signingConfigs {
@@ -28,7 +34,29 @@ android {
     }
     buildTypes {
         release { minifyEnabled false; signingConfig signingConfigs.release }
-        debug { applicationIdSuffix System.getenv('DUSTII_DEBUG_SUFFIX') ?: '.debug'; versionNameSuffix '-debug' }
+        // Locally installable alongside the production app. Inherit no debug
+        // manifest overrides, remote WebView inspection or loopback endpoint.
+        preview {
+            applicationIdSuffix '.preview'
+            versionNameSuffix '-preview'
+            minifyEnabled false
+            debuggable false
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ['release']
+        }
+        debug {
+            buildConfigField 'int', 'EMULATOR_PORT', emulatorPort
+            applicationIdSuffix System.getenv('DUSTII_DEBUG_SUFFIX') ?: '.debug'
+            versionNameSuffix '-debug'
+        }
     }
 }
-dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
+// The platform runner is already on the build emulator. Only compile tests
+// against its optional APIs, keeping the shipped APK and minSdk unchanged.
+def deviceTestLibs = androidComponents.sdkComponents.sdkDirectory.map { sdk -> sdk.dir("platforms/android-${android.compileSdk}/optional") }
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    androidTestCompileOnly files(deviceTestLibs.map { lib ->
+        ['base','runner','mock'].collect { lib.file("android.test.${it}.jar") }
+    })
+}

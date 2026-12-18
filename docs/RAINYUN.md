@@ -17,7 +17,7 @@
 | [排查问题](#trouble) · [维护、停服和费用](#ops) | 能定位问题，能退回仅本机访问 |
 
 > [!IMPORTANT]
-> 这套脚本面向**全新、专用的 Ubuntu Server 24.04 x86_64**，安装版本为 `1.4.0-perf.7.3`。它会创建两个无登录权限的系统用户，写入专用目录和两个 systemd 服务。脚本不会改 DNS、SSH、云防火墙或已有站点。已有 Nginx、宝塔、Caddy 或其他业务时，请走[手动接入](SELF-HOST-WEB.md#existing)，不要为了空出端口停掉原站。
+> 这套脚本面向**全新、专用的 Ubuntu Server 24.04 x86_64**，安装版本为 `1.4.0-perf.8`。它会创建两个无登录权限的系统用户，写入专用目录和两个 systemd 服务。脚本不会改 DNS、SSH、云防火墙或已有站点。已有 Nginx、宝塔、Caddy 或其他业务时，请走[手动接入](SELF-HOST-WEB.md#existing)，不要为了空出端口停掉原站。
 >
 > 偶尔和朋友玩一晚，可以用[电脑临时开房](https://github.com/ETO-ze/duskrain-releases/blob/main/INSTALL.md)。只想单人练习也可以直接打开 [B 站 Toy](https://www.bilibili.com/toy/duskrain/index.html)。
 
@@ -32,7 +32,7 @@
 | --- | --- | --- |
 | 区域 | 中国香港 → 优化三网 → 二区 | 不同地区的机房、域名接入要求可能不同。若选中国大陆节点，先查看[雨云网站接入常见问题](https://www.rainyun.com/docs/products/rcs/faq) |
 | 机型 | AMD EPYC，流量不限型，KVM 中配版，2 核 4 GB | 作为一间房的试用起点。不同地图、人机数量和同时在线房间数都会影响负载 |
-| 带宽 | 上下行各 12 Mbps | 12 Mbps 理论约 1.5 MB/s，多人首次进房会共享出口。仅下载 3.18 GB 就约需 35 分钟，实际还会更久 |
+| 带宽 | 上下行各 12 Mbps | 12 Mbps 理论约 1.5 MB/s，多人首次进房会共享出口。仅下载 3.29 GB 就约需 37 分钟，实际还会更久 |
 | 系统盘 | 40 GB SSD 云盘 | `/srv` 至少留出 5 GiB，另给系统、日志、缓存和将来的更新留余量 |
 | IP 配置 | 1 个独立普通公网 IPv4 | 这种部署需要直接接入 TCP 80 和 443。[共享 NAT 的端口限制](https://www.rainyun.com/docs/products/rcs/manual/ip)不适用本教程 |
 | 操作系统 | Ubuntu → 系统版本 → **Ubuntu Server 24.04 LTS** | 展开列表确认镜像名称。带「宝塔」「LNMP」的同版本镜像会预装其他服务 |
@@ -123,11 +123,11 @@ sudo apt-get install -y --no-install-recommends ca-certificates curl unzip xz-ut
 mkdir -p "$HOME/duskrain-deploy"
 cd "$HOME/duskrain-deploy"
 curl -fL --retry 3 -o duskrain.sh \
-  https://raw.githubusercontent.com/ETO-ze/duskrain-releases/6542f85ab117ba0c0d5c18b7a55750313b77f705/web/duskrain.sh
-echo '065344db772e541077b304348a0d473305e945194cea5bdec6cdb16e3b1f0a16  duskrain.sh' | sha256sum -c -
+  https://raw.githubusercontent.com/ETO-ze/duskrain-releases/ae851b9a3bebed45f00f8fb4a57b3dee831a090b/web/duskrain.sh
+echo 'e24f2a75536b3c38ec992d3ca2c574cd31a1ba72711e5ae10e72b53af8be5292  duskrain.sh' | sha256sum -c -
 ```
 
-应显示 `duskrain.sh: OK` 或对应语言的成功提示。若失败，请停止执行，核对网络、文件和版本。可以先读[这一版脚本](https://github.com/ETO-ze/duskrain-releases/blob/6542f85ab117ba0c0d5c18b7a55750313b77f705/web/duskrain.sh)再执行。如果服务器无法访问 raw 站点，可在电脑上下载同一份脚本，用 SFTP 传到上述目录，再在服务器重新校验。
+应显示 `duskrain.sh: OK` 或对应语言的成功提示。若失败，请停止执行，核对网络、文件和版本。可以先读[这一版脚本](https://github.com/ETO-ze/duskrain-releases/blob/ae851b9a3bebed45f00f8fb4a57b3dee831a090b/web/duskrain.sh)再执行。如果服务器无法访问 raw 站点，可在电脑上下载同一份脚本，用 SFTP 传到上述目录，再在服务器重新校验。
 
 ### 启动本机服务
 
@@ -135,7 +135,7 @@ echo '065344db772e541077b304348a0d473305e945194cea5bdec6cdb16e3b1f0a16  duskrain
 sudo bash duskrain.sh install
 ```
 
-脚本固定下载 [Node.js 24.24.0](https://nodejs.org/dist/v24.24.0/)、[Caddy 2.11.9](https://github.com/caddyserver/caddy/releases/tag/v2.11.9) 和 [7.3 安装包](https://github.com/ETO-ze/duskrain-releases/releases/tag/v1.4.0-perf.7.3)，校验 SHA-256 后放在专用目录。它不会替换系统的 Node.js。安装工具继续下载 1 个主机包和 3 个装备分卷，校验、合并并仅解压主机。
+脚本固定下载 [Node.js 24.24.0](https://nodejs.org/dist/v24.24.0/)、[Caddy 2.11.9](https://github.com/caddyserver/caddy/releases/tag/v2.11.9) 和 [本版安装包](https://github.com/ETO-ze/duskrain-releases/releases/tag/v1.4.0-perf.8)，校验 SHA-256 后放在专用目录。它不会替换系统的 Node.js。安装工具继续下载 1 个主机包和 3 个装备分卷，校验、合并并仅解压主机。
 
 下载时保持终端打开。断线重连后先执行 `cd "$HOME/duskrain-deploy"`，从相同目录重跑安装命令，保留 `.partial` 文件。若提示已有安装正在运行，先等上一进程完成。安装包末尾的 Windows 启动提示在 Linux 上可以跳过，脚本会继续配置服务。
 
@@ -144,7 +144,7 @@ sudo bash duskrain.sh install
 | `/srv/duskrain/Game/` | 游戏、地图、网页和依赖 |
 | `/srv/duskrain/DUSKRAIN-Equipment.zip` | 完整装备包，保持 ZIP 状态 |
 | `/srv/duskrain/web/site.mjs` | 本机网站入口，自动穿透关闭 |
-| `/opt/duskrain-7.3/` | 独立的 Node、Caddy、配置和安装缓存 |
+| `/opt/duskrain-8/` | 独立的 Node、Caddy、配置和安装缓存 |
 | `/var/lib/duskrain-https/` | HTTPS 服务自己的证书和状态数据，禁止对外分享 |
 
 ### 看到九张地图再继续
@@ -230,7 +230,7 @@ curl.exe -fsS "$Base/perf/share.json"
 | 测试 | 正常结果 |
 | --- | --- |
 | 健康状态 | `ok` 是 `True`，`maps` 是 `9` |
-| 装备目录 | 7.3 版的对象数为 `2967`，包括不同类型的资源 |
+| 装备目录 | 本版的对象数为 `2967`，包括不同类型的资源 |
 | 临时分享 | `{"origin":null}` |
 | 浏览器 | 证书有效，打开自己的九图大厅。地址栏是刚才绑定的域名 |
 

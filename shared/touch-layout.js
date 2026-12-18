@@ -1,5 +1,5 @@
 export const LAYOUT_KEY='dust2.touch-layout.v1';
-export const LAYOUT_IDS=['move','fire','altFire','jump','reload','crouch','interact','walk','buy','scoreboard','menu','chatTeam','primary','secondary','knife','utility','bomb','drop','room','fullscreen'];
+export const LAYOUT_IDS=['move','fire','sideFire','altFire','inspect','jump','reload','crouch','interact','walk','buy','scoreboard','menu','chatTeam','primary','secondary','knife','utility','bomb','drop','room','fullscreen'];
 const bound=(v,a,b,f)=>Number.isFinite(v)?Math.min(b,Math.max(a,v)):f;
 export function normalizeLayout(input) {
   const out={version:1,buttons:{}};
@@ -14,6 +14,6 @@ export function parseLayout(text) {
   return normalizeLayout(value);
 }
 export function layoutRect(button,base,width,height) {
-  const w=Math.min(width,Math.max(44,base.width*button.size)),h=Math.min(height,Math.max(44,base.height*button.size));
+  const w=Math.min(width,Math.max(Math.min(44,base.width),base.width*button.size)),h=Math.min(height,Math.max(Math.min(44,base.height),base.height*button.size));
   return {left:Math.max(0,Math.min(width-w,button.x*width-w/2)),top:Math.max(0,Math.min(height-h,button.y*height-h/2)),width:w,height:h};
 }

@@ -5,7 +5,8 @@ import {usefulThrow,teammateRisk} from './bot-trajectory.js';
 import {smoothBotAim} from './bot-aim.js';
 import {stepPlayer} from '../shared/physics.js';
 import {challengeOpeningPost} from './bot-challenge.js';
-import {attackPlan} from './bot-strategies.js';
+import {attackPlan,defensePlan} from './bot-strategies.js';
+import {attackRoles,laneNumber,joinLane,defensiveSite,shouldCommit,regroup,patrolDestination} from './squad-routing.js';
 
 const pos=p=>({x:p.x,y:p.y,z:p.z});
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
@@ -90,38 +91,86 @@ export class MapSquadDirector {
  constructor(graph,{clock=()=>0,perception}={}){Object.assign(this,{graph,clock,perception});this.orders=new Map();this.nextReview=0;this.events=[];}
  begin(players,{round=1,site=round%2?'A':'B',room=null}={}){
   this.orders.clear();this.site=site;this.round=round;this.room=room;
-  const strategy=room?attackPlan(room):null;
+  const strategy=room&&room.mode!=='deathmatch'?attackPlan(room):null;
   if(strategy)site=strategy.committedSite||site;
   this.strategy=strategy;
+  const defense=room&&room.mode!=='deathmatch'&&players.some(p=>p.team==='CT'&&automated(p))?defensePlan(room):null;
+  this.defense=defense;
+  this.nextReview=0;this.events.length=0;
   for(const team of ['T','CT']){
    const bots=players.filter(p=>automated(p)&&p.team===team);
-   const lanes=team==='T'&&bots.length?this.graph.alternatives(bots[0],this.graph.map.sites[site],3):[];
+   const roles=team==='T'?attackRoles(bots):null;
+   const lead=bots.find(q=>roles?.get(q.id)==='entry');
+   const lanes=team==='T'&&bots.length?this.graph.alternatives(lead||bots[0],this.graph.map.sites[site],3):[];
+   const guards=team==='CT'&&bots.length?{A:this.graph.guards('A',round,5),B:this.graph.guards('B',round,5)}:null;
+   const position={A:0,B:0};
    bots.forEach((p,i)=>{
-    let hold=team==='CT'?(i%2?'B':'A'):site,role=team==='T'?(p.hasBomb?'carrier':['entry','trade','utility','flank'][i%4]):i<2?'anchor':'rotator';
-    if(p.challengeProfile)role=team==='T'?(p.hasBomb?'carrier':p.challengeProfile.role):['mezii','flameZ'].includes(p.challengeProfile.id)?'anchor':'rotator';
-    const guard=team==='CT'?this.graph.guards(hold,round,5)[Math.floor(i/2)]:null;
+    let hold=team==='T'?site:defensiveSite(defense,i);
+    let role=team==='T'?roles.get(p.id):i<2?'anchor':'rotator';
+    if(team==='CT'&&p.challengeProfile)role=['mezii','flameZ'].includes(p.challengeProfile.id)?'anchor':'rotator';
+    const guard=team==='CT'?guards[hold][position[hold]++]:null;
     let goal=guard||this.graph.map.sites[hold],route=this.graph.route(p,goal),lane=0;
-    if(team==='T'&&lanes.length){lane=((round-1)+(strategy?.tempo==='fast'||strategy?.economy==='eco'?0:i%lanes.length))%lanes.length;const ingress=this.graph.route(p,lanes[lane][0]);if(ingress)route=[...ingress,...lanes[lane].slice(1)];}
+    if(team==='CT'&&!route&&guard){
+     goal=this.graph.map.sites[hold];route=this.graph.route(p,goal);
+    }
+    if(team==='T'&&lanes.length){
+     lane=laneNumber(strategy,role,lanes.length,round);
+     route=joinLane(this.graph,p,lanes[lane],route);
+    }
     const opening=room&&challengeOpeningPost(room,p,this.graph);
     const executeGoal=pos(goal),executeRoute=route;
     let stage=null;
     if(team==='T'&&strategy&&['default','fake'].includes(strategy.tempo)){
-     const diversion=strategy.tempo==='fake'&&!p.hasBomb&&i>=Math.max(2,bots.length-2);
-     const probeSite=diversion?(site==='A'?'B':'A'):strategy.tempo==='default'?(i%2?'B':'A'):site;
+     const diversion=strategy.tempo==='fake'&&['flank','utility','sniper'].includes(role);
+     const probeSite=diversion?(site==='A'?'B':'A'):strategy.tempo==='default'?(['flank','utility','sniper'].includes(role)?'B':'A'):site;
      const probe=this.graph.route(p,this.graph.map.sites[probeSite]);
      const stageNode=probe?.[Math.max(0,Math.min(probe.length-1,Math.floor(probe.length*(diversion?.78:.55))))];
      if(stageNode){goal=stageNode;route=this.graph.route(p,goal);hold=probeSite;stage={stageUntil:strategy.tempo==='fake'?strategy.fakeUntil:strategy.decisionAt,executeSite:site,diversion,stageKind:diversion?'feint':strategy.tempo==='default'?'default':'gather'};}
     }
     if(opening&&!stage){goal=opening.node;route=opening.route;if(team==='CT')hold=distance(goal,this.graph.map.sites.A)<distance(goal,this.graph.map.sites.B)?'A':'B';}
-    this.orders.set(p.id,{playerId:p.id,team,role,site:hold,home:hold,lane,goal:pos(goal),route:route||[],revision:1,state:route?'advance':'await-valid-route',buddyId:role==='trade'?bots.find(q=>q.challengeProfile?.role==='entry')?.id||bots[0]?.id:null,
+    this.orders.set(p.id,{playerId:p.id,team,role,site:hold,home:hold,lane,goal:pos(goal),route:route||[],revision:1,state:route?'advance':'await-valid-route',buddyId:role==='trade'?lead?.id||null:null,
      ...(stage?{...stage,state:stage.stageKind}:{}),...(opening&&!stage?{openingPlace:opening.place,...(team==='T'?{openingUntil:(room.round.phase==='freeze'?room.round.phaseEndsAt:this.clock())+10000,executeGoal,executeRoute}: {})}: {})});
    });
-  }return this.orders;
+  }
+  if(room?.mode==='deathmatch')for(const p of players)if(automated(p))this.patrol(p,this.orders.get(p.id));
+  return this.orders;
+ }
+ resume(p,players){
+  if(!automated(p)||this.orders.has(p.id))return;
+  const allies=players.filter(q=>q.team===p.team&&automated(q));
+  const rank=Math.max(0,allies.indexOf(p)),dm=this.room?.mode==='deathmatch';
+  const site=p.team==='CT'?defensiveSite(this.defense,rank):
+    (this.strategy?.committedSite||this.site||'A');
+  const taken=new Set([...this.orders.values()].filter(o=>o.team===p.team).map(o=>o.role));
+  const role=p.team==='CT'?(rank<2?'anchor':'rotator'):p.hasBomb?'carrier':
+    ['entry','trade','utility','flank','sniper'].find(r=>!taken.has(r))||'flank';
+  const order={playerId:p.id,team:p.team,role,site,home:site,lane:0,
+    goal:pos(this.graph.map.sites[site]),route:[],revision:1,state:'advance'};
+  this.orders.set(p.id,order);
+  if(dm&&this.patrol(p,order))return;
+  if(p.team==='CT'){
+   const guards=this.graph.guards(site,this.round,5);
+   const next=guards.find(n=>![...this.orders.values()].some(o=>o!==order&&o.team===p.team&&distance(n,o.goal)<2.5)&&this.graph.route(p,n));
+   if(next)order.goal=pos(next);
+  }
+  order.route=this.graph.route(p,order.goal)||[];
+  if(!order.route.length)order.state='await-valid-route';
+ }
+ patrol(p,order){
+  if(this.room?.mode!=='deathmatch'||!automated(p))return false;
+  const next=patrolDestination(this.graph,p,order,this.orders);
+  if(!next)return false;
+  order.recent=[...(order.recent||[]),pos(p)].slice(-4);
+  Object.assign(order,{site:next.site||order.site,route:next.route,goal:pos(next.goal),revision:order.revision+1,state:'patrol'});
+  return true;
  }
  update(players){
   for(const [id,o]of this.orders){const p=players.find(p=>p.id===id);if(!p||!automated(p)){this.orders.delete(id);this.events.push({kind:'control-released',playerId:id,t:this.clock()});}}
   if(this.clock()<this.nextReview)return;this.nextReview=this.clock()+900;
-  for(const o of this.orders.values())if(o.stageUntil&&this.clock()>=o.stageUntil){
+  if(this.room?.mode==='deathmatch')return;
+  regroup(this.orders,new Set(players.filter(automated).map(p=>p.id)));
+  const early=shouldCommit(this.strategy,[...this.orders.values()],players,this.perception.snapshot('T'),this.clock());
+  for(const o of this.orders.values())if(o.stageUntil&&(this.clock()>=o.stageUntil||early&&o.state!=='await-valid-route')){
    if(this.strategy?.tempo==='default'&&!this.strategy.committedSite){
     const reports=this.perception.snapshot('T').filter(r=>r.kind==='visual');
     const counts={A:0,B:0};for(const r of reports)counts[distance(r.point,this.graph.map.sites.A)<distance(r.point,this.graph.map.sites.B)?'A':'B']++;

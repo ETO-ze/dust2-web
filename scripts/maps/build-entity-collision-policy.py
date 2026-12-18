@@ -39,6 +39,23 @@ def inactive_layout_prop(node, entities, targets):
         return {'resolved':True, 'solid':False, 'reason':'inactive-layout-prop', 'origin':origin.tolist(), 'sourceEntities':evidence}
     return None
 
+def reviewed_native_proof(identity):
+    """Reuse a checked PHYS exclusion only on its original export.
+
+    Older Train and Vertigo exports lack the native InteractExclude data.
+    Rebuilding from those directories must not silently restore the blockers.
+    A changed export instead needs its own native-player-exclusions.json.
+    """
+    mid=identity.get('map')
+    if mid not in ('de_train','de_vertigo'):
+        return None
+    path=pathlib.Path(__file__).with_name('repair')/'policies'/(mid+'.json')
+    policy=json.loads(path.read_bytes())
+    fields=('map','sourceSha256','physicsSha256','groupsSha256','maskSha256','entitiesSha256')
+    if all(identity.get(k)==policy[k] for k in fields):
+        return policy['nativePlayerExclusions']
+    return None
+
 def build(report, archive=None, output=None, native_proof=None):
     root=pathlib.Path(report['directory']); compiled=(archive or root)/'compiled'
     entities=source.entities(root/'source/entities.txt')
@@ -73,6 +90,8 @@ def build(report, archive=None, output=None, native_proof=None):
             'ruleSource':'https://github.com/ValveSoftware/source-sdk-2013/blob/master/src/game/server/modelentities.h',
             'scope':'Initial competitive map entity state; dynamic I/O, doors, and breakable state transitions remain separate',
             'matchedBrushGroups':mapped,'excludedGroups':excluded,'excludedTriangles':sum(g['triangles'] for g in excluded)}
+    if native_proof is None:
+        native_proof=reviewed_native_proof(result)
     if native_proof:
         proof=json.loads(native_proof.read_bytes()) if isinstance(native_proof,pathlib.Path) else native_proof
         for key in ('map','sourceSha256','physicsSha256','groupsSha256'):

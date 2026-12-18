@@ -97,3 +97,21 @@ test('querying bot accuracy cannot change another shooter recoil or mutate burst
  for(let i=0;i<100;i++)accuracyForShot(getWeapon('ak47'),p);
  assert.deepEqual(p,before);assert.equal(aimPitch(0,.1),.1);
 });
+
+test('full-buy private rounds can pair teammates on different existing spawns within relay distance',async()=>{
+ const {selectSpawn}=await import('../server/spawn-selection.js');
+ function pair(mode='defuse',phase='freeze',money=6000){
+   const T=[0,16,3.65,19].map(x=>({x,y:0,z:0}));
+   const room={privateMap:{},mode,round:{number:7,phase},players:new Map(),spawnPoints:{T},spawnCounter:{T:0}};
+   const first={alive:true,team:'T',money};
+   Object.assign(first,selectSpawn(room,'T',first));
+   room.players.set(0,first);
+   const next=selectSpawn(room,'T',{team:'T',alive:true,money});
+   assert.ok(T.includes(next));assert.notEqual(next.x,first.x);
+   return next.x-first.x;
+ }
+ assert.equal(pair(),3.65);
+ assert.equal(pair('deathmatch'),16);
+ assert.equal(pair('defuse','live'),16);
+ assert.equal(pair('defuse','freeze',800),16);
+});

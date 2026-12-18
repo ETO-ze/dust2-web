@@ -92,3 +92,61 @@ test('actual Valve map leaves use source hinges; closed/static channels and netw
   console.log(JSON.stringify({map:ctx.mapId,doors:results,localWebSocketClients:peers.length,first:transitioning.time,lateJoin:seen.time,settled:settled.time,closed:closed.time,reset:reset.time}));
 });
 
+
+test('two opted-in rooms on the same map keep doors, inventory, commands and snapshots separate',{skip:!mapDirectory,timeout:45000},async t=>{
+ const {loadPrivateMapRuntime}=await import('../server/private-map-runtime.js');
+ const ctx=loadPrivateMapRuntime(mapDirectory),peers=[];
+ const config={port:0,host:'127.0.0.1',privateMap:ctx,roomsPerMap:2};
+ const app=await startGameServer(config);
+ t.after(async()=>{for(const {ws} of peers)ws.terminate();await app.close();});
+ async function join(code){
+  const ws=new WebSocket('ws://127.0.0.1:'+app.port+'/ws'),messages=[],p={ws,messages};
+  peers.push(p);
+  const signal=AbortSignal.timeout(6500);
+  await once(ws,'open',{signal});
+  const answer=once(ws,'message',{signal});
+  ws.on('message',raw=>messages.push(JSON.parse(raw)));
+  ws.send(JSON.stringify({type:'join',room:code,team:'CT',name:'Lobby '+code,mode:'deathmatch',bots:0,
+    mapId:ctx.mapId,mapSignature:ctx.mapSignature,physicsSha256:ctx.config.physicsSha256}));
+  p.welcome=JSON.parse((await answer)[0]);
+  return p;
+ }
+ const a=await join('ROOM1'),b=await join('ROOM2');
+ assert.equal(a.welcome.type,'welcome');
+ assert.equal(b.welcome.type,'welcome');
+ assert.equal((await join('ROOM3')).welcome.code,'SERVER_FULL');
+ const first=app.rooms.get('ROOM1'),second=app.rooms.get('ROOM2');
+ assert.notEqual(first.mapBreakables,second.mapBreakables);
+ assert.notEqual(first.mapDoors,second.mapDoors);
+ assert.notEqual(first.privateBots,second.privateBots);
+ assert.notEqual(first.teamRelay,second.teamRelay);
+ ctx.activate(first);
+ const door=ctx.config.doors[0],at=approach(door);
+ first.mapDoors.move(door,1,first.clock()-door.durationMs-30);
+ const firstPlayer=first.players.get(a.welcome.id);
+ firstPlayer.inventory.flashbang={ammo:1,reserve:0};
+ const pass=first.dropUtility(firstPlayer,'flashbang');assert.ok(pass.ok);
+ ctx.activate(second);
+ assert.notEqual(raycastWorld(at.eye,at.d,at.hit.distance+.18),null);
+ const reads=[];
+ for(const [peer,room] of [[a,first],[b,second]]){
+   const original=room.chat.bind(room);
+   room.chat=(...args)=>{
+     reads.push([room.code,raycastWorld(at.eye,at.d,at.hit.distance+.18)==null]);
+     return original(...args);
+   };
+   peer.ws.send(JSON.stringify({type:'chat',channel:'team',text:'hello '+room.code}));
+ }
+ for(let i=0;i<100&&(!a.messages.some(m=>m.droppedWeapons?.length)||reads.length<2);i++)await delay(24);
+ assert.deepEqual(reads.sort(),[['ROOM1',true],['ROOM2',false]]);
+ assert.ok(a.messages.some(m=>m.doors?.some(d=>d.id===door.id&&d.to===1)));
+ assert.ok(a.messages.some(m=>m.droppedWeapons?.some(d=>d.id===pass.id)));
+ assert.ok(b.messages.some(m=>m.type==='snapshot'));
+ assert.ok(!b.messages.some(m=>m.doors?.length||m.droppedWeapons?.length||m.events?.some(e=>e.text==='hello ROOM1')));
+ for(const [p,code] of [[a,'ROOM1'],[b,'ROOM2']])assert.ok(p.messages.filter(m=>m.type==='snapshot').every(m=>m.room===code));
+ a.ws.close();await once(a.ws,'close');
+ for(let i=0;i<70&&app.rooms.size===2;i++)await delay(24);
+ assert.equal(app.rooms.size,1);
+ assert.equal((await join('ROOM3')).welcome.type,'welcome');
+ assert.equal(app.rooms.get('ROOM2'),second);
+});

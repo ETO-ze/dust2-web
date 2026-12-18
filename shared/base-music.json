@@ -1,0 +1,176 @@
+{
+  "valve_cs2_01": {
+    "id": "valve_cs2_01",
+    "name": "Counter-Strike 2",
+    "artist": "Valve",
+    "cues": {
+      "menu": {
+        "file": "valve_cs2_01/mainmenu.mp3",
+        "source": "sounds/music/valve_cs2_01/mainmenu.vsnd_c",
+        "sha256": "c6c4f2ad6d5016f87c07028bd85ac21733396be1a1a2cc7fcebbf3b61c86383e",
+        "bytes": 3524403,
+        "duration": 207.179909,
+        "sourceCrc32": "995ff069"
+      },
+      "roundStart": {
+        "file": "valve_cs2_01/startround_01.mp3",
+        "source": "sounds/music/valve_cs2_01/startround_01.vsnd_c",
+        "sha256": "5327ee6c585471f9a12243c297a3ae979e952fc45bf5d4f7b715f5610c418df8",
+        "bytes": 592022,
+        "duration": 35.68966,
+        "sourceCrc32": "4b40a867"
+      },
+      "roundWon": {
+        "file": "valve_cs2_01/wonround.mp3",
+        "source": "sounds/music/valve_cs2_01/wonround.vsnd_c",
+        "sha256": "38410faf3001f565b83843be843420c711771ea1e6cd522714c56e9184b477c3",
+        "bytes": 92329,
+        "duration": 6.206916,
+        "sourceCrc32": "9c11c339"
+      },
+      "roundLost": {
+        "file": "valve_cs2_01/lostround.mp3",
+        "source": "sounds/music/valve_cs2_01/lostround.vsnd_c",
+        "sha256": "309f781ad72c60bc085026c535415da8553ec4d142e077743094db0160949a78",
+        "bytes": 165781,
+        "duration": 7.304354,
+        "sourceCrc32": "853b40a8"
+      },
+      "mvp": {
+        "file": "valve_cs2_01/roundmvpanthem_01.mp3",
+        "source": "sounds/music/valve_cs2_01/roundmvpanthem_01.vsnd_c",
+        "sha256": "e3067d8a32bd8163470845a3d72acd493ef277d06db8076db97b9f6c274ed368",
+        "bytes": 175507,
+        "duration": 10.862063,
+        "sourceCrc32": "c871d2a2"
+      },
+      "matchEnd": {
+        "file": "valve_cs2_01/endofmatch.mp3",
+        "source": "sounds/music/valve_cs2_01/endofmatch.vsnd_c",
+        "sha256": "33111938e0fae49a50ac0ade5e98c49de3f27ceeb1c3f6e7c61a7db67cd27ec6",
+        "bytes": 745103,
+        "duration": 44.4,
+        "sourceCrc32": "46c6c551"
+      },
+      "bombPlanted": {
+        "file": "valve_cs2_01/bombplanted.mp3",
+        "source": "sounds/music/valve_cs2_01/bombplanted.vsnd_c",
+        "sha256": "f519c17cf7de85f505cf90cb254ddc5ac301215a866ff11e96bcfa68ad719aa3",
+        "bytes": 676461,
+        "duration": 39.146916,
+        "sourceCrc32": "6ceafc91"
+      },
+      "bombWarning": {
+        "file": "valve_cs2_01/bombtenseccount.mp3",
+        "source": "sounds/music/valve_cs2_01/bombtenseccount.vsnd_c",
+        "sha256": "4e6cdfbec256018097cbe7fcdba29ee9f48f92b99573b999fbf049f46795a4db",
+        "bytes": 193802,
+        "duration": 12,
+        "sourceCrc32": "a1679b93"
+      },
+      "roundWarning": {
+        "file": "valve_cs2_01/roundtenseccount.mp3",
+        "source": "sounds/music/valve_cs2_01/roundtenseccount.vsnd_c",
+        "sha256": "4e6cdfbec256018097cbe7fcdba29ee9f48f92b99573b999fbf049f46795a4db",
+        "bytes": 193802,
+        "duration": 12,
+        "sourceCrc32": "2b2fd7f8"
+      },
+      "death": {
+        "file": "valve_cs2_01/deathcam.mp3",
+        "source": "sounds/music/valve_cs2_01/deathcam.vsnd_c",
+        "sha256": "85ed2e005d047e39eb5c8d98b7244eaeac017715fdd4643eb170931542ade7bf",
+        "bytes": 93851,
+        "duration": 7.304354,
+        "sourceCrc32": "d391a063"
+      }
+    }
+  },
+  "neckdeep_01": {
+    "id": "neckdeep_01",
+    "name": "人生何处不青山",
+    "artist": "Neck Deep",
+    "cues": {
+      "menu": {
+        "file": "neckdeep_01/mainmenu.mp3",
+        "source": "sounds/music/neckdeep_01/mainmenu.vsnd_c",
+        "sha256": "75eb6bbc57f640c30b7a089b3834f7e8d239ae106da6525666eb68ede5a676ca",
+        "bytes": 3006136,
+        "duration": 165.12,
+        "sourceCrc32": "d7a2496c"
+      },
+      "roundStart": {
+        "file": "neckdeep_01/startround_01.mp3",
+        "source": "sounds/music/neckdeep_01/startround_01.vsnd_c",
+        "sha256": "2e16147c72f73a4172534a26350822be629ee88dd91876570ae04a93bbf5f9e5",
+        "bytes": 202581,
+        "duration": 10.788571,
+        "sourceCrc32": "4c4a80d9"
+      },
+      "roundWon": {
+        "file": "neckdeep_01/wonround.mp3",
+        "source": "sounds/music/neckdeep_01/wonround.vsnd_c",
+        "sha256": "04d1e1441a249670f46bd57a1d1dbd2dde5e4a0e9d5e1c134331c0d0f9f4c5a7",
+        "bytes": 204787,
+        "duration": 10.866939,
+        "sourceCrc32": "ad76c9b3"
+      },
+      "roundLost": {
+        "file": "neckdeep_01/lostround.mp3",
+        "source": "sounds/music/neckdeep_01/lostround.vsnd_c",
+        "sha256": "c64657079880c9ab918c43b325292d2e6c79131c1e3ca1e08cc0470d656a5361",
+        "bytes": 185610,
+        "duration": 10.396735,
+        "sourceCrc32": "34c200ba"
+      },
+      "mvp": {
+        "file": "neckdeep_01/roundmvpanthem_01.mp3",
+        "source": "sounds/music/neckdeep_01/roundmvpanthem_01.vsnd_c",
+        "sha256": "481922b57a528051a781a1c996b895593bd948e0776a9e48e79e4e034a6e7d9e",
+        "bytes": 201561,
+        "duration": 10.893061,
+        "sourceCrc32": "b1ef99a4"
+      },
+      "matchEnd": {
+        "file": "neckdeep_01/endofmatch.mp3",
+        "source": "sounds/music/neckdeep_01/endofmatch.vsnd_c",
+        "sha256": "c2cd761a692cf6701e1c4670212d002429eb2be8e72e3ff0918dbcc6f2728796",
+        "bytes": 773343,
+        "duration": 41.569002,
+        "sourceCrc32": "1593de8c"
+      },
+      "bombPlanted": {
+        "file": "neckdeep_01/bombplanted.mp3",
+        "source": "sounds/music/neckdeep_01/bombplanted.vsnd_c",
+        "sha256": "d49494b16e4d7f68ab99a8105773643d1d7d002bc7996933b9fb2452635b7ad6",
+        "bytes": 658940,
+        "duration": 34.403265,
+        "sourceCrc32": "1382f403"
+      },
+      "bombWarning": {
+        "file": "neckdeep_01/bombtenseccount.mp3",
+        "source": "sounds/music/neckdeep_01/bombtenseccount.vsnd_c",
+        "sha256": "d17866b09b654f21e98fcd724c5aaba3b9ca564996db1d6724cf5b008ceff1ba",
+        "bytes": 346593,
+        "duration": 18.233469,
+        "sourceCrc32": "89c2bb56"
+      },
+      "roundWarning": {
+        "file": "neckdeep_01/roundtenseccount.mp3",
+        "source": "sounds/music/neckdeep_01/roundtenseccount.vsnd_c",
+        "sha256": "90ee9960015a9fe5291563408e3e4f93269a7331f37a558e92e82947164fc0cd",
+        "bytes": 313961,
+        "duration": 16.84898,
+        "sourceCrc32": "3fccb4ce"
+      },
+      "death": {
+        "file": "neckdeep_01/deathcam.mp3",
+        "source": "sounds/music/neckdeep_01/deathcam.vsnd_c",
+        "sha256": "0ef019c8f5ada68b99e05994e9850453363aca995fcb0e7e315601b0ee41437b",
+        "bytes": 47145,
+        "duration": 2.586122,
+        "sourceCrc32": "fc8b9205"
+      }
+    }
+  }
+}

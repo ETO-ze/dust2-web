@@ -1,3 +1,4 @@
+import {syncGloves} from './glove-assets.js';
 import {weaponOptic,alignOptic} from './weapon-optic.js';
 import {alignC4Viewmodel,c4Display,c4KeypadText} from './c4-display.js';
 import * as THREE from 'three';
@@ -133,7 +134,7 @@ export class ViewWeapon {
     if(!getAgent(agentId))agentId='ct-sas';requestAgentArms(agentId);
     const fallback=DEFAULT_AGENT_IDS[getAgent(agentId).team];requestAgentArms(fallback);
     const visibleAgent=loadedAgentArms(agentId)?agentId:fallback;
-    requestSkin(skinId);const visibleSkin=loadedSkin(skinId)?skinId:UTILITY_IDS.includes(id)||id==='c4'?id:DEFAULT_SKINS[id],cacheKey=id+':'+visibleSkin+':'+visibleAgent;
+    requestSkin(skinId,true);const visibleSkin=loadedSkin(skinId)?skinId:UTILITY_IDS.includes(id)||id==='c4'?id:DEFAULT_SKINS[id],cacheKey=id+':'+visibleSkin+':'+visibleAgent;
     if(!loadedSkin(visibleSkin)||!loadedAgentArms(visibleAgent)){this.waiting=true;this.rig.visible=false;return;}this.waiting=false;this.rig.visible=true;
     if (id === this.id && this.skinId===visibleSkin && this.agentId===visibleAgent) return;
     if (this.active) { this.rig.remove(this.active.root); this.active.flash.visible=false; this.active.light.intensity=0; }
@@ -159,8 +160,13 @@ export class ViewWeapon {
     this.flashTime=UTILITY_IDS.includes(this.id)||this.id==='knife'||this.id==='m4a1'||this.id==='usp' ? 0 : .045;
   }
 
+  canInspect() {
+    return !!this.active?.actions.inspect && !this.waiting && !this.reloadActive &&
+      !this.utilityPrimed && !this.planting;
+  }
+
   inspect() {
-    return beginWeaponInspect(this.active,{blocked:this.waiting||this.reloadActive||this.utilityPrimed||this.planting});
+    return beginWeaponInspect(this.active,{blocked:!this.canInspect()});
   }
 
   cancelInspect() {
@@ -202,6 +208,7 @@ export class ViewWeapon {
     if(p?.weapon)this.set(p.weapon,p.skinId,p.agentId||DEFAULT_AGENT_IDS[p.team]||'ct-sas');
     this.group.visible=Boolean(p?.alive&&!scoped&&!this.waiting&&this.id===p?.weapon);
     if(!p||!this.active)return;
+    syncGloves(this.active.arms,'view',p.gloveId);
     if(this.opticActive!==optic){this.opticActive=optic;if(['sg553','aug'].includes(this.id))this.playOn(this.active,optic?'aimIdle':'idle',.1);}
     this.aimBlend=THREE.MathUtils.lerp(this.aimBlend,optic?1:0,1-Math.exp(-(optic?10:8)*dt));
     const aimedFov=cs2FovToVertical(45),gunFov=THREE.MathUtils.lerp(cs2FovToVertical(this.placement.fov),aimedFov,this.aimBlend);

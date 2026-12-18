@@ -1,0 +1,150 @@
+/* Floating thumb controls. Unit scales to the short side and respects the
+   two safe-area edges independently, including cutouts in reverse landscape. */
+#touch-controls{
+ --rim:rgba(244,247,235,.54);
+ --accent:#ffe098;
+ --base:rgba(15,24,28,.57);
+}
+#touch-controls button{
+ font-weight:650;-webkit-font-smoothing:antialiased;
+ border-color:var(--rim);
+ box-shadow:inset 0 1px 1px #ffffff21,0 1px 3px #0d131e33;
+}
+#touch-controls button svg{stroke-width:1.75}
+/* An independent target below the menu, clear of the scope and throw buttons. */
+#touch-controls .touch-inspect{
+ position:absolute;right:var(--edge);top:calc(var(--top) + clamp(36px,9.85dvh,48px) + 9px);
+ width:clamp(42px,11.5dvh,56px);height:clamp(42px,11.5dvh,56px);
+ background-color:#101b2399;border-color:#f6faff77;
+}
+.touch-spectator #touch-controls:not(.layout-measure) .touch-inspect{display:none}
+@media(orientation:portrait){
+ #touch-controls .touch-inspect{top:calc(var(--top) + 128px)}
+}
+#touch-controls button:is(.selected,.pressed){
+ color:#ffedb7;background-color:#503d1cbb;border-color:#ffda88;
+}
+#touch-controls .touch-joystick{
+ border:1px solid #f6f8f0a6;box-shadow:0 0 0 4px #101c2026,inset 0 0 0 5px #1a253021;
+ background:radial-gradient(circle,#15232b42 0 40%,#fff5 41% 41.8%,#121b215c 43%);
+}
+#touch-controls .touch-joystick:before,#touch-controls .touch-joystick:after{
+ width:8%;height:8%;left:46%;right:auto;border-width:2px 0 0 2px;
+}
+#touch-controls .touch-joystick i{
+ width:39%;height:39%;background:#fff9ee77;
+ box-shadow:0 2px 5px #121d2566,inset 0 0 0 3px #17202533;
+}
+#touch-controls .touch-joystick.engaged{
+ border-color:var(--accent);box-shadow:0 0 0 4px #ffc45529;
+}
+#touch-controls .touch-joystick.engaged i{background:#ffe5aaea}
+#touch-controls button.touch-fire{
+ border:2px solid #ffdf96;color:#fff7e2;
+ background:radial-gradient(circle,#28313861 54%,#1219189c 55%,#20232685 63%,#e3b6658f 65% 66%,#28261cc4 68%);
+ box-shadow:0 0 0 4px #131c224d,inset 0 0 0 1px #201c14a3;
+}
+#touch-controls button.touch-fire svg{width:48%;height:48%;stroke-width:1.65}
+#touch-controls button.touch-fire.pressed{
+ color:white;background:radial-gradient(circle,#bd7328b0 51%,#ffdb80c9 54%,#6c441fda 59%);
+ box-shadow:0 0 0 5px #ffb74454;
+}
+#touch-controls .touch-toolbar,#touch-controls .touch-weapons{gap:4px}
+#touch-controls .touch-toolbar button{
+ background-color:#101a21a6;border-color:#f6faff36;border-radius:9px;
+}
+#touch-controls .touch-weapons button{
+ background:#101b23bd;border-color:#f5faff54;border-radius:9px;
+ font-size:clamp(10px,calc(.205 * var(--unit)),14px);
+}
+#touch-controls .touch-weapons button.selected{
+ background:linear-gradient(#69491dbf,#3e3423e6);
+ border-color:#ffe19d;box-shadow:inset 0 -3px 0 #ffdc8f;
+}
+#touch-controls .touch-weapons button.choices::after{
+ content:'';position:absolute;top:5px;right:6px;
+ width:5px;height:5px;border-style:solid;border-color:currentColor;
+ border-width:1.5px 0 0 1.5px;transform:rotate(45deg);
+}
+#touch-controls .touch-weapons [data-action=utility]{position:relative}
+.touch-utility #touch-controls .touch-weapons [data-action=drop]{
+ background:#173939d9;border-color:#99e6cfcc;color:#baffed;
+}
+#touch-controls .touch-side-fire{
+ border:1px solid #ffdf96;background:#171e22a1;
+ box-shadow:0 0 0 3px #18272d4f;color:#ffebbf;
+}
+#touch-controls .touch-side-fire.pressed{background:#935817bb}
+#touch-controls .touch-picker{
+ position:fixed;display:flex;align-items:stretch;z-index:4;pointer-events:none;
+ background:#111f27f5;border-radius:12px;color:#f1f6f5;
+ box-shadow:0 6px 18px #04091255,0 0 0 1px #e8f5ff70;
+}
+.touch-picker>div{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:2px;flex:1;position:relative;
+ border-radius:10px;font:650 14px/1.25 system-ui,sans-serif;
+}
+.touch-picker b{color:#c2d1db;font-size:11px;font-variant-numeric:tabular-nums}
+.touch-picker .current{box-shadow:inset 0 -3px 0 #f7be65}
+.touch-picker .active{background:#ffdc98;color:#1c2222;text-shadow:none}
+.touch-picker .active b{color:#413315}
+@media(orientation:landscape){
+ #touch-controls{
+  --unit:min(8.25vw,16dvh,calc(clamp(43px,min(13.45dvh,7vw),64px) * var(--touch-size)));
+  --stick:calc(2.34 * var(--unit));
+  --combat-bottom:calc(var(--foot) + 1.12 * var(--unit));
+  --combat-inset:calc(var(--edge) + min(2vw,20px));
+ }
+ #touch-controls .touch-toolbar button{width:clamp(36px,5.12vw,52px);height:clamp(36px,9.85dvh,48px)}
+ #touch-controls .touch-weapons button{width:calc(.96 * var(--unit));height:calc(.95 * var(--unit))}
+ #touch-controls .touch-weapons [data-action=utility]{width:calc(1.17 * var(--unit))}
+ #touch-controls .touch-weapons [data-action=drop]{margin-left:4px;width:calc(1.08 * var(--unit))}
+ #touch-controls .touch-joystick{left:calc(var(--start) + 5.5vw);bottom:calc(var(--foot) + 1.25 * var(--unit))}
+ #touch-controls .touch-walk{left:calc(var(--start) + 1vw);bottom:calc(var(--foot) + 3.72 * var(--unit))}
+ #touch-controls .touch-side-fire{
+  left:calc(var(--start) + max(118px,16vw));top:calc(var(--top) + 8dvh);bottom:auto;
+  width:calc(1.2 * var(--unit));height:calc(1.2 * var(--unit));
+ }
+ body:not(.touch-spectator) #touch-controls :is(.touch-combat,.touch-throw){
+  right:var(--combat-inset);bottom:var(--combat-bottom);
+  height:calc(3.04 * var(--unit));width:calc(4.62 * var(--unit));
+ }
+ body:not(.touch-spectator) #touch-controls .touch-fire{
+  top:calc(.04 * var(--unit));left:calc(1.42 * var(--unit));
+  width:calc(1.78 * var(--unit));height:calc(1.78 * var(--unit));
+ }
+ .touch-alt{left:0;top:calc(.48 * var(--unit))}
+ .touch-jump{top:calc(.36 * var(--unit))}
+ .touch-crouch{bottom:calc(.34 * var(--unit))}
+ .touch-reload{left:calc(1.81 * var(--unit));bottom:0}
+ .touch-use{left:calc(.14 * var(--unit));bottom:calc(.26 * var(--unit))}
+ .touch-utility #touch-controls:not(.layout-measure) :is(.touch-alt,.touch-reload){display:none}
+ .touch-utility #touch-controls:not(.layout-measure) .touch-use{left:calc(2.4 * var(--unit));bottom:0}
+ #touch-controls .touch-throw{
+  flex-direction:column;justify-content:space-between;flex-wrap:nowrap;
+  pointer-events:none;gap:0;
+ }
+ #touch-controls .touch-throw span{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+ #touch-controls .touch-throw button{
+  width:var(--unit);height:calc(.935 * var(--unit));font-size:clamp(11px,calc(.235 * var(--unit)),14px);
+  border-radius:12px;background-color:#172631b0;border-color:#fcfff770;
+ }
+ #touch-controls .touch-throw button.selected{background:#503b19d6;color:#ffe1a4;border-color:#ffe1a4}
+ #touch-controls .touch-throw [data-touch-command=cancel]{
+  position:absolute;left:calc(1.17 * var(--unit));bottom:0;
+  height:var(--unit);color:#ffcfbe;background:#562b20b0;border-color:#ffccbaa8;border-radius:50%;
+ }
+}
+@media(orientation:landscape) and (max-width:720px){
+ #touch-controls .touch-walk{left:calc(var(--start) + 103px);bottom:calc(var(--foot) + 3.62 * var(--unit))}
+ #touch-controls .touch-toolbar button{width:35px;height:35px}
+ #touch-controls .touch-weapons{gap:3px}
+ .touch-device .bottom-right{left:36vw;min-width:60px}
+ .touch-device .money-stat{font-size:12px}
+ .touch-device .bottom-left{gap:7px}
+}
+@media(orientation:landscape) and (max-height:350px){
+ #touch-controls{--unit:min(7.55vw,14.1dvh,calc(44px * var(--touch-size)))}
+ #touch-controls .touch-weapons button:not([data-action=utility]){width:calc(.96 * var(--unit))}
+}

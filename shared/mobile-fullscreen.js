@@ -1,4 +1,4 @@
-export const isAndroidApp=(ua=navigator.userAgent)=>/\bDustIIAndroid\//.test(ua);
+export const isAndroidApp=(ua=navigator.userAgent)=>/\bDustII(?:Android|Guest)\//.test(ua);
 // Keep the protected call before the first await: a touch click activates it.
 export async function requestGameFullscreen({doc=document,nav=navigator,screenObject=screen,native=isAndroidApp()}={}){
   if(native)return {fullscreen:true,native:true};

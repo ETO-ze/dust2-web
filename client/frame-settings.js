@@ -8,5 +8,5 @@ export function mountFrameSettings(settingsUI){
  const row=document.createElement('label');row.className='config-row';
  row.innerHTML='帧率上限<select id="frame-limit" aria-label="帧率上限"><option value="0">不限制</option><option value="30">30 FPS · 省电</option><option value="60">60 FPS</option><option value="90">90 FPS</option><option value="120">120 FPS</option></select>';
  const select=row.querySelector('select');select.value=frameLimit;select.onchange=()=>{frameLimit=Number(select.value);preferences.setItem(FPS_KEY,frameLimit);};
- settingsUI.element.querySelector('[data-panel=video]').append(row);
+ settingsUI.element.querySelector('.quality-hint').before(row);
 }

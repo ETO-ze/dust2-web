@@ -27,7 +27,9 @@ export function privateCompatibilityError(message,config){
 }
 export function clientAssetManifest(manifest,privateMode=false){
  const files=manifest.files.filter(file=>file.group!=='sky'&&(!privateMode||
-  (!['map','collision'].includes(file.group)&&!/(?:^|\/)assets\/(?:map-cs2|map-mobile|valve-dust2)\//.test(file.path))));
+  (!['map','collision'].includes(file.group)&&
+   // RoomStream obtains just the gloves worn in this match before joining.
+   !/^\/?assets\/characters-cs2\/gloves\/glove-\d+\.glb$/.test(file.path)&&!/(?:^|\/)assets\/(?:map-cs2|map-mobile|valve-dust2)\//.test(file.path))));
  if(files.length===manifest.files.length)return manifest;
  return {...manifest,files,totalBytes:files.reduce((n,f)=>n+f.bytes,0)};
 }

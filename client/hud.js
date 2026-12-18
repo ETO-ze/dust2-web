@@ -110,7 +110,7 @@ export class HUD {
     this.text('score-t', number(snapshot.scores?.T));
     this.text('mode-label', mode === 'defuse' ? '经典爆破' : '团队死斗');
     this.text('room-label', snapshot.room || '------');
-    this.text('board-room', `${snapshot.room || ''} · ${mode === 'defuse' ? '经典爆破' : '团队死斗'}`);
+    this.text('board-room', `${snapshot.room || ''} · ${mode === 'defuse' ? '经典爆破' : '团队死斗'}${snapshot.classicFeel?' · 经典手感':''}`);
     this.text('network-status', `${Math.round(clamp(ping, 0, 9999))} ms · ${Math.round(clamp(fps, 0, 999))} FPS`);
     const network = this.elements['network-status'];
     if (network) network.style.color = time - this.receivedAt > 2500 ? '#f09b83' : '';

@@ -1,13 +1,15 @@
+import {gloveFiles} from './gloves.js';
 import {AGENT_ASSETS} from './agent-assets.js';
 import {AGENT_ARM_ASSETS} from './agent-arm-assets.js';
 
-// Only hash-named optional agent releases get a same-origin delivery override.
+// Restrict same-origin delivery to catalog gloves and hash-named agent assets.
+const glovePaths=new Set(gloveFiles().map(f=>f.path));
 export function isPackagedAgentPath(path) {
-  return /^assets\/characters-cs2\/popular\/[a-z0-9-]+\/(?:(?:body|arms)-[0-9a-f]{12}\.glb|portrait-[0-9a-f]{12}\.webp)$/.test(path);
+  return glovePaths.has(path)||/^assets\/characters-cs2\/popular\/[a-z0-9-]+\/(?:(?:body|arms)-[0-9a-f]{12}\.glb|portrait-[0-9a-f]{12}\.webp)$/.test(path);
 }
 
 export function packagedAgentAssets() {
-  const assets = [];
+  const assets = gloveFiles();
   for (const [id, agent] of Object.entries(AGENT_ASSETS)) {
     if (!isPackagedAgentPath(agent.model)) continue;
     const arm = AGENT_ARM_ASSETS[id];

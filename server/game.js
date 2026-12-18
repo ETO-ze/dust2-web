@@ -1,3 +1,4 @@
+import {DEFAULT_GLOVE, getGlove, normalizeGloveLoadout} from '../shared/gloves.js';
 import {c4Damage} from './c4-blast.js';
 import {objectiveMvp,roundMvp,matchMvp} from './mvp.js';
 import { isMusicKit } from '../shared/music-kits.js';
@@ -6,9 +7,10 @@ import {useMapDoor} from './use-map-door.js';
 import {useMapButton} from './map-buttons.js';
 import {botPeek} from './bot-peek.js';
 import {hearEvent,movementNoise,hearNoise} from './bot-hearing.js';
-import {normalizeWeaponLoadout,teamWeaponLoadout,startingPistolForTeam} from '../shared/weapon-loadout.js';
+import {normalizeWeaponLoadout,startingPistolForTeam} from '../shared/weapon-loadout.js';
 import {adaptAfterRound,effectiveBotSkill} from './bot-adaptation.js';
 import {lootGoal} from './bot-loot.js';
+import {TeamRelay} from './team-relay.js';
 import {say,requestWeapon,donateWeapon,botSharing,privateRequests} from './team-social.js';
 import {sniperHolding} from './bot-holding.js';
 import {buyForTeam,settleEconomy,lossIncome} from './bot-economy.js';
@@ -21,8 +23,10 @@ import {recognizeOpponents} from './bot-yolo-vision.js';
 import {ignitionDelay} from '../shared/utility-envelope.js';
 import {radarBySide, updateTeamVision} from './team-intel.js';
 import {selectSpawn} from './spawn-selection.js';
+import {botCameraGoal,effectiveView,focusVisible,stopInput} from './bot-screen-control.js';
+import {shotFacesVisiblePoint} from './bot-approaches.js';
 import {combatMovement} from './bot-combat.js';
-import {roomReplayPolicy,replayTrigger,confirmReplayShot,recognizeDuel} from './replay-policy.js';
+import {roomReplayPolicy,replayTrigger,confirmReplayShot} from './replay-policy.js';
 import {combatSlot} from './bot-utility.js';
 import {tacticalGoal,shareSighting,botUtility,separateTeammates,coordinateFlash} from './bot-tactics.js';
 import {BotUtilityTimeline} from './bot-utility-timeline.js';
@@ -34,7 +38,9 @@ import { createPlayerState, stepPlayer, raycastWorld, raycastWorldContact, rayca
 import { WEAPONS, PRIMARY_WEAPONS, getWeapon, normalizeWeapon, canTeamUseWeapon, defaultPrimaryForTeam, weaponSpeedScale } from '../shared/weapons.js';
 import { DEFAULT_SKINS, getSkin, normalizeSkinLoadout } from '../shared/skins.js';
 import { DEFAULT_AGENT_IDS, getAgent, normalizeAgentLoadout } from '../shared/agents.js';
-import { EQUIPMENT, UTILITY_IDS, MAX_GRENADES, getEquipment, canTeamBuyEquipment, equipmentPrice, grenadeCount } from '../shared/equipment.js';
+import { EQUIPMENT,UTILITY_IDS,canCarryUtility } from '../shared/equipment.js';
+import { quoteOrder } from '../shared/shop-quote.js';
+import { recordPurchase,unusedReceipts,redeem,useUtilityReceipt } from './shop-ledger.js';
 import { GrenadeSimulation } from './grenades.js';
 import { MATCH_RULES, botCount, defuseDecision, grenadeMode, grenadeStrength } from '../shared/match-rules.js';
 import { BOT_AIM, followBotView } from './bot-aim.js';
@@ -42,7 +48,8 @@ import {BOT_DIFFICULTIES,normalizeBotDifficulty} from '../shared/bot-difficulty.
 import {recoverNavigation,navigationEdge} from './bot-navigation.js';
 import { DroppedWeapons } from './dropped-weapons.js';
 import { traceBullet as defaultTraceBullet } from './bullet-penetration.js';
-import {eyePosition,accuracyForShot,sampleShotDirection} from '../shared/aim.js';
+import {FEEL_REVISION,advanceChain,chainKick,classicAccuracy} from '../shared/classic-feel.js';
+import {aimPitch,eyePosition,accuracyForShot,sampleShotDirection} from '../shared/aim.js';
 import {PlayerTimeline,MAX_REWIND_MS} from '../shared/player-timeline.js';
 import {MovementStream,sanitizeMoves,movementState} from '../shared/movement-commands.js';
 import {reloadProfile} from '../shared/reload-profiles.js';
@@ -139,18 +146,22 @@ function deductHealth(room,victim,attacker,damage){
   const actual=Math.min(victim.health,damage);
   if(!Number.isFinite(actual)||actual<=0)return 0;
   recordDamage(room,victim,attacker,actual);
+  if(victim.purchases){delete victim.purchases.armor;delete victim.purchases.helmet;}
   victim.health-=actual;
   if(victim.bot)victim.botAI.hurtAt=room.clock();
   return actual;
 }
 
 export class GameRoom {
-  constructor(code, { mode = 'defuse', bots = 6, botDifficulty = 'normal', visibility = 'public', clock = () => Date.now(), rules = {}, traceBullet=defaultTraceBullet, privateMap=null } = {}) {
+  constructor(code, { mode = 'defuse', classicFeel = false, feelRevision=FEEL_REVISION, bots = 6, botDifficulty = 'normal', visibility = 'public', clock = () => Date.now(), rules = {}, traceBullet=defaultTraceBullet, privateMap=null } = {}) {
     this.gridVision = rules.gridVision ?? (process.env.DUSTII_GRID_VISION === '1');
     this.replayPolicy=roomReplayPolicy();this.privateMap=privateMap; this.code = code; this.mode = mode==='deathmatch'?'deathmatch':'defuse'; this.desiredBots = botCount(bots);
     this.visibility = visibility;
+    this.classicFeel=classicFeel===true;
+    this.feelRevision=feelRevision===FEEL_REVISION?FEEL_REVISION:1;
     mode=this.mode;this.traceBullet=traceBullet;this.hostId=null;this.botDifficulty=normalizeBotDifficulty(botDifficulty);
     this.clock = clock; this.rules = { ...RULES, ...rules }; this.players = new Map(); this.clients = new Map();
+    this.teamRelay=new TeamRelay(this);
     this.botUtilityTimeline=new BotUtilityTimeline(clock,point=>{
       const sites=privateMap?.meta?.sites||MAP.sites||{};
       const nearest=Object.entries(sites).filter(([,s])=>Math.abs(s.y-point.y)<5&&dist(s,point)<25).sort(([,a],[,b])=>dist(a,point)-dist(b,point));
@@ -171,6 +182,7 @@ export class GameRoom {
     this.poseHistory=new PlayerTimeline(16);
     this.mapBreakables=privateMap?.createBreakables?.()||null;
     this.mapDoors=privateMap?.createDoors?.(clock)||null;
+    privateMap?.activate?.(this);
     this.privateBots=privateMap?.createBots(this)||null;
   }
 
@@ -247,7 +259,7 @@ export class GameRoom {
     this.desiredBots=this.botCount;syncChallengeRoster(this);this.maybeStart();this.emit('bots_changed',{botCount:this.botCount,desiredBots:this.desiredBots});return {ok:true,botCount:this.botCount};
   }
 
-  addHuman(socket, { musicKit, name, team = 'auto', primary = 'auto', skins, agents, weaponLoadout, movementProtocol, shotProtocol }) {
+  addHuman(socket, { musicKit, name, team = 'auto', primary = 'auto', skins, agents, gloves, weaponLoadout, movementProtocol, shotProtocol }) {
     if (this.humanCount >= this.humanCapacity) throw new Error(`房间已满，最多 ${this.humanCapacity} 名玩家。`);
     let assigned = team;
     if(this.botDifficulty==='vitality'&&this.challengeTeamId){
@@ -267,6 +279,7 @@ export class GameRoom {
     if(isMusicKit(musicKit))player.musicKit=musicKit;
     player.skins=normalizeSkinLoadout(skins);
     player.weaponLoadout=normalizeWeaponLoadout(weaponLoadout);
+    player.gloves=normalizeGloveLoadout(gloves);
     player.agents=normalizeAgentLoadout(agents);player.agentId=player.agents[assigned];
     this.players.set(id, player); this.clients.set(id, socket);
     if(!this.hostId)this.hostId=id;
@@ -281,7 +294,7 @@ export class GameRoom {
   makePlayer(id, name, team, bot, primary = 'auto', weaponLoadout) {
     const player = { ...createPlayerState(this.pickSpawn(team)), id, seat:this.freeSeat(team), lifeId:1,name, team, teamId:this.teamForSide(team), bot, musicKit:bot?'valve_cs2_01':'neckdeep_01', health: 100, armor: this.mode === 'deathmatch' ? 100 : 0, alive: true,
       money: this.mode === 'deathmatch' ? 16000 : 800, kills: 0, roundKills:0,lifeKills:0,killCards:[],deaths: 0, assists: 0,headshots:0, inventory: {}, skins:{...DEFAULT_SKINS}, slot: this.mode === 'deathmatch' ? 1 : 2,
-      helmet:this.mode==='deathmatch',defuseKit:false,zoomLevel:0,flashBlindUntil:0,agents:{...DEFAULT_AGENT_IDS},agentId:DEFAULT_AGENT_IDS[team],
+      helmet:this.mode==='deathmatch',defuseKit:false,zoomLevel:0,flashBlindUntil:0,gloves:normalizeGloveLoadout(),agents:{...DEFAULT_AGENT_IDS},agentId:DEFAULT_AGENT_IDS[team],
       weapon: 'pistol', input: neutralInput(), inputAt: 0, seq: -1, lastReceivedSeq: -1, lastShotTime: 0, nextShotAt: 0, reloadEndsAt: 0,
       respawnAt: 0, protectionUntil: this.clock() + this.rules.protectionSeconds * 1000, triggerWasDown: false, hasBomb: false,
       grenadeState:null,grenadeRequireRelease:false,pendingInteract:false,interactWasDown:false,
@@ -412,6 +425,7 @@ export class GameRoom {
     if(player.grenadeState&&player.grenadeState.weapon!==next)this.cancelGrenade(player,'switch');
     this.cancelReload(player);
     player.burst=null;
+    player.chain=null;
     player.weapon = next; player.slot = slot;player.zoomLevel=0;
     player.nextShotAt = Math.max(player.nextShotAt, this.clock() + 180);player.equipReadyAt=player.nextShotAt;
   }
@@ -422,6 +436,13 @@ export class GameRoom {
     player.skins[weapon]=skin.id;
     if(player.inventory[weapon])delete player.inventory[weapon].skinId;
     return {ok:true,weapon,skin:skin.id};
+  }
+
+  equipGlove(id,team,gloveId){
+    const player=this.players.get(id),glove=getGlove(gloveId);
+    if(!player||!glove||!['CT','T'].includes(team))return {ok:false,message:'请选择可用的手套和阵营。'};
+    player.gloves[team]=glove.id;
+    return {ok:true,team,glove:glove.id};
   }
 
   equipAgent(id,agentId){
@@ -446,44 +467,48 @@ export class GameRoom {
     if(this.mode==='defuse'&&!['waiting','freeze'].includes(this.round.phase))return {ok:false,message:'请在下一回合购买阶段更改装备配置。'};
     p.weaponLoadout=normalizeWeaponLoadout(value);return {ok:true,weaponLoadout:p.weaponLoadout};
   }
-  buy(id, rawWeapon) {
-    const p = this.controlledPlayer(id);
-    if (!p?.alive) return { ok: false, message: '存活时才可以购买。' };
-    if (typeof rawWeapon !== 'string') return { ok: false, message: '无效的购买物品。' };
-    const availability=this.buyStatus(p);if(!availability.buyAllowed)return {ok:false,message:availability.buyReason};
-    const weapon = normalizeWeapon(rawWeapon);
-    const equipment=getEquipment(weapon),gun=Object.hasOwn(WEAPONS,weapon)?WEAPONS[weapon]:null;
-    if(!equipment&&(!gun||![1,2].includes(gun.slot)))return {ok:false,message:'无效的购买物品。'};
-    if(equipment?!canTeamBuyEquipment(p.team,weapon):!canTeamUseWeapon(p.team,weapon))return {ok:false,message:'该装备不在当前阵营的购买清单中。'};
-    if(gun&&p.weaponLoadout&&!Object.values(teamWeaponLoadout(p.weaponLoadout,p.team)).some(ids=>ids.includes(weapon)))return {ok:false,message:'该枪械未加入你的装备携带配置。'};
-    if(equipment?.slot===4&&((p.inventory[weapon]?.ammo||0)>=equipment.maxCount||grenadeCount(p.inventory)>=MAX_GRENADES))return {ok:false,message:'投掷物携带数量已达上限（同类闪光2枚，其余1枚，总计4枚）。'};
-    if(weapon==='defusekit'&&p.defuseKit)return {ok:false,message:'已持有拆弹工具。'};
-    if(weapon==='armor'&&p.armor>=100)return {ok:false,message:'防弹背心已完好。'};
-    if(weapon==='helmet'&&p.armor>=100&&p.helmet)return {ok:false,message:'防弹背心和头盔已完好。'};
-    const price = this.mode === 'deathmatch' ? 0 : equipment ? equipmentPrice(weapon,p) : gun.price;
-    if (p.money < price) return { ok: false, message: '余额不足。' };
+  buy(id,rawWeapon) {
+    return this.buyOrder(id,[rawWeapon]);
+  }
+  buyOrder(id,requested) {
+    const p=this.controlledPlayer(id);
+    const availability=this.buyStatus(p);
+    if(!availability.buyAllowed)return {ok:false,message:availability.buyReason};
+    const quote=quoteOrder(p,requested,{free:this.mode==='deathmatch'});
+    if(!quote.ok)return {ok:false,message:quote.message};
+    // The room clock, slot compatibility, inventory and full price are
+    // validated before mutation. There is no await or client price input.
+    for(const item of quote.items)this.commitPurchase(p,item);
+    const selected=quote.items.find(item=>item.slot===1)||quote.items.find(item=>item.slot===2)||quote.items.at(-1);
+    if(quote.items.length>1&&[1,2].includes(selected.slot))this.selectSlot(p,selected.slot);
+    return {ok:true,weapon:selected.weapon,slot:selected.slot,money:p.money,
+      ...(requested.length>1?{items:quote.items,total:quote.total}:{})};
+  }
+  commitPurchase(p,item){
+    const {weapon,price,slot}=item,gun=WEAPONS[weapon];
+    recordPurchase(p,item,this.round.number);
     if(gun)this.cancelReload(p);
     p.money -= price;
     if (weapon === 'armor') p.armor = 100;
     else if(weapon==='helmet'){p.armor=100;p.helmet=true;}
     else if(weapon==='defusekit')p.defuseKit=true;
-    else if(equipment?.slot===4){p.inventory[weapon]||={ammo:0,reserve:0};p.inventory[weapon].ammo++;}
+    else if(slot===4){p.inventory[weapon]||={ammo:0,reserve:0};p.inventory[weapon].ammo++;}
     else { for (const id of Object.keys(p.inventory)) if (getWeapon(id).slot === gun.slot){const ammo=p.inventory[id],drop=this.droppedWeapons.drop(p,{weaponId:id,skinId:this.heldSkin(p,id),ammo:ammo.ammo,reserve:ammo.reserve,...(ammo.burstMode?{burstMode:true}:{}),...(ammo.reloadReadyAt?{reloadReadyAt:ammo.reloadReadyAt}:{})});delete p.inventory[id];if(p.purchases)delete p.purchases[id];this.emit('weapon_dropped',{playerId:p.id,droppedId:drop.id,weaponId:id,skinId:drop.skinId,death:false});} this.giveWeapon(p, weapon);if(gun.slot===1)p.loadoutPrimary=weapon;p.reloadEndsAt=0;p.zoomLevel=0;this.selectSlot(p, gun.slot); }
-    if(gun&&price>0)(p.purchases||={})[weapon]={price,round:this.round.number,life:p.lifeId};
-    this.emit('buy', { playerId: id, weapon, money: p.money });
-    return { ok: true, weapon, slot:gun?.slot??equipment?.slot??0, money: p.money };
+    this.emit('buy',{playerId:p.id,weapon,money:p.money,audienceTeam:p.team});
   }
 
   refundable(p){
     if(!this.buyStatus(p).buyAllowed)return [];
-    return Object.entries(p.purchases||{}).filter(([id,r])=>p.inventory[id]&&r.round===this.round.number&&r.life===p.lifeId).map(([weapon,r])=>({weapon,price:r.price}));
+    return unusedReceipts(p,this.round.number);
   }
   refund(id,weapon){
     const p=this.controlledPlayer(id),receipt=p&&this.refundable(p).find(r=>r.weapon===weapon);
-    if(!receipt)return {ok:false,message:'只能退还本回合在购买区购买且尚未使用、未丢弃的枪械。'};
-    this.cancelReload(p);delete p.inventory[weapon];delete p.purchases[weapon];p.money=Math.min(16000,p.money+receipt.price);
-    if(p.weapon===weapon)this.selectSlot(p,Object.keys(p.inventory).some(id=>getWeapon(id).slot===1)?1:Object.keys(p.inventory).some(id=>getWeapon(id).slot===2)?2:3);
-    this.emit('refund',{playerId:id,weapon,money:p.money});return {ok:true,weapon,money:p.money,refunded:true};
+    if(!receipt)return {ok:false,message:'只能在购买区退还本回合购买且未使用的装备。'};
+    if(p.weapon===weapon)this.cancelReload(p);
+    redeem(p,weapon);
+    if(p.weapon===weapon&&!p.inventory[weapon])this.selectSlot(p,Object.keys(p.inventory).some(id=>getWeapon(id).slot===1)?1:Object.keys(p.inventory).some(id=>getWeapon(id).slot===2)?2:3);
+    this.emit('refund',{playerId:p.id,weapon,money:p.money,audienceTeam:p.team});
+    return {ok:true,weapon,money:p.money,refunded:true};
   }
 
   maybeStart() {
@@ -517,15 +542,17 @@ export class GameRoom {
     this.droppedWeapons.clear();
     this.poseHistory.clear();
     for (const p of this.players.values()){this.respawn(p,true);p.roundKills=0;}
-    syncChallengeRoster(this);buyForTeam(this);
+    syncChallengeRoster(this);
     const terrorists = [...this.players.values()].filter(p => p.team === 'T');
     const carrier = terrorists.find(p => !p.bot) || terrorists.find(p=>p.challengeProfile?.id==='mezii') || terrorists[0];
     if (carrier) { this.bomb.state = 'carried'; this.bomb.carrierId = carrier.id; carrier.hasBomb = true;this.giveWeapon(carrier,'c4'); Object.assign(this.bomb, copyPoint(carrier)); }
+    // The team must know who has the objective before assigning its buyer.
+    buyForTeam(this);
     this.emit('round_start', { number: this.round.number, mode: this.mode });
   }
 
   respawn(p, newRound = false) {
-    p.purchases={};p.lifeKills=0;p.killCards=[];p.lastKnifeAt=-Infinity;
+    p.chain=null;p.purchases={};p.lifeKills=0;p.killCards=[];p.lastKnifeAt=-Infinity;
     delete p.inventory.c4;
     const spawn = this.pickSpawn(p.team,p),carryBurst=newRound&&p.alive&&p.inventory.pistol?.burstMode;
     if (newRound && !p.alive) { p.inventory = {}; p.armor = 0;p.helmet=false;p.defuseKit=false; this.giveWeapon(p, startingPistolForTeam(p.weaponLoadout,p.team)); this.giveWeapon(p, 'knife'); }
@@ -653,8 +680,39 @@ export class GameRoom {
     const skin=getSkin(p.inventory[weapon]?.skinId||p.skins[weapon]);
     return skin?.weapon===weapon?skin.id:DEFAULT_SKINS[weapon];
   }
-  dropWeapon(id,death=false){
+  dropUtility(p,weapon,recipient=null){
+    const stack=p?.inventory?.[weapon];
+    if(!p?.alive||this.match.status==='ended'||!equipmentPhase(this.round.phase)||!UTILITY_IDS.includes(weapon)||!(stack?.ammo>0))
+      return {ok:false,message:'当前没有可丢弃的道具。'};
+    if(p.grenadeState||p.objectiveLocked||p.bombAction)
+      return {ok:false,message:'请先取消当前动作，再丢弃道具。'};
+    // Directed passes are resolved here after a squad offer or a team request.
+    if(recipient&&(!recipient.alive||p.team!==recipient.team||recipient.id===p.id||dist(p,recipient)>5.8))
+      return {ok:false,message:'队友暂时无法接收。'};
+    const drop=this.droppedWeapons.drop(p,{weaponId:weapon,ammo:1,reserve:0},recipient);
+    useUtilityReceipt(p,weapon);
+    if(--stack.ammo===0){
+      delete p.inventory[weapon];
+      if(p.weapon===weapon){
+        this.selectSlot(p,Object.keys(p.inventory).some(id=>getWeapon(id).slot===1)?1:
+          Object.keys(p.inventory).some(id=>getWeapon(id).slot===2)?2:3);
+      }
+      if(p.input?.utilityId===weapon){p.input.slot=p.slot;p.input.utilityId=null;}
+    }
+    this.emit('weapon_dropped',{playerId:p.id,droppedId:drop.id,weaponId:weapon,death:false,utility:true});
+    return {ok:true,id:drop.id,weaponId:weapon,slot:p.slot,remaining:stack.ammo};
+  }
+  dropWeapon(id,death=false,request={}){
     const p=this.controlledPlayer(id),current=p&&getWeapon(p.weapon);
+    if(!death&&p){
+      const {bodyId,lifeId,slot,utilityId}=request;
+      const fresh=slot===4&&UTILITY_IDS.includes(utilityId)&&this.clock()-p.inputAt<300&&
+        p.input?.slot===4&&p.input.utilityId===utilityId;
+      if(bodyId!==undefined&&bodyId!==p.id||lifeId!==undefined&&lifeId!==p.lifeId||
+         slot!==undefined&&slot!==p.slot&&!fresh||utilityId!==undefined&&(slot!==4||utilityId!==p.weapon&&!fresh))
+        return {ok:false,message:'装备已切换，请重新选择。'};
+      if(fresh||current?.slot===4)return this.dropUtility(p,fresh?utilityId:p.weapon);
+    }
     if(!death&&p?.alive&&p.weapon==='c4'&&p.hasBomb&&equipmentPhase(this.round.phase)){this.dropBomb(p);p.bombPickupAfter=this.clock()+1500;return {ok:true,weaponId:'c4'};}
     const dropId=death&&current&&![1,2].includes(current.slot)?Object.keys(p.inventory).find(id=>getWeapon(id).slot===1)||Object.keys(p.inventory).find(id=>getWeapon(id).slot===2):p?.weapon;
     const w=dropId&&getWeapon(dropId);
@@ -670,7 +728,21 @@ export class GameRoom {
     if(!p.alive||this.match.status==='ended')return false;
     const bombPriority=this.mode==='defuse'&&this.round.phase==='live'&&((p.hasBomb&&this.siteAt(p))||(p.team==='CT'&&this.bomb.state==='planted'&&dist(p,this.bomb)<2.8));
     if(bombPriority)return false;
-    const candidate=botTarget&&p.bot?this.droppedWeapons.autoCandidate(p,()=>false,id=>getWeapon(id).slot,botTarget):automatic?this.droppedWeapons.autoCandidate(p,slot=>Object.keys(p.inventory).some(id=>getWeapon(id).slot===slot),id=>getWeapon(id).slot):this.droppedWeapons.candidate(p);if(!candidate)return false;
+    if(!this.droppedWeapons.items.length)return false;
+    const allowed=d=>!UTILITY_IDS.includes(d.weaponId)||canCarryUtility(d.weaponId,p.inventory);
+    const occupied=slot=>slot!==4&&Object.keys(p.inventory).some(id=>getWeapon(id).slot===slot);
+    const candidate=botTarget&&p.bot?this.droppedWeapons.autoCandidate(p,()=>false,id=>getWeapon(id).slot,botTarget,allowed):
+      automatic?this.droppedWeapons.autoCandidate(p,occupied,id=>getWeapon(id).slot,null,allowed):
+      this.droppedWeapons.candidate(p,allowed);
+    if(!candidate||!allowed(candidate))return false;
+    if(UTILITY_IDS.includes(candidate.weaponId)){
+      const item=this.droppedWeapons.take(candidate.id);
+      if(!item)return false;
+      const stack=p.inventory[item.weaponId]||={ammo:0,reserve:0};
+      stack.ammo++;
+      this.emit('weapon_picked_up',{playerId:p.id,droppedId:item.id,weaponId:item.weaponId,utility:true});
+      return true;
+    }
     const w=getWeapon(candidate.weaponId),old=Object.keys(p.inventory).find(id=>getWeapon(id).slot===w.slot);
     const item=this.droppedWeapons.take(candidate.id);if(!item)return false;
     if(!automatic)this.cancelReload(p);
@@ -713,10 +785,12 @@ export class GameRoom {
     if(p.movementStream&&(p.movementStream.ack<state.releaseInput.moveId||(p.lastJumpId||0)<state.releaseInput.jumpId))return;
     const ammo=p.inventory[state.weapon],w=getWeapon(state.weapon);
     if(!ammo?.ammo||!this.grenades.throwGrenade(p,state.weapon,{...state.releaseInput,throwMode:state.mode,throwStrength:grenadeStrength(state.mode)})){this.cancelGrenade(p,'unavailable');return;}
+    useUtilityReceipt(p,state.weapon);
     ammo.ammo--;if(ammo.ammo===0)delete p.inventory[state.weapon];
     p.grenadeState=null;p.grenadeRequireRelease=true;p.lastShotTime=now;p.nextShotAt=now+w.fireInterval*1000;p.protectionUntil=0;
     const fallback=Object.keys(p.inventory).some(id=>getWeapon(id).slot===1)?1:Object.keys(p.inventory).some(id=>getWeapon(id).slot===2)?2:3;
     this.selectSlot(p,fallback);
+    this.teamRelay.afterUse(p,state.weapon);
   }
 
   advanceBurst(p,input,now){
@@ -759,10 +833,15 @@ export class GameRoom {
       }else p.nextShotAt=start+w.fireInterval*1000;
     }
     const zoomLevel=clamp(command?input.zoomLevel:p.zoomLevel||0,0,w.zoomFovs.length-1),scoped=zoomLevel>0;
-    const accuracy=accuracyForShot(w,p,zoomLevel,ammo.burstMode),targets=this.shotTargets(command?.input.viewTime,command?.receivedAt??now);
+    const baseAccuracy=accuracyForShot(w,p,zoomLevel,ammo.burstMode);
+    const kick=this.classicFeel?chainKick(w,p.chain,now):null;
+    const accuracy=kick?classicAccuracy(baseAccuracy,kick,this.feelRevision):baseAccuracy;
+    const yaw=kick?input.yaw+kick.yaw:input.yaw,pitch=kick?aimPitch(input.pitch,kick.pitch):input.pitch;
+    if(kick)p.chain=advanceChain(w,p.chain,now,this.feelRevision);
+    const targets=this.shotTargets(command?.input.viewTime,command?.receivedAt??now);
     const origin=eye(p),pellets=[],hits=new Map();
     for(let pellet=0;pellet<(w.pellets||1);pellet++){
-      const dir=sampleShotDirection(input.yaw,input.pitch,accuracy);
+      const dir=sampleShotDirection(yaw,pitch,accuracy);
       const breakableHit=this.mapBreakables?raycastWorldHit(origin,dir,w.range):null;
       let trace;
       if(this.traceBullet&&w.id!=='knife')trace=this.traceBullet({origin,direction:dir,weapon:w,shooter:p,players:targets.players,now,rayHitPlayer,raycastWorld});
@@ -800,7 +879,7 @@ export class GameRoom {
 
     }
     const representative=pellets.find(pellet=>pellet.hitId)||pellets[0];
-    this.emit('shot',{shooterId:p.id,weapon:p.weapon,shotId:input.shotId||0,inputSeq:input.seq,...(burstIndex?{burstIndex}:{}),zoomLevel,accuracy:accuracy.total,rewindMs:targets.rewindMs,aim:{yaw:input.yaw,pitch:input.pitch},origin,...representative,...(pellets.length>1?{pellets}: {})});
+    this.emit('shot',{shooterId:p.id,weapon:p.weapon,shotId:input.shotId||0,inputSeq:input.seq,...(burstIndex?{burstIndex}:{}),zoomLevel,accuracy:accuracy.total,rewindMs:targets.rewindMs,aim:{yaw,pitch},origin,...representative,...(pellets.length>1?{pellets}: {})});
     if(p.bot&&w.zoomStyle==='scope')p.botAI.lastSniperShotAt=now;
     for(const hit of hits.values()){
       if(this.match.status==='ended')break;
@@ -998,21 +1077,19 @@ export class GameRoom {
       recoverNavigation(this,p);
       ai.nextThinkAt=now+230+Math.random()*80;
       const candidates=[...this.players.values()].filter(e=>e.alive&&e.team!==p.team&&now>=e.protectionUntil&&dist(p,e)<110).sort((a,b)=>dist(p,a)-dist(p,b));
-      const current=this.players.get(ai.targetId);
       const blind=now<(p.flashBlindUntil||0);
       const visible = recognizeOpponents(this,p,blind?[]:candidates.filter(e=>visibleAimPoint(this,p,e,{acquire:e.id!==ai.targetId})));
       for(const seen of visible)shareSighting(this,p,seen);
-      let enemy=visible.find(e=>e.id===ai.targetId)||visible[0];
-      if(enemy&&enemy.id===ai.targetId&&visible[0]!==enemy&&now-(ai.targetChangedAt||0)>1200&&dist(p,visible[0])<dist(p,enemy)*.65)enemy=visible[0];
+      const {target:enemy,changed}=focusVisible(ai,p,visible,now,skill,getWeapon(p.weapon));
       if(enemy){
-        if(recognizeDuel(ai,enemy,now,skill)){beginAimDuel(this,p,enemy);ai.targetChangedAt=now;}
+        if(changed){beginAimDuel(this,p,enemy);ai.targetChangedAt=now;}
         ai.targetId=enemy.id;ai.lastKnown={...copyPoint(enemy),crouch:enemy.crouch};ai.lastSeenAt=now;shareSighting(this,p,enemy);
         if(p.health<40&&now>=(ai.coverAfter||0)&&Math.random()<.25){
           const node=this.nearestNav(p);
           const cover=(node?.neighbors||[]).map(id=>this.navMap.get(String(id))).find(n=>n&&!clearSight(eye(enemy),{x:n.x,y:n.y+1.3,z:n.z}));
           if(cover){ai.goal=copyPoint(cover);ai.path=this.planPath(p,cover);ai.coverUntil=now+1400;ai.coverAfter=now+4000;}
         }
-      }else if(this.gridVision||blind||!current?.alive||now-ai.lastSeenAt>600){ai.targetId=null;recognizeDuel(ai,null,now,skill);}
+      }else ai.targetId=null;
       if(!ai.utility&&now>=(ai.coverUntil||0)&&now>=(ai.escapeUntil||0)&&(!ai.goal||(!ai.path.length&&lengthXZ(p,ai.goal)>2)||now>ai.wanderAt)){
         const goal=this.chooseBotGoal(p),changed=!ai.goal||lengthXZ(goal,ai.goal)>.35;
         if(changed||!ai.path.length){ai.goal=goal;ai.path=this.planPath(p,goal);}
@@ -1029,6 +1106,7 @@ export class GameRoom {
     const exposed=target?.alive&&target.team!==p.team&&now>=(target.protectionUntil||0)&&now>=(p.flashBlindUntil||0)?visibleAimPoint(this,p,target):null;
     if(exposed){
       desired=trackVisibleAim(ai,p,from,exposed,now,dt,skill);engaging=true;
+      if(now>=ai.orientAt)desired=botCameraGoal(desired,getWeapon(p.weapon),p,skill,now,this.classicFeel);
     }
     ai.engaging=engaging;ai.aimPoint=exposed||watch;ai.action=engaging?'engage':ai.phase||'advance';
     const aim=followBotView(p,desired,dt);
@@ -1042,18 +1120,24 @@ export class GameRoom {
       const dx=waypoint.x-p.x,dz=waypoint.z-p.z,d=Math.max(.01,Math.hypot(dx,dz));
       input.forward=(-Math.sin(input.yaw)*dx-Math.cos(input.yaw)*dz)/d;input.right=(Math.cos(input.yaw)*dx-Math.sin(input.yaw)*dz)/d;
     }
-    const ammo=p.inventory[p.weapon];if(ammo&&getWeapon(p.weapon).slot<3&&ammo.ammo<3)input.reload=true;
+    const ammo=p.inventory[p.weapon];if(ammo&&getWeapon(p.weapon).slot<3&&ammo.ammo<3&&(!engaging||!ammo.ammo))input.reload=true;
     if(this.mode==='defuse'&&this.round.phase==='live'){
-      const plant=p.hasBomb&&this.siteAt(p),defuse=p.team==='CT'&&p.botAI.role==='defuser'&&this.bomb.state==='planted'&&dist(p,this.bomb)<2.6;
+      const intent=this.bombIntent(p,{interact:true});
+      const plant=intent==='plant',defuse=p.botAI.role==='defuser'&&intent==='defuse';
       const finishing=this.bomb.actorId===p.id&&this.bomb.progress>.8;
       const urgent=plant?this.round.phaseEndsAt-now<5000:defuse&&this.bomb.explodesAt-now<((p.defuseKit?this.rules.defuseKitSeconds:this.rules.defuseSeconds)+1)*1000;
       if((plant||defuse)&&(!engaging||finishing||urgent)){input.forward=input.right=0;input.fire=input.jump=false;input.interact=true;}
     }
-    if(ai.phase==='contact'&&!engaging)input.walk=true;
+    if(ai.phase==='contact'&&!engaging&&p.team==='T'&&ai.goal&&lengthXZ(p,ai.goal)<12&&this.round.phaseEndsAt-now>24000)input.walk=true;
     botPeek(this,p,input,exposed||watch,engaging);
     sniperHolding(this,p,input,exposed||watch,engaging);
     separateTeammates(this,p,input);
     coordinateFlash(this,p,input,dt);
+    if(engaging&&getWeapon(p.weapon).slot<=2){
+      const w=getWeapon(p.weapon);
+      if(!ai.peek&&now>=ai.orientAt)stopInput(p,input,dt);
+      if(input.fire&&!shotFacesVisiblePoint(p,effectiveView(input,w,p,now,this.classicFeel),exposed,w.zoomStyle==='scope'))input.fire=false;
+    }
     const result=botUtility(this,p,input,dt);ai.wantMove=Math.hypot(result.forward,result.right)>.15;return result;
   }
 
@@ -1069,9 +1153,11 @@ export class GameRoom {
       if (this.round.phase === 'freeze' && now >= this.round.phaseEndsAt) { this.round.phase = 'live';this.round.liveStartedAt=now; this.round.phaseEndsAt = now + this.rules.roundSeconds * 1000; }
       else if (this.round.phase === 'ended' && now >= this.round.phaseEndsAt) { if (this.count('T') && this.count('CT')) this.startRound(); else { this.round.phase = 'waiting'; this.round.phaseEndsAt = 0; } }
     }
+    this.teamRelay.update();
     if(now>=(this.nextSharingAt||0)){this.nextSharingAt=now+600;botSharing(this);}
     const canAct = combatPhase(this.round.phase), canMove=canAct;
     const bodies=[...this.players.values()];
+    if(this.privateBots)this.botFrame=(this.botFrame||0)+1;
     for (const p of this.players.values()) {
       if(this.match.status==='ended')break;
       if (!p.alive) { if (p.respawnAt && now >= p.respawnAt) this.respawn(p); continue; }
@@ -1106,6 +1192,15 @@ export class GameRoom {
       const awaitingShotMove=p.movementStream&&p.fireQueue?.[0]?.input.moveId>p.movementStream.ack;
       if(this.bomb.actorId===p.id&&this.bomb.action==='plant'&&input.interact)input.slot=5;
       if (input.slot&&!awaitingShotMove) this.selectSlot(p, input.slot,input.utilityId);
+      if(automatic&&input.fire){
+        // A replay decision can span many ticks. A press that arrived during
+        // an equip, reload or cooldown has no acknowledgement, so waiting for
+        // a confirmed event to release it can latch the bot indefinitely.
+        const item=getWeapon(p.weapon);
+        if(item.slot<=2&&!item.automatic&&(p.triggerWasDown||now<p.nextShotAt||p.burst)){
+          p.input.fire=input.fire=false;
+        }
+      }
       if(p.grenadeState&&(now-p.inputAt>=300||!canAct))this.cancelGrenade(p,'inactive');
       p.zoomLevel=p.reloadEndsAt?0:clamp(input.zoomLevel||0,0,getWeapon(p.weapon).zoomFovs.length-1);
       input.speedScale=weaponSpeedScale(p.weapon,p.zoomLevel);
@@ -1145,8 +1240,9 @@ export class GameRoom {
 
   snapshot({ drainEvents = true } = {}) {
     const now = this.clock();
-    const players = [...this.players.values()].map(p => ({ id: p.id,seat:p.seat, lifeId:p.lifeId,name: p.name, team: p.team, teamId:p.teamId, bot: p.bot, ...(p.controllerId?{controllerId:p.controllerId}:{}),...(p.controlledBotId?{controlledBotId:p.controlledBotId}:{}), agentId:p.agentId||DEFAULT_AGENT_IDS[p.team], x: round2(p.x), y: round2(p.y), z: round2(p.z),
+    const players = [...this.players.values()].map(p => ({ id: p.id,seat:p.seat, lifeId:p.lifeId,name: p.name, team: p.team, teamId:p.teamId, bot: p.bot, ...(p.controllerId?{controllerId:p.controllerId}:{}),...(p.controlledBotId?{controlledBotId:p.controlledBotId}:{}), agentId:p.agentId||DEFAULT_AGENT_IDS[p.team],gloveId:p.gloves?.[p.team]||DEFAULT_GLOVE, x: round2(p.x), y: round2(p.y), z: round2(p.z),
       vx: round2(p.vx), vy: round2(p.vy), vz: round2(p.vz), yaw: round2(p.yaw), pitch: round2(p.pitch), crouch: !!p.crouch, grounded: !!p.grounded,
+      ...(this.classicFeel?{chain:p.chain?.id===p.weapon?p.chain.count:0}:{}),
       ...(p.supportId != null ? {supportId:p.supportId} : {}),
       ...(p.movementStream?{movementAck:p.movementStream.ack,movementState:movementState(p)}:{}),
       objectiveLocked:!!p.objectiveLocked,health: p.health, armor: round2(p.armor), helmet:!!p.helmet, defuseKit:!!p.defuseKit,zoomLevel:p.zoomLevel,utilityCounts:Object.fromEntries(UTILITY_IDS.map(id=>[id,p.inventory[id]?.ammo||0])), alive: p.alive, weapon: p.weapon, skinId:this.heldSkin(p), slot: p.slot, ammo: p.inventory[p.weapon]?.ammo || 0, reserve: p.inventory[p.weapon]?.reserve || 0,
@@ -1161,7 +1257,7 @@ export class GameRoom {
       roundKills:p.roundKills||0,lifeKills:p.lifeKills||0,killCards:p.killCards||[],
       respawnIn: p.respawnAt ? Math.max(0, (p.respawnAt - now) / 1000) : 0, lastShotTime: p.lastShotTime }));
     const events = drainEvents ? this.events.splice(0) : [...this.events];
-    return { type: 'snapshot', radarBySide:radarBySide(this), ctSpottedBomb:isBombSpotted(this), ...(this.privateMap?{mapId:this.privateMap.mapId,mapSignature:this.privateMap.mapSignature,physicsSha256:this.privateMap.config.physicsSha256,...(this.mapBreakables?.networkSnapshot()||{mapBreakables:[]}),...(this.mapDoors?{doors:this.mapDoors.snapshot()}:{})}:{}), time: now, room: this.code, mode: this.mode, hostId:this.hostId,seats:this.roomSeats(),botDifficulty:this.botDifficulty,desiredBots:this.desiredBots,botCount:this.botCount,match:this.matchSnapshot(),players,weaponRequests:privateRequests(this),droppedWeapons:this.droppedWeapons.snapshot(),defuseKits:this.defuseKits.map(k=>({...k})),...this.grenades.snapshot(),
+    return { type: 'snapshot', radarBySide:radarBySide(this), ctSpottedBomb:isBombSpotted(this), ...(this.privateMap?{mapId:this.privateMap.mapId,mapSignature:this.privateMap.mapSignature,physicsSha256:this.privateMap.config.physicsSha256,...(this.mapBreakables?.networkSnapshot()||{mapBreakables:[]}),...(this.mapDoors?{doors:this.mapDoors.snapshot()}:{})}:{}), time: now, room: this.code, mode: this.mode, ...(this.classicFeel?{classicFeel:true}:{}), hostId:this.hostId,seats:this.roomSeats(),botDifficulty:this.botDifficulty,desiredBots:this.desiredBots,botCount:this.botCount,match:this.matchSnapshot(),players,relayBySide:this.teamRelay.snapshot(),weaponRequests:privateRequests(this),droppedWeapons:this.droppedWeapons.snapshot(),defuseKits:this.defuseKits.map(k=>({...k})),...this.grenades.snapshot(),
       round: { ...this.round, timeLeft: this.round.phaseEndsAt ? Math.max(0, (this.round.phaseEndsAt - now) / 1000) : 0 },
       bomb: { ...this.bomb, remaining: this.bomb.state === 'planted' ? Math.max(0, (this.bomb.explodesAt - now) / 1000) : 0 }, scores: { ...this.scores }, events };
   }

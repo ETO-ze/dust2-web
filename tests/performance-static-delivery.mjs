@@ -34,3 +34,34 @@ test('map gateway revalidates static files separately for gzip and identity',asy
   assert.equal(plain.status,200);assert.equal(plain.headers.get('content-encoding'),null);
   assert.notEqual(plain.headers.get('etag'),etag);assert.equal(await plain.text(),body);
 });
+
+test('map media shares a version index and safely reloads replaced or invalid manifests',async ()=>{
+  const {mapDigestIndex}=await import('../server/map-digests.js');
+  const dir=path.resolve('fake','de_test');
+  const stats={mtimeNs:12n,ctimeNs:11n,ino:3n,size:200n};
+  let version='1',reads=0;
+  const digests=mapDigestIndex({
+    statSync(){return stats;},
+    readFileSync(file){
+      reads++;
+      if(!version)return 'bad';
+      return JSON.stringify(file.endsWith('READY.json')?{gameplayHashes:{'nav.json':version+'n'}}:
+        {files:[{path:'map.bin',sha256:version+'b'},{path:'prop.webp',sha256:version+'p'}]});
+    }
+  });
+  assert.equal(digests.render(dir).get('map.bin'),'1b');
+  assert.equal(digests.render(dir).get('prop.webp'),'1p');
+  assert.equal(digests.render(dir).get('missing.webp'),undefined);
+  assert.equal(digests.gameplay(dir).get('nav.json'),'1n');
+  assert.equal(digests.gameplay(dir).get('map.bin'),undefined);
+  assert.equal(reads,2);
+  stats.ino++;version='2';
+  assert.equal(digests.render(dir).get('map.bin'),'2b');
+  stats.mtimeNs++;version='';
+  assert.throws(()=>digests.render(dir),SyntaxError);
+  version='3';
+  assert.equal(digests.render(dir).get('map.bin'),'3b');
+  assert.equal(digests.gameplay(dir).get('nav.json'),'3n');
+  stats.ctimeNs++;version='4';
+  assert.equal(digests.gameplay(dir).get('nav.json'),'4n');
+});

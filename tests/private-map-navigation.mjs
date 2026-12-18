@@ -67,3 +67,19 @@ test('collision overlay accepts source-declared nonsolid brush, rejects stale ha
   fs.writeFileSync(path.join(dir,'physics-groups.json'),world);policy.groupsSha256=sha(world);save();assert.throws(()=>loadPrivatePhysics(root),/unmatched brush/);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
+
+test('an unassisted rejoin must not rely on another player even for part of a walk',()=>{
+ initPhysics(floor());
+ const base={...createPlayerState(),id:'mate',alive:true,grounded:true};
+ const goal={x:3,y:0,z:0};
+ // Start in free fall. The ordinary probe uses the teammate, reaches
+ // the world floor and finishes with no support ID left on the avatar.
+ const p={...createPlayerState({y:base.height+.04}),id:'walker',vy:-1.2};
+ const run=unassisted=>probeNavEdge(p,goal,{initialState:p,bodies:[base],walkOnly:true,unassisted});
+ const normal=run(false);
+ assert.equal(normal.passed,true);
+ assert.equal(normal.endState.supportId,null);
+ assert.equal(run(true).passed,false);
+ assert.equal(p.supportId,null);
+ assert.equal(probeNavEdge(p,goal,{initialState:p,bodies:[],walkOnly:true,unassisted:true}).passed,true);
+});

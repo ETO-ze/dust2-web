@@ -10,6 +10,8 @@ export const CROUCH_HEIGHT = 1.10;
 // Source units are converted with the same 0.0254 scale as the map. These are
 // the CS jump impulse and gravity, not world-space metres copied as units.
 export const GRAVITY = 800 * .0254;
+export const RUN_SPEED = 6;
+export const groundResponse = dt => Math.min(1,12*dt);
 export const JUMP_SPEED = 301.993378 * .0254;
 export const STEP_HEIGHT = .46;
 export const JUMP_BUFFER_TIME = .05;
@@ -175,10 +177,10 @@ export function floorHeight(x,z,fromY=80,maxDistance=200) {
   return d === null ? null : fromY-d;
 }
 
-function collide(hull,p) {
+function collide(hull,p,initialHit=hullIntersection(hull)) {
   let grounded=false;
   for (let i=0;i<3;i++) {
-    const hit=hullIntersection(hull);
+    const hit=i===0?initialHit:hullIntersection(hull);
     if (!hit) break;
     if(hit.walkable&&p.vy<=.1){grounded=true;p.vy=0;}
     for(const contact of hit.contacts){
@@ -207,6 +209,16 @@ function sweepDown(hull,maxDrop){
   const floor=world.sweepDown(hull,maxDrop),leaf=currentDoors?.()?.sweepDown(hull,maxDrop);
   const distance=leaf==null?floor:floor===null?leaf:Math.min(floor,leaf);
   return distance===null?null:hull.clone().translate(new Vector3(0,-Math.max(0,distance-.0001),0));
+}
+
+// Read-only probe for a neighbouring stance. A centre ray alone places
+// the uphill edge of the player's box inside the ramp.
+export function supportHeight(x,z,fromY,maxDrop,height=STAND_HEIGHT) {
+  if(!world||!Number.isFinite(x+z+fromY+maxDrop)||maxDrop<0)return null;
+  const onFloor=sweepDown(hullFor({x,z,y:fromY},height),maxDrop);
+  if(!onFloor)return null;
+  const y=onFloor.min.y;
+  return isHullClear({x,z,y:y+.003},height)?y:null;
 }
 
 /** First collision with an outward-facing surface normal for projectile reflection. */
@@ -309,9 +321,9 @@ export function stepPlayer(p,input={},dt=1/60,bodies=null) {
   const mz=(-Math.cos(p.yaw)*forward-Math.sin(p.yaw)*right)/len;
   if(stepLadder(p,input,dt,ladders,ladderIO,mx,mz))return p;
   tryJump();
-  const speed=(p.crouch?2.15:input.walk?2.7:6.0)*(input.speedScale||1);
+  const speed=(p.crouch?2.15:input.walk?2.7:RUN_SPEED)*(input.speedScale||1);
   if(p.grounded){
-    const t=Math.min(1,12*dt);
+    const t=groundResponse(dt);
     p.vx+=(mx*speed-p.vx)*t;p.vz+=(mz*speed-p.vz)*t;
   }else if(sourceAirMovement){
     // Source-style air acceleration adds only the missing velocity projected
@@ -352,7 +364,9 @@ export function stepPlayer(p,input={},dt=1/60,bodies=null) {
         if(support){c.copy(support);p.vy=0;ground=true;}
       }
     }
-    ground=collide(c,p)||ground;
+    // The stair probe above already queried this exact hull. A successful
+    // step moves it and needs a fresh query, as do subsequent body pushes.
+    ground=collide(c,p,ground?undefined:hit)||ground;
     if(!ground&&wasGrounded&&!jumped&&p.vy<=0){
       const support=sweepDown(c,STEP_HEIGHT);
       if(support){c.copy(support);ground=true;}

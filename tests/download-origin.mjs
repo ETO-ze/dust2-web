@@ -11,6 +11,29 @@ const page='https://game.test/review/play/de_mirage/';
 const config={schemaVersion:1,assetBaseURL:'https://static.test/release/assets/',mapBaseURL:'https://static.test/release/maps/',fallbackToGameServer:false};
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 
+test('keep visitor consent for local Pinggy object paths only',async()=>{
+ const region='https://invitation.free.pinggy.net';
+ const pageURL=region+'/perf/play/de_dust2/';
+ for(const [base,option,want] of [
+  ['/perf/equipment/',undefined,'same-origin'],
+  ['/perf/equipment/','omit','omit'],
+  ['https://storage.example/catalog/',undefined,'omit'],
+  ['https://different.free.pinggy.net/perf/equipment/',undefined,'omit'],
+  [region+'/storage/',undefined,'omit']
+ ]){
+  const delivery=validateDownloadConfig({schemaVersion:1,cosmeticBaseURL:base},pageURL);
+  let count=0;
+  await fetchAssetDownload('assets/characters-cs2/gloves/glove-10048.glb',{
+   pageURL,config:delivery,sha256:'1'.repeat(64),credentials:option,fetcher:async (target,init)=>{
+    count++;assert.equal(init.credentials,want);
+    if(want==='same-origin')assert.equal(init.redirect,'error');
+    return new Response('ok');
+   }
+  });
+  assert.equal(count,1);
+ }
+});
+
 test('delivery schema accepts explicit static origins and rejects insecure or ambiguous configurations',()=>{
  assert.deepEqual(validateDownloadConfig({...config,assetBaseURL:'https://static.test/release/assets'},page),config);
  assert(Object.isFrozen(validateDownloadConfig(config,page)));

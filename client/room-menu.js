@@ -22,7 +22,7 @@ export class RoomMenu {
       send({type:b.dataset.action,team:b.dataset.team,seat:Number(b.dataset.seat),...(b.dataset.action==='setSeatBot'?{enabled:b.dataset.enabled==='true'}:{})});
     });
   }
-  open(){this.element.hidden=false;this.shareControl.show();document.exitPointerLock?.();this.element.querySelector('.room-close').focus();}
+  open(context){this.element.hidden=false;this.shareControl.show(context);document.exitPointerLock?.();this.element.querySelector('.room-close').focus();}
   close(resume=false){this.shareControl.hide();this.element.hidden=true;this.onClose?.(resume);}
   update(snapshot,myId){
     this.snapshot=snapshot;this.myId=myId;if(!snapshot?.seats)return;

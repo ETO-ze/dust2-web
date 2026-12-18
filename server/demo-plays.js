@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import intervals from './data/squad-transitions.json' with {type:'json'};
 import evidence from './data/vitality-plays.json' with {type:'json'};
 import {eyePosition} from '../shared/aim.js';
 import {angleDifference} from './bot-aim.js';
@@ -53,7 +54,12 @@ export function demoSupportWindow(room,p,site,{rehearsal=false}={}){
       item.team!==p.team||item.site!==site||!origin||gap(p,origin)>28)continue;
     const adjacent=rehearsal&&gap(p,origin)<20&&Math.abs(p.y-origin.y)<3;
     if(!timeline.related(p,item)&&!adjacent)continue;
-    const due=effect+model.delayMs;
+    // Local game cues are effect-relative. The portable prior was fitted
+    // from nearby teammates' *release* events, never from detonation times.
+    const samples=intervals[p.team]||intervals.support;
+    const useInterval=rehearsal&&room.privateMap&&!learned&&!data?.support?.[key]&&
+      Number.isFinite(item.at)&&item.from&&gap(p,item.from)<=15;
+    const due=useInterval?Math.max(effect,item.at+samples.qMs[1]):effect+model.delayMs;
     if(now>due+1800||latest&&latest.due>=due)continue;
     latest={id,due,origin};
   }

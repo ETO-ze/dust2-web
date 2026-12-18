@@ -16,7 +16,7 @@ export function mountMobileShell({settingsUI,storage,onStatus=()=>{}}){
   const check=row.querySelector('input');check.checked=automatic;check.onchange=()=>{automatic=check.checked;storage.setItem('dust2.fullscreen.v1',JSON.stringify({automatic}));};
   let downloadCheck=null;
   const update=()=>{
-    install.hidden=!install.isConnected||native||!matchMedia('(pointer: coarse)').matches;install.querySelector('[data-mobile-install]').hidden=offline.installed;
+    install.hidden=!install.isConnected||window.self!==window.top||native||!matchMedia('(pointer: coarse)').matches;install.querySelector('[data-mobile-install]').hidden=offline.installed;
     if(!install.hidden&&!downloadCheck){
       const link=install.querySelector('[data-mobile-android]');
       downloadCheck=resolveAndroidDownloadURL().catch(error=>{if(error.code==='unavailable')return LEGACY_ANDROID_APK;throw error;}).then(url=>{link.href=url;link.removeAttribute('aria-disabled');link.textContent='下载安卓 APK';}).catch(()=>{link.textContent='安卓下载暂不可用';status('安卓安装信息校验未通过，请稍后重试。');});

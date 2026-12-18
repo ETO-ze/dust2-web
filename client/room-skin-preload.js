@@ -1,13 +1,18 @@
-import { fetchCachedAsset, isAssetSaved } from './loading.js';
+import {shareProvider} from '../shared/share-endpoints.js';
+import {getGlove,GLOVES} from '../shared/gloves.js';
+import { fetchCachedAsset, verifiedGearFile } from './loading.js';
 import { isMusicKit } from '../shared/music-kits.js';
 import { skinResources } from '../shared/room-cosmetics.js';
 import { getSkin } from '../shared/skins.js';
 import { AGENT_CATALOG,getAgent } from '../shared/agents.js';
 
 export function readRoomAppearance(msg) {
-  const approved=ids=>[...new Set((Array.isArray(ids)?ids:[]).slice(0,128).map(id=>getSkin(id)?.id).filter(Boolean))];
+  const approved=(ids,limit=128)=>[...new Set((Array.isArray(ids)?ids:[]).slice(0,limit).map(id=>getSkin(id)?.id).filter(Boolean))];
   const skinIds=approved(msg.skinIds);
-  return {skinIds,activeSkinIds:approved(msg.activeSkinIds).filter(id=>skinIds.includes(id)).slice(0,10),
+  const gloveIds=Array.isArray(msg.gloveIds)?[...new Set(msg.gloveIds.filter(getGlove))].slice(0,GLOVES.length):[];
+  return {skinIds,...(msg.activeRefresh===true?{activeRefresh:true}:{}),...(gloveIds.length?{gloveIds}:{}),activeSkinIds:approved(msg.activeSkinIds).filter(id=>skinIds.includes(id)).slice(0,10),
+    // 10 seats, each with three groups of five items and one knife.
+    reserveSkinIds:approved(msg.reserveSkinIds,160).filter(id=>!getSkin(id).isDefault),
     carriedSkinIds:approved(msg.carriedSkinIds).filter(id=>skinIds.includes(id)),
     revision:typeof msg.revision==='string'&&/^[0-9a-f]{24}$/.test(msg.revision)?msg.revision:null,
     mode:msg.mode,...(Array.isArray(msg.musicKitIds)?{musicKitIds:[...new Set(msg.musicKitIds.filter(isMusicKit))].slice(0,10)}:{}),agentIds:[...new Set((Array.isArray(msg.agentIds)?msg.agentIds:[]).filter(id=>getAgent(id)))].slice(0,AGENT_CATALOG.length)};
@@ -29,11 +34,23 @@ export function reserveWarmIds(carried,active,mobile) {
   return chosen;
 }
 
-export function queryRoomAppearance(url,room,{signal, Socket=WebSocket}={}) {
+export function queryRoomAppearance(url,room,options={}) {
+  const origin=String(url).replace(/^wss:/,'https:').split('/').slice(0,3).join('/');
+  const remote=!!shareProvider(origin);
+  const query=()=>requestAppearance(url,room,options,remote?35000:10000);
+  return query().catch(error=>{
+    options.signal?.throwIfAborted();
+    if(!remote||!error.retryable)throw error;
+    options.onRetry?.();
+    return query();
+  });
+}
+function requestAppearance(url,room,{signal,Socket=WebSocket,cosmeticProtocol},deadline) {
   signal?.throwIfAborted();
   return new Promise((resolve,reject) => {
     const socket = new Socket(url);
-    const timer = setTimeout(() => finish(new Error('获取房间外观清单超时，请重试。')),10000);
+    const transient=message=>finish(Object.assign(new Error(message),{retryable:true}));
+    const timer = setTimeout(() => transient('获取房间外观清单超时，请重试。'),deadline);
     let settled = false;
     const cancel = () => finish(signal.reason);
     function finish(error,ids) {
@@ -45,7 +62,7 @@ export function queryRoomAppearance(url,room,{signal, Socket=WebSocket}={}) {
       if (error) reject(error); else resolve(ids);
     }
     signal?.addEventListener('abort',cancel,{once:true});
-    socket.addEventListener('open',() => socket.send(JSON.stringify({type:'roomCosmetics',room})));
+    socket.addEventListener('open',() => !settled && socket.send(JSON.stringify({type:'roomCosmetics',room,...(cosmeticProtocol===2?{cosmeticProtocol}:{})})));
     socket.addEventListener('message',event => {
       let msg;
       try { msg = JSON.parse(event.data); } catch { return; }
@@ -56,8 +73,8 @@ export function queryRoomAppearance(url,room,{signal, Socket=WebSocket}={}) {
       if (msg.type === 'error' && msg.code === 'NOT_JOINED') return finish(null,readRoomAppearance({}));
       if (msg.type === 'error') finish(new Error(msg.message || '无法获取房间外观清单'));
     });
-    socket.addEventListener('error',() => finish(new Error('无法连接房间外观服务')));
-    socket.addEventListener('close',() => finish(new Error('房间外观连接中断')));
+    socket.addEventListener('error',() => transient('无法连接房间外观服务'));
+    socket.addEventListener('close',() => transient('房间外观连接中断'));
   });
 }
 
@@ -87,8 +104,8 @@ export function takePreloadedSkin(item) {
   return entry.response;
 }
 
-export async function preloadRoomSkins(ids,{signal,onProgress=()=>{},saved=isAssetSaved,fetchAsset=fetchCachedAsset,pageURL=document.baseURI,readyHashes}={}) {
-  const items = skinResources(ids).filter(item=>!readyHashes?.has(item.sha256));
+export async function preloadRoomSkins(ids,{signal,onProgress=()=>{},saved=verifiedGearFile,fetchAsset=fetchCachedAsset,pageURL=document.baseURI,readyHashes,concurrency=2,recover,resources,timeout=0,completed,onFileProgress,remember:keep=true}={}) {
+  const items = (resources||skinResources(ids)).filter(item=>!readyHashes?.has(item.sha256));
   const stats = {done:0,total:items.length,cached:0,downloadBytes:0};
   let next = 0;
   const controller = new AbortController();
@@ -98,22 +115,43 @@ export async function preloadRoomSkins(ids,{signal,onProgress=()=>{},saved=isAss
     while (next < items.length) {
       controller.signal.throwIfAborted();
       const item = items[next++];
-      if (ephemeral.has(item.sha256) || await saved(item.sha256,item.bytes)) stats.cached++;
-      else {
-        let persistent = false,fromCache = false;
-        const response = await fetchAsset(new URL(item.model,pageURL), {
-          signal:controller.signal,sha256:item.sha256,bytes:item.bytes,
-          onProgress:p => {persistent=p.cached; fromCache=p.fromCache;},
-        });
-        if (!response.ok) throw new Error('房间外观资源下载失败');
-        if (!persistent) remember(item,response);
-        if (fromCache) stats.cached++; else stats.downloadBytes += item.bytes;
+      const local=new AbortController();
+      const stop=()=>local.abort(controller.signal.reason);
+      controller.signal.addEventListener('abort',stop,{once:true});
+      let timer,renewAt=0;
+      const activity=()=>{
+        if(!timeout||local.signal.aborted||performance.now()<renewAt)return;
+        renewAt=performance.now()+Math.min(250,timeout/10);
+        clearTimeout(timer);
+        timer=setTimeout(()=>local.abort(new DOMException('单个外观下载超时','TimeoutError')),timeout);
+      };
+      activity();
+      try{
+        if ((keep&&ephemeral.has(item.sha256)) || await saved(item.sha256,item.bytes,local.signal)) stats.cached++;
+        else {
+          let persistent=false,fromCache=false;
+          const response=await fetchAsset(new URL(item.model,pageURL),{
+            signal:local.signal,sha256:item.sha256,bytes:item.bytes,
+            onProgress:p=>{if(p.loaded>0)activity();persistent=p.cached;fromCache=p.fromCache;onFileProgress?.(item,p);},
+          });
+          if(!response.ok)throw new Error('房间外观资源下载失败');
+          if(!persistent&&keep)remember(item,response);
+          if(fromCache)stats.cached++;else stats.downloadBytes+=item.bytes;
+        }
+        local.signal.throwIfAborted();
+        completed?.(item);
+      }catch(error){
+        if(controller.signal.aborted||!recover)throw error;
+        stats.failed=(stats.failed||0)+1;recover(item,error);
+      }finally{
+        clearTimeout(timer);
+        controller.signal.removeEventListener('abort',stop);
       }
       stats.done++;
       onProgress({...stats});
     }
   }
-  const workers = Array.from({length:Math.min(2,items.length)},worker);
+  const workers = Array.from({length:Math.min(Math.max(1,Math.min(3,concurrency)),items.length)},worker);
   try {
     onProgress({...stats});
     await Promise.all(workers);

@@ -46,19 +46,6 @@
 }
 
 /* Compact combat HUD: keep the centre open and reserve the edges for controls. */
-.touch-device #touch-controls button{min-width:32px;min-height:32px;font-size:10px;padding:3px;border-color:#d8e2e74a;background:#172a3566;box-shadow:none}
-.touch-device #touch-controls .touch-toolbar{gap:3px;right:max(7px,env(safe-area-inset-right));top:max(5px,env(safe-area-inset-top))}
-.touch-device #touch-controls .touch-toolbar button{min-width:32px!important;min-height:30px!important;font-size:9px!important;border-radius:5px}
-.touch-device #touch-controls .touch-joystick{left:max(16px,env(safe-area-inset-left));bottom:48px;width:calc(92px * var(--touch-size));height:calc(92px * var(--touch-size));background:#172a353d}
-.touch-device #touch-controls .touch-joystick i{width:32px;height:32px}
-.touch-device #touch-controls .touch-joystick span{font-size:8px;bottom:8px}
-.touch-device #touch-controls .touch-combat{width:calc(176px * var(--touch-size));height:calc(111px * var(--touch-size));bottom:49px;right:max(10px,env(safe-area-inset-right))}
-.touch-device #touch-controls .touch-combat button{width:calc(42px * var(--touch-size));height:calc(42px * var(--touch-size))}
-.touch-device #touch-controls .touch-combat .touch-fire{width:calc(57px * var(--touch-size));height:calc(57px * var(--touch-size));right:calc(53px * var(--touch-size));font-size:12px!important;background:#d3ae573d!important;border-width:1px!important}
-.touch-device #touch-controls .touch-reload{right:calc(60px * var(--touch-size))}
-.touch-device #touch-controls .touch-weapons{gap:3px;bottom:max(6px,env(safe-area-inset-bottom));right:10px}
-.touch-device #touch-controls .touch-weapons button{min-width:32px!important;min-height:32px!important;width:35px;font-size:8px!important;border-radius:4px!important}
-.touch-device #touch-controls .touch-walk{left:16px;bottom:150px;min-height:30px}
 .touch-device .radar-block{left:8px!important;top:5px!important;width:70px!important}
 .touch-device #radar{width:70px!important;height:70px!important}
 .touch-device .location-label{margin-bottom:2px!important}
@@ -89,19 +76,11 @@
 .touch-device .death-screen-status>span{font-size:8px!important}
 .touch-device .death-screen-keys{font-size:8px!important;line-height:1.4}
 .touch-device .death-screen-clock strong{font-size:18px}
-.touch-spectator #touch-controls .touch-joystick,.touch-spectator #touch-controls .touch-walk,.touch-spectator #touch-controls .touch-weapons,.touch-spectator #touch-controls .touch-combat button:disabled,.touch-spectator .bottom-left,.touch-spectator .bottom-right,.touch-spectator #kill-cards{display:none!important}
-.touch-spectator #touch-controls .touch-combat{display:flex;gap:7px;width:auto;height:42px;bottom:16px}
-.touch-spectator #touch-controls .touch-combat button{position:static!important;border-radius:7px!important;width:54px!important;height:36px!important;font-size:10px!important}
+.touch-spectator .bottom-left,.touch-spectator .bottom-right,.touch-spectator #kill-cards{display:none!important}
 @media(orientation:portrait){
- .touch-device #touch-controls .touch-toolbar{top:84px}
- .touch-device #touch-controls .touch-combat{bottom:105px}
- .touch-device #touch-controls .touch-joystick{bottom:105px}
- .touch-device #touch-controls .touch-walk{bottom:207px}
- .touch-device #touch-controls .touch-weapons{bottom:40px;left:auto}
  .touch-device .bottom-right{left:auto!important;right:10px!important}
  .touch-device .top-score{left:50%!important;right:auto!important}
  .touch-device .death-screen-card{top:128px!important;max-width:94vw;width:94vw!important}
- .touch-spectator #touch-controls .touch-combat{bottom:16px}
 }
 
 .touch-device .touch-portrait-note{top:115px;font-size:9px;padding:4px 7px;opacity:.65}
@@ -118,3 +97,11 @@
 .touch-device #settings-menu .config-scroll h3{font-size:15px;margin:8px 0}
 .touch-device #settings-menu .config-row{margin:10px 0;gap:10px}
 .touch-device #settings-menu select{padding:7px;min-height:38px}
+@media (orientation:landscape) and (max-height:540px) {
+  .touch-device #settings-menu .config-card{width:min(735px,97vw);max-width:97vw;padding:8px 14px}
+  .touch-device #settings-menu .config-row{margin:0;padding:5px 0;min-height:49px}
+  .touch-device #settings-menu .config-scroll [data-panel="video"]>h3{display:none}
+  .touch-device #settings-menu .config-scroll{padding:4px 3px}
+  .touch-device #settings-menu .config-tabs{margin:3px 0}
+  .touch-device #settings-menu .quality-hint{margin:5px 0;font-size:12px}
+}

@@ -1,12 +1,19 @@
 import {PERFORMANCE_MAPS} from '../shared/performance-map-pool.js';
+import previews from '../scripts/maps/mode-previews/previews.json' with {type:'json'};
+import {mobileDevice} from './device-profile.js';
 import '../scripts/maps/mode-ui/portal-theme.css';
 import './portal-room.css';
+
+export function mapCover(id) {
+  const row=previews.maps[id];
+  return (mobileDevice()?row?.small:row?.cover) || row?.cover || id+'-performance.webp';
+}
 
 export function mountPortalRoom(id, graphicsMode) {
   const map = PERFORMANCE_MAPS.find(item => item.id === id);
   if (!map) return;
   const library = '/perf/?' + new URLSearchParams({map:id, mode:graphicsMode});
-  const modeName = graphicsMode === 'quality' ? '高画质' : '高帧率';
+  const modeName = graphicsMode === 'quality' ? '高清材质包' : '标准包';
   const menu = document.querySelector('#menu');
   document.body.classList.add('portal-room');
   const header = menu.querySelector('.menu-header');
@@ -36,7 +43,7 @@ export function mountPortalRoom(id, graphicsMode) {
   hero.querySelector('.portal-map-zh').textContent = map.nameZh;
   hero.querySelector('h2').textContent = map.name;
   hero.append(rules);
-  const cover = '/perf/mode-previews/' + map.id + '-' + graphicsMode + '.webp';
+  const cover = '/perf/mode-previews/' + mapCover(id);
   const picture = hero.querySelector('img');
   picture.addEventListener('error', () => {
     picture.classList.add('portal-radar');

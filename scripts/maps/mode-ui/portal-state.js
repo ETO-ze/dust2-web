@@ -3,7 +3,7 @@ const tabs = ['play', 'rooms', 'training', 'equipment'];
 export const isMap = (value) => typeof value === 'string' && /^de_[a-z0-9_]+$/.test(value);
 export const isMode = (value) => ['quality', 'performance'].includes(value);
 export const isCode = (value) => typeof value === 'string' && /^[A-Z0-9]{4,12}$/.test(value);
-export const toolNames = ['loadout', 'skins', 'agents', 'music', 'settings', 'offline', 'credits'];
+export const toolNames = ['loadout', 'skins', 'agents', 'music', 'gloves', 'settings', 'offline', 'credits'];
 
 export function readEntry(url, saved = {}) {
   const path = playPath.exec(url.pathname),

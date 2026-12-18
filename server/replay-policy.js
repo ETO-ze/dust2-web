@@ -112,6 +112,7 @@ export function replayTrigger(policy,state,weapon,target,now,random=Math.random,
 export function confirmReplayShot(state,weapon,now){
   const b=state?.burst;
   if(!b||weapon.id!==b.weapon||b.left<=0)return;
+  b.confirmedAt=now;
   b.left--;
   b.release=!weapon.automatic;
   if(!b.left)b.next=now+b.pause;

@@ -31,3 +31,33 @@ test('real Dust2 A-short stairs climb from four centre and edge lanes without ju
   assert.equal(stalled,0,`A short lane ${x}`);assert.ok(p.z<-48&&p.y>2.3,JSON.stringify(p));
  }
 });
+
+test('an unchanged air step queries its static hull once per substep',()=>{
+ const world=initPhysics(box(0,-1,0,20,1,20),null,{mapPatches:false});
+ const original=world.hullIntersect;
+ let calls=0;
+ world.hullIntersect=function(c){calls++;return original.call(this,c);};
+ const p=createPlayerState({x:1,y:5});
+ stepPlayer(p,{forward:1},1/30);
+ assert.equal(calls,6);
+ assert.equal(p.grounded,false);
+ assert.ok(p.z<0&&p.y<5);
+});
+
+test('faces outside the swept or stationary player box skip triangle axes',async()=>{
+ const {HullContact}=await import('../shared/hull-collision.js');
+ const {Box3,Triangle,Vector3}=await import('three');
+ const box=new Box3(new Vector3(0,1,0),new Vector3(1,3,1));
+ const tri=new Triangle(new Vector3(-2,0,-2),new Vector3(-2,0,2),new Vector3(2,0,0));
+ const hit=new HullContact();
+ let checks=0;
+ const normal=tri.getNormal;
+ tri.getNormal=function(v){checks++;return normal.call(this,v);};
+ assert.equal(hit.intersect(tri,box),null);
+ assert.equal(hit.sweepDown(tri,box,.8),null);
+ assert.equal(checks,0);
+ const landing=hit.sweepDown(tri,box,1);
+ assert.equal(landing.distance,1);
+ assert.equal(landing.walkable,true);
+ assert.equal(checks,1);
+});

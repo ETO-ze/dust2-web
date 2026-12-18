@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>DUSKRAIN · 九图联机手册</title>
+<link rel="icon" href="data:image/png;base64,@FAV@">
+<style>
+:root{color-scheme:dark;--ink:#f1f2e9;--muted:#b0c2c6;--quiet:#96aeb4;--bg:#0b151a;--surface:#112329;--deep:#101f25;--edge:#294047;--gold:#f4cd83;--aqua:#75ddc0;--hot:#ff977b;--mono:Consolas,'SFMono-Regular',monospace;--type:'Segoe UI','PingFang SC','Microsoft YaHei UI','Microsoft YaHei',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:radial-gradient(76em 42em at 72% 4%,#182b30 0%,transparent 73%),var(--bg);font:15px/1.72 var(--type);font-variant-numeric:tabular-nums}
+main,header,footer,.navin{max-width:1230px;margin:auto;padding-inline:clamp(16px,4.7vw,60px)}
+h1,h2,h3,p,figure,ol,ul,dl,dd{margin:0}
+h1,h2,h3{text-wrap:balance;font-weight:680;line-height:1.3;letter-spacing:.01em}
+h1{font-size:clamp(31px,3.25vw,48px)}
+h2{font-size:clamp(21px,2.35vw,30px)}
+h3{font-size:18px}
+p{color:var(--muted);text-wrap:pretty}
+a{color:var(--gold);text-decoration-thickness:1px;text-underline-offset:.28em}
+a:hover{color:white}
+button,input{font:inherit;color:inherit}
+button,.btn{border:1px solid var(--edge);background:#162c33;border-radius:8px;padding:.58em 1em;color:var(--ink);font-size:14px;font-weight:600;text-decoration:none;cursor:pointer;line-height:1.55;transition:background-color .18s,border-color .18s}
+button:hover,.btn:hover{background:#254048;border-color:#516d74}
+button[aria-pressed=true]{color:var(--gold);background:#2e322e;border-color:#8c774f}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--aqua);outline-offset:4px}
+button:active{transform:translateY(1px)}
+button,summary,.btn{touch-action:manipulation}
+[hidden]{display:none!important}
+b,strong{font-weight:650;color:var(--ink)}
+small,.small{color:var(--quiet);font-size:13px;line-height:1.65}
+code{font-family:var(--mono);color:var(--gold);font-size:.96em;overflow-wrap:anywhere}
+kbd{font:600 14px/1 var(--mono);border:1px solid #5d7375;border-bottom:3px solid #486063;border-radius:6px;padding:.32em .64em;background:#243a40;color:white;display:inline-block;text-align:center}
+.flex,header,nav,.brand,.actions,.between,.chip,.keyrow,.row,.navin{display:flex;align-items:center}
+.between,header,.row{justify-content:space-between}
+.actions{gap:10px;flex-wrap:wrap}
+.primary{display:inline-flex;gap:.6em;align-items:center;justify-content:center;color:#161a16;background:var(--gold);border-color:var(--gold)}
+.primary:hover{color:#111b1e;background:#ffe1a0;border-color:#ffe1a0}
+header{min-height:83px;gap:16px}
+.brand{gap:13px}
+.brand img{width:40px;height:40px}
+.brand b{font-size:19px;letter-spacing:.125em;font-weight:800}
+.brand span{padding-left:13px;border-left:1px solid #385058;font-size:14px;color:#b8cacd}
+.chip{color:var(--aqua);background:#193732;border:1px solid #295248;border-radius:99px;font-size:12px;padding:3px 11px;width:max-content;gap:7px;white-space:nowrap}
+.dot{display:inline-block;height:6px;width:6px;border-radius:50%;background:currentColor}
+nav{position:sticky;top:0;z-index:10;background:#0f1d22f7;border-block:1px solid var(--edge);backdrop-filter:blur(16px)}
+.navin{width:100%;gap:clamp(19px,4vw,48px)}
+nav a{position:relative;display:block;color:var(--quiet);font-size:15px;text-decoration:none;white-space:nowrap;padding:13px 0}
+nav a[aria-current=page]{color:var(--gold);font-weight:700}
+nav a[aria-current=page]:after{position:absolute;content:"";background:var(--gold);height:3px;bottom:-1px;left:0;right:0}
+nav small{margin-left:auto;font-family:var(--mono)}
+main{padding-top:clamp(22px,3.5vw,47px)}
+section{display:grid;gap:23px;scroll-margin-top:210px}
+.lead{display:grid;grid-template-columns:1fr 1.32fr;align-items:center;gap:clamp(22px,3.2vw,44px)}
+.lead>*,.two>*,.three>*,.card{min-width:0}
+.kicker,.mark,.n{color:var(--gold);font:600 12px/1.45 var(--mono);letter-spacing:.14em}
+.kicker{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.kicker:before{content:"";width:22px;height:2px;background:currentColor}
+.intro p{font-size:16px;line-height:1.85;margin-top:14px;max-width:770px}
+.intro .actions{margin-top:24px}
+.card{background:linear-gradient(130deg,#14282e,#101f25 82%);border:1px solid var(--edge);border-radius:15px;padding:clamp(18px,2.2vw,28px);box-shadow:0 12px 40px #050a0b22}
+.card .between{gap:12px;flex-wrap:wrap}
+.card h3+p,.card h2+p,.card p+p,.card>ol,.note,.card .actions{margin-top:12px}
+.card a{overflow-wrap:anywhere}
+.card h3{margin-bottom:6px}
+.card .kicker{margin-bottom:10px}
+.keyrow{gap:12px;margin-top:19px;flex-wrap:wrap}
+.keyrow kbd{font-size:22px;padding:.43em .74em}
+.keyrow .cue{font-size:14px;color:var(--muted)}
+.keyrow i{font-style:normal;color:var(--gold)}
+.two,.three,.metrics{display:grid;gap:16px;align-items:stretch}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.note{color:var(--muted);font-size:14px;padding:13px 16px;border-left:3px solid var(--gold);background:#292f2b;border-radius:0 8px 8px 0}
+.divider{border-top:1px solid var(--edge);padding-top:20px;margin-top:8px}
+.chart{position:relative;overflow:hidden;border-color:#355059;background:linear-gradient(145deg,#173038,#0e1c22)}
+.chart h3{margin:0;font-size:18px}
+.plot{display:block;width:100%;height:auto;aspect-ratio:510/180;margin:10px 0}
+.range{margin:8px 0 0;width:100%;height:20px;cursor:pointer;accent-color:var(--gold)}
+.legend{color:var(--quiet);font-size:13px;flex-wrap:wrap;gap:12px}
+.legend b{color:var(--gold);font:600 15px var(--mono)}
+.n{margin:0 0 9px;display:block;letter-spacing:.08em}
+.linkbox{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;background:var(--bg);border-radius:8px;flex-wrap:wrap;margin-top:17px}
+.linkbox code{user-select:all;font-size:14px;line-height:1.4}
+.linkbox button{padding:5px 9px;font-size:12px}
+.options{display:flex;gap:7px;flex-wrap:wrap}
+.options button{font-size:13px;padding:7px 12px;flex:1 1 0;min-width:max-content}
+.metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--edge);border-radius:12px;border:1px solid var(--edge);overflow:hidden}
+.metric{padding:20px;background:var(--surface)}
+.metric b{display:block;font:550 clamp(25px,2.7vw,34px)/1.35 var(--mono);letter-spacing:-.025em;margin:6px 0;color:var(--gold)}
+.metric small{display:block}
+.metric span{font-size:14px;font-weight:600}
+.steps{padding:0;list-style:none;counter-reset:step}
+.steps li{position:relative;padding-left:37px;color:var(--muted);padding-top:1px}
+.steps li+li{margin-top:19px}
+.steps li:before{counter-increment:step;content:counter(step);position:absolute;top:1px;left:0;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;border:1px solid #3e5960;color:var(--aqua);font:600 14px var(--mono)}
+.line{display:grid;grid-template-columns:74px 16px auto;align-items:start;gap:12px;position:relative;padding:10px 0}
+.line time{color:var(--muted);font:14px/1.85 var(--mono);text-align:right}
+.line .pin{background:var(--aqua);width:9px;height:9px;position:relative;top:8px;margin:auto;margin-top:0;border-radius:50%;z-index:1;box-shadow:0 0 0 5px var(--surface)}
+
+.line .used{background:var(--gold)}
+.line p{font-size:14px}
+.line b{font-size:15px;display:block}
+.row{padding:12px 0;gap:16px;border-bottom:1px solid var(--edge)}
+.row:last-child{border-bottom:none;padding-bottom:0}
+.row span{color:var(--muted);font-size:14px}
+.row b{color:var(--ink);text-align:right;font-size:15px}
+.scroll{max-width:100%;overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;min-width:100%;white-space:nowrap;font-size:14px}
+th,td{font-weight:400;text-align:right;padding:11px 12px;border-bottom:1px solid var(--edge)}
+td{font-family:var(--mono);font-size:15px}
+th:first-child,td:first-child{font-family:var(--type);text-align:left;position:sticky;left:0;background:#14272d}
+thead th{font-size:13px;color:var(--quiet)}
+tbody tr:hover td,tbody tr:hover th{background:#1c333b}
+.better{color:var(--aqua)}
+.worse{color:var(--hot)}
+.keep{color:var(--quiet)}
+details{border-top:1px solid var(--edge);padding-top:14px;margin-top:16px}
+summary{font-weight:600;cursor:pointer;color:var(--ink)}
+details p{font-size:14px;margin-top:10px}
+footer{margin:36px auto 0;padding-block:20px 42px;color:var(--quiet);font-size:13px}
+footer .between{gap:18px;border-top:1px solid var(--edge);padding-top:19px;flex-wrap:wrap}
+footer a{margin-right:12px}
+@media(max-width:910px){.lead{grid-template-columns:1fr 1.13fr}.intro p{font-size:15px}.keyrow{gap:7px}.keyrow kbd{font-size:17px}.card{padding:19px}.three{grid-template-columns:repeat(2,minmax(0,1fr))}.three .card:last-child{grid-column:1/-1}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.brand span{display:none}.keyrow .cue{font-size:13px}nav small{display:none}}
+@media(max-width:740px){.lead,.two,.three{grid-template-columns:1fr}header{min-height:69px}.brand{gap:8px}.brand img{width:33px;height:33px}.brand b{font-size:16px}.header-chip{display:none}.navin{justify-content:space-between;gap:0}nav a{font-size:14px}.intro .actions{margin-top:17px}.kicker{margin-bottom:9px}section{gap:17px}.three .card:last-child{grid-column:auto}.metric{padding:15px}.metric b{font-size:25px}.metric small{font-size:12px}.plot{margin:7px 0}.card .between{gap:7px}.btn{font-size:13px}.line{grid-template-columns:61px 12px auto;gap:8px}.line time{font-size:12px}}
+@media(max-width:380px){h1{font-size:clamp(25px,7.7vw,29px)}.brand b{font-size:14px}.brand img{width:26px;height:26px}.card{padding:15px}.card .chip{font-size:11px}.kicker{font-size:11px}.metric b{font-size:21px}.metric{padding:13px}.primary{padding:8px 11px}.keyrow .cue{font-size:12px}nav a{font-size:13px}.options button{font-size:12px;padding:7px 9px}header{gap:5px}}
+.replay{scroll-margin-top:65px;align-self:start}
+.pickgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.92fr);gap:9px;margin:14px 0 9px}
+.pickgrid label{min-width:0;display:grid;gap:3px;color:var(--muted);font-size:13px}
+.pickgrid select{padding:6px 5px;min-width:0;width:100%;background:#0e1b21;color:var(--ink);font:600 14px/1.4 var(--type);border:1px solid #39535b;border-radius:7px;min-height:39px;cursor:pointer}
+.pickgrid select:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
+.pickgrid .wide{grid-column:1/-1}
+.replay .reset{font-size:13px;color:var(--gold);padding:6px 10px}
+#recordStats{display:flex;gap:5px 14px;flex-wrap:wrap;margin:16px 0 6px;padding:10px 0;border-block:1px solid var(--edge);color:var(--muted);font-size:14px}
+#recordStats strong{color:var(--ink);font-weight:600;margin-right:auto}
+#recordStats b{font:600 16px var(--mono);color:var(--aqua);padding-left:4px}
+#recordStats span:last-child b{color:var(--gold)}
+#timeline .none{padding:14px 0}
+#timeline .pin{margin-top:0}
+#timeline .line:not(:last-child):before{content:"";position:absolute;top:18px;bottom:-18px;left:94px;border-left:1px solid #365659}
+#mapRows button{padding:4px 3px;background:none;border:0;color:var(--gold);text-decoration:underline;text-underline-offset:4px;text-decoration-color:#735f40}
+#mapRows button:hover{color:white}
+@media(max-width:740px){#timeline .line:not(:last-child):before{left:75px}}
+@media(max-width:410px),(min-width:741px) and (max-width:870px){.pickgrid{grid-template-columns:1fr 1fr}.pickgrid label:first-child{grid-column:1/-1}.pickgrid select{min-height:42px}}
+@media print{nav,.actions,header .primary,input,.options,.linkbox button{display:none}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}section[hidden]{display:grid!important}section{break-before:page;margin-bottom:30px}.card,.metrics{break-inside:avoid}main{padding-top:0}section:first-child{break-before:avoid}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><img alt="" src="data:image/png;base64,@FAV@"><b>DUSKRAIN</b><span>九图联机手册</span></div>
+ <div class="actions"><span class="chip header-chip"><i class="dot"></i> 本地预览版</span><a class="btn primary" href="http://127.0.0.1:33448/" target="_blank" rel="noopener">打开本机大厅 <span aria-hidden="true">↗</span></a></div>
+</header>
+<nav aria-label="手册章节"><div class="navin">
+ <a href="#start" aria-current="page">开房指南</a><a href="#team">道具交接</a><a href="#assets">装备与缓存</a><a href="#qa">验证记录</a><small>1.4.0-perf.7.3</small>
+</div></nav>
+<main>
+<section id="start">
+ <div class="lead">
+  <div class="intro">
+   <div class="kicker">01 &nbsp; / &nbsp; 上手</div>
+   <h1>和队友开一局</h1>
+   <p>电脑开房，网页和安卓加入同一局。可选九张地图，空位可以交给人机。先试一次把背包里的道具递给队友。</p>
+   <div class="keyrow"><kbd>4</kbd> <span class="cue">选道具</span><i>→</i><kbd>G</kbd><span class="cue">丢出一枚</span></div>
+   <p class="small">手机点「丢道具」。物品会沿弧线落下，靠近能捡，丢弃本身不会触发道具效果。</p>
+   <div class="actions"><a class="btn" href="#team">试试道具手 →</a><a class="btn" href="#assets">查看装备库</a></div>
+  </div>
+  <figure class="card chart">
+   <div class="between"><h3>丢出去之后</h3><span class="chip">6 客户端实测</span></div>
+   <svg viewBox="0 0 510 180" role="img" class="plot" id="plot" aria-label="丢弃物品相对接应者的高度与水平位移"></svg>
+   <div class="between legend"><span id="traceText"></span><b id="traceVal"></b></div>
+   <input class="range" id="sample" type="range" min="0" max="1" aria-label="查看丢弃轨迹中的一帧">
+   <div class="options" id="tracks"><button type="button" aria-pressed="true">普通丢弃</button><button type="button" aria-pressed="false">队友接到</button><button type="button" aria-pressed="false">背包已满</button></div>
+   <figcaption class="small" style="margin-top:10px" id="traceNote"></figcaption>
+  </figure>
+ </div>
+ <h2 class="divider">第一次启动</h2>
+ <div class="three">
+  <article class="card">
+   <span class="n">01 &nbsp; / &nbsp; 电脑</span><h3>找到主机目录</h3>
+   <p>当前电脑已经解压好。换电脑时先解压主机包，安装 Node.js 22.12 或更新版。把完整的 <code>DUSKRAIN-Equipment.zip</code> 放在启动器旁边，装备包保持压缩状态。</p>
+   <details><summary>主机找不到装备包</summary><p>启动器也会检查上一级目录及同级的 <code>DUSKRAIN-Equipment-20261214</code>。完整包约 2.59 GB，单独的手套补充包只适合导入客户端。</p></details>
+  </article>
+  <article class="card">
+   <span class="n">02 &nbsp; / &nbsp; 大厅</span><h3>双击启动器</h3>
+   <p>打开同目录的 <code>Start-Relay.cmd</code>，保留命令窗口。在大厅选择地图和模式，设置队伍与人机人数，点击「创建并进入」。</p>
+   <div class="linkbox"><code>127.0.0.1:33448</code><button type="button" id="copyURL">复制地址</button></div>
+   <p class="small" id="copyHint" role="status">这个地址仅供主机电脑自己打开。</p>
+  </article>
+  <article class="card">
+   <span class="n">03 &nbsp; / &nbsp; 邀请</span><h3>让朋友加入</h3>
+   <p>两人已在同一主机大厅时，输入房间码即可。远程联机要把房主生成的完整 HTTPS 邀请链接发给朋友。电脑关服会断开对局。</p>
+   <div class="actions"><a href="#team" class="btn">手机与公网邀请 →</a></div>
+  </article>
+ </div>
+ <div class="card">
+  <div class="between"><h3>选择房间规则</h3><span class="chip">默认关闭加强版</span></div>
+  <p>房主可以启用「经典手感 · 加强版」。同一个房间内，网页、安卓和人机沿用房主的选择。开关调整连续输入时的屏幕反馈及恢复曲线，采用项目自有实现。未使用 CS:GO 原版代码。</p>
+  <details><summary>关服、端口和完整核验</summary>
+   <p>自行开启的主机可以在窗口按 <kbd>Ctrl</kbd> + <kbd>C</kbd> 停止。默认只在本机监听 33448。端口冲突时可先设置环境变量 <code>DUSK_PREVIEW_PORT</code>，按窗口显示的地址访问。</p>
+   <p>启动器默认先核对目录与固定版本，首次读取时再逐个校验内容。需要先全量检查时，关闭该目录已经运行的实例，再在主机目录执行 <code>node scripts/start-relay.mjs --verify-all</code>。完整压缩包只需一份。</p>
+   <p>默认每图最多 2 个房间，每间 10 个席位，包含人机。每台主机最多同时运行两张轻量图。炼狱小镇、死城之谜、远古遗迹、列车停放站会单独占满地图进程池。暂时满载时等空闲进程释放。</p>
+  </details>
+ </div>
+</section>
+
+<section id="team" hidden>
+ <div class="intro"><div class="kicker">02 &nbsp; / &nbsp; 队内协作</div>
+  <h1>两名队友，一名道具手</h1>
+  <p>爆破模式下，队友能把库存里的一枚递给你。道具手有空位时靠近即可接到，满了先留在地上。使用一枚后，再捡下一枚。</p>
+ </div>
+ <div class="two">
+  <article class="card">
+   <h2>怎么配合</h2>
+   <ol class="steps">
+    <li><b>本人报名。</b>购买期在己方购买区按 <kbd>B</kbd>，或点手机购买按钮。选「我当道具手」。每队每回合限一位，可以退出，换人或下一回合重新选。</li>
+    <li><b>真人队友递给你。</b>在商店里选「请求道具」，有对应物品的队友靠近并点「递给…」。购买期结束后仍可传递已有道具。接收方不付钱，递送方不会重复付款。</li>
+    <li><b>人机帮你补。</b>已报名并用完一种道具的最后一枚后，在附近稍停。空闲且有库存的人机会尝试补一枚。双方距离、遮挡、空位或正在执行的动作都可能影响交接。</li>
+    <li><b>满了先留在地上。</b>道具最多 4 枚，闪光最多 2 枚。定向递送的前 1.7 秒，路过的其他队友不会自动捡走它。主动拾取照常可用。</li>
+   </ol>
+   <div class="note">已经在准备使用时，先取消动作再丢弃。普通丢弃不指定接应者，任何有空位的玩家都可能拾取。</div>
+  </article>
+  <article class="card replay" id="replay">
+   <div class="between"><h2>道具时间线</h2><button class="reset" id="resetExample">回到沙二示例</button></div>
+   <div class="pickgrid">
+    <label>地图<select id="replayMap"></select></label>
+    <label>样本<select id="replayPanel"></select></label>
+    <label>查看席位<select id="replaySeat"></select></label>
+    <label class="wide">模拟回合<select id="replayRound"></select></label>
+   </div>
+   <p class="small" id="replayExplain"></p>
+   <div id="recordStats" aria-live="polite" aria-atomic="true"></div>
+   <div id="timeline" style="margin-top:6px"></div>
+   <p class="small">选「全部」查看双方交接。时间从冻结结束算起，负数为冻结期。同类物品会叠放，无法追踪每一枚的来源。这里只显示项目人机模拟的记录。</p>
+  </article>
+ </div>
+ <div class="two">
+  <article class="card"><h2>手机操作</h2>
+   <div class="row"><span>移动</span><b>左侧落指移动，摇杆中心跟手</b></div>
+   <div class="row"><span>视角</span><b>右侧空白处拖动</b></div>
+   <div class="row"><span>开火</span><b>按住右侧开火键，可同时拖动</b></div>
+   <div class="row"><span>选道具</span><b>点按轮换，按住上划选择，滑回取消</b></div>
+   <div class="row"><span>丢弃</span><b>选好后点「丢道具」</b></div>
+   <div class="row"><span>使用</span><b>按住「投掷」准备，松开使用</b></div>
+   <div class="row"><span>拾取</span><b>靠近物品，或按住交互</b></div>
+   <p class="small">触屏设置里可调摇杆模式和行程、左开火、按钮大小、蹲下方式与灵敏度。电脑也可用 <kbd>E</kbd> 主动拾取。</p>
+  </article>
+  <article class="card"><h2>手机进电脑房间</h2>
+   <ol class="steps">
+    <li>在安卓 8 或更新的设备安装主机目录里的 <a href="./DUSKRAIN-mobile-preview.apk" download>DUSKRAIN-mobile-preview.apk</a>。也可用手机浏览器打开房主发来的链接。</li>
+    <li>电脑房主需要远程开放时，在「房间 / 阵营」点「开启公网邀请」。等提示就绪，复制完整链接。首次开启可能需要下载连接器。</li>
+    <li>在手机「房间码或电脑邀请链接」粘贴 HTTPS 链接，核对主机名后进入。离线入口可选「打开邀请」。安卓版也支持接收单条纯文本邀请。</li>
+    <li>用完点「关闭分享」。邀请会对外提供大厅、联机入口和可访问的地图、装备资源。只向信任的人分享，并先确认素材授权。</li>
+   </ol>
+   <p class="small">本次没有开放公网。安卓验证使用调试测试包和本机模拟器，未实测外网、实体手机或系统分享面板。预览 APK 使用独立包名和测试签名。</p>
+  </article>
+ </div>
+</section>
+<section id="assets" hidden>
+ <div class="intro"><div class="kicker">03 &nbsp; / &nbsp; 装备库</div>
+  <h1>挑好外观，进房前准备</h1>
+  <p>电脑主机保留一份完整 ZIP。每个玩家按选择下载所需文件，已有缓存会重复利用。也可以把完整包导入自己的浏览器。</p>
+ </div>
+ <div class="metrics">
+  <div class="metric"><span>武器外观</span><b>1,314</b><small>34 种常规型号与 22 种刀型</small></div>
+  <div class="metric"><span>手套</span><b>4</b><small>第一人称和其他玩家视角</small></div>
+  <div class="metric"><span>探员</span><b>10</b><small>每方 1 位默认与 4 位可选</small></div>
+  <div class="metric"><span>音乐盒</span><b>24</b><small>22 套包含菜单音乐</small></div>
+ </div>
+ <div class="two">
+  <article class="card">
+   <h2>先选好，再进房</h2>
+   <ol class="steps">
+    <li>在大厅打开「装备库」，按阵营保存枪械外观、手套和探员，另选音乐盒。对战中也能从「对局菜单 → 皮肤库」切换。</li>
+    <li>加入时优先准备同房玩家当前手持的外观、身体、自己的手臂、手套及随身物品。地图加载可与准备过程同时进行。</li>
+    <li>入场前再次核对房间。如果有人临时换装，只补变动的部分。进场后新入的玩家或新选的物品也可能触发补取。</li>
+   </ol>
+   <p>备用装备另有流量预算，手机 20 MiB、电脑 48 MiB。省流量模式会跳过可选预取。文件不可用时优先使用默认外观。</p>
+   <div class="actions"><a class="btn primary" href="./装备清单/index.html">查完整清单 ↗</a><a href="./装备清单/missing.csv" class="btn" download>下载缺件表</a></div>
+  </article>
+  <article class="card">
+   <h2>想提前存到本地</h2>
+   <p>从「管理文件 → 导入装备 ZIP」选择完整包，建议固定使用同一站点地址。不同域名、端口、应用和浏览器的缓存可能相互独立。</p>
+   <div class="row"><span>压缩包大小</span><b>2.59 GB</b></div>
+   <div class="row"><span>去重后的内容</span><b>2,967 个文件 · 3.72 GB</b></div>
+   <div class="row"><span>模型 / 预览图 / 音频</span><b>1,379 / 1,328 / 260</b></div>
+   <p class="small">导入整套还需要额外的缓存空间。新整包已含手套，无须再装增量包。下载失败可以回到管理页检查。</p>
+   <details><summary>核对装备包 SHA-256</summary><p>完整包与目录版本分别校验。文件传输使用下面的完整包摘要。</p><p><code id="archiveHash"></code></p></details>
+  </article>
+ </div>
+ <article class="card">
+  <div class="between"><h2>同一部模拟手机，两次进房</h2><span class="chip">安卓 16 · 本机网络</span></div>
+  <div class="scroll" role="region" aria-label="客户端缓存测试" tabindex="0">
+   <table><thead><tr><th>加入房间</th><th>已有文件</th><th>装备下载</th><th>图形准备</th><th>进房总时间</th><th>失败 / 降级</th></tr></thead><tbody id="cacheBody"></tbody></table>
+  </div>
+  <p class="small">下载量仅计算当次准备的房间外观。进房总时间还包括地图、模型解码、图形准备和连接。第二次命中 16 个文件，仍需等待其余步骤。第三次更换了地图和玩法。</p>
+ </article>
+ <article class="card">
+  <h3>本地素材的覆盖范围</h3>
+  <p>当前有 1,215 款崭新、43 款允许的最低磨损和 56 款原厂外观。另有 80 个编号复用已有外观，不重复计数。部分花纹采用近似烘焙，8 种刀型的遮罩由几何估计，23 款淬火使用蓝色优先投影。</p>
+  <p>手套包括树篱迷宫、迈阿密风云、深红和服、陆军少尉长官，磨损统一为 0.06。其余手套缺 56 个模型、34 份贴图。参考目录还有 787 条武器外观缺完整素材、7 条缺对应槽位、55 个探员缺完整模型、86 套音乐盒缺录音，已列入清单。</p>
+ </article>
+</section>
+
+<section id="qa" hidden>
+ <div class="intro">
+  <div class="kicker">04 &nbsp; / &nbsp; 2026.12.15</div>
+  <h1>九图验证记录</h1>
+  <p>用相同地图签名、模式、时长和随机种子对比改动前后。每间房 1 名静止观察者和 9 名人机。测试按 30 Hz 模拟，回合结束会提前停止。实时主机表现单独测量。</p>
+ </div>
+ <div class="options" id="panels"><button type="button" aria-pressed="true">常规 · 180 场景</button><button type="button" aria-pressed="false">加测 · 72 场景</button><button type="button" aria-pressed="false">加强版 · 36 场景</button></div>
+ <div class="metrics" id="figures" aria-live="polite"></div>
+ <article class="card">
+  <div class="between"><h2 id="sampleHead">每图对比</h2><span class="chip" id="sampleCount"></span></div>
+  <p id="sampleInfo" class="small"></p>
+  <p class="small">点地图名，查看这组模拟里的逐回合道具记录。</p>
+  <div class="scroll" role="region" aria-label="九图模拟分项得分" tabindex="0">
+    <table><thead><tr><th>地图</th><th>道具使用</th><th>寻路失败</th><th>持续受阻</th><th>接到 / 递出</th><th>接到后使用</th><th>同人多次使用</th></tr></thead><tbody id="mapRows"></tbody></table>
+  </div>
+  <p id="contextInfo"></p>
+  <details><summary>这些数字如何计算</summary>
+   <p>「寻路失败」统计控制器在执行路径失败后报告的次数，可能在同一个地方重复发生。「持续受阻」按每个场景的移动帧比例取平均，统计连着超过 0.6 秒低于 0.4 个地图单位每秒的部分。排除了已到目标、交互、攀梯、执行道具动作和正在交战等情形。</p>
+   <p>「接到」要求指定队友在同一生命内及时捡到同一落地物。「接到后使用」统计接到之后在同一生命中使用同类物品的次数，每次接到最多记一次。同类物品可叠放，无法按来源追踪。「同人多次使用」统计同一生命内用过至少两枚道具的人次，种类可以不同。</p>
+   <p>固定种子模拟使用同步感知，便于重跑。它不测真实网络延迟，也不能预测胜率。死亡竞赛的对局不走爆破道具补给。统计按模拟场景计数，不代表完整比赛。</p>
+  </details>
+ </article>
+ <div class="two">
+  <article class="card"><h2>同时开两间爆破房</h2><p>同图两房，18 名人机、2 个联机客户端，同一时刻使用不同的手感选项。每个房间均显示 10 个席位。</p>
+   <div id="actual"></div>
+   <p class="small">这里的 Hz 是服务器每秒的实际模拟次数。较忙时会跳过过期的更新。每一帧的前端渲染速度由设备和图形设置决定。</p>
+  </article>
+  <article class="card"><h2>物理与移动训练</h2><div id="physics"></div>
+   <p>复用相同位置的碰撞查询，并在三角形检测前排除不相交的区域。前后全部状态摘要一致。独立跳跃验证仍有 75 次未通过。</p>
+  </article>
+  <article class="card"><h2>人机依据</h2>
+   <p>使用项目已有的 21 份比赛回放，来自 16 场比赛、433 回合。按整场比赛留出 3 场、105 回合做验证，避免同一场的片段混入训练和验证。</p>
+   <p>这一批节奏样本覆盖 8 张图，远古遗迹没有对应回放。所有 9 张图都做了物理和对局模拟。回放用于校准协作节奏和视角切换，游戏内决策还要看当前库存、队友状态和实际可见信息。</p>
+   <p class="small">回放里同一人连续用多枚道具并不能证明每一枚是谁递的。交接统计来自本项目的独立事件记录。</p>
+  </article>
+  <article class="card"><h2>交付检查</h2>
+   <div id="quality"></div>
+   <p>网页版与手机测试包在本机通过连接检查。外网、实体手机和正式签名分发未验证。未修改生产服务器。</p>
+   <div class="actions"><a class="btn" href="./relay-validation.json" download>保存验证数据</a><a class="btn" href="./docs/RELAY-HOST.md">主机文档</a><a class="btn" href="./docs/RELAY-REVIEW.md">架构与复测</a></div>
+  </article>
+ </div>
+ <article class="card"><h3>参考资料</h3>
+  <p><a href="https://dignitas.gg/articles/improve-your-game-with-utility-dropping-a-guide-with-dignitasvie-heap" target="_blank" rel="noopener noreferrer">Dignitas 与 HEAP 的游戏访谈</a>介绍了队友交出道具、由同一位队员连续使用的配合。<a href="https://www.hltv.org/news/34796/using-flashbang-statistics-effectively" target="_blank" rel="noopener noreferrer">HLTV 的统计分析</a>用于对照辅助角色的表现。跑图验证参考了 <a href="https://grindhouse.gg/docs/modes/movement/" target="_blank" rel="noopener noreferrer">Grindhouse 的地图移动练习</a>。</p>
+  <p><a href="https://github.com/ValveSoftware/source-sdk-2013" target="_blank" rel="noopener noreferrer">Valve 公开的 Source SDK 2013</a>列出了 Half-Life 2、HL2 DM 和 TF2。这里的加强版采用项目原有系统上的独立曲线，没有宣称复现 CS:GO 原版弹道。</p>
+ </article>
+</section>
+<noscript>请使用支持 JavaScript 的浏览器打开这份离线手册。文字版见同目录 docs/RELAY-HOST.md。</noscript>
+</main>
+<footer><div class="between"><span>DUSKRAIN &nbsp; / &nbsp; 本地预览 · 已在 2026 年 12 月 15 日核验</span><span><a href="./THIRD-PARTY-NOTICES.md">素材说明</a><a href="./LICENSE.md">代码许可</a><a href="#start">回到开头 ↑</a></span></div></footer>
+<script id="data" type="application/json">@DATA@</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const data=JSON.parse($('data').textContent);
+const pageLinks=[...document.querySelectorAll('nav a')];
+function navigate(){
+ const selected=pageLinks.find(a=>a.hash===location.hash)||pageLinks[0];
+ for(const a of pageLinks){
+  $(a.hash.slice(1)).hidden=a!==selected;
+  if(a===selected)a.setAttribute('aria-current','page');
+  else a.removeAttribute('aria-current');
+ }
+ window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',navigate);
+window.addEventListener('pageshow',navigate);
+document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',()=>{if(a.hash===location.hash)requestAnimationFrame(()=>window.scrollTo(0,0));}));
+navigate();
+$('copyURL').addEventListener('click',async()=>{
+ try{
+  await navigator.clipboard.writeText('http://127.0.0.1:33448/');
+  $('copyHint').textContent='已复制本机地址。远程加入需要另一条 HTTPS 邀请链接。';
+ }catch{
+  const range=document.createRange();
+  range.selectNodeContents($('copyURL').previousElementSibling);
+  const selection=window.getSelection();
+  selection.removeAllRanges();selection.addRange(range);
+  $('copyHint').textContent='地址已选中，可用系统复制功能。';
+ }
+});
+function selectable(id,render){
+ const buttons=Array.from($(id).querySelectorAll('button'));
+ const choose=i=>{
+  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+  render(i);
+ };
+ buttons.forEach((b,i)=>b.addEventListener('click',()=>choose(i)));
+ choose(0);
+}
+const trails=[2,0,1].map(i=>data.transfer.traces[i]);
+const notes=[
+ '按 G 丢出去的物品在地面反弹后停下。拖动滑块可以逐帧查看。每个圆点是一份实测快照。',
+ '队友还有空位，物品在下落时就被接走了。图上保留拾取前的最后一份物品快照。',
+ '接应者已经拿满，第二名队友的道具先停在地上。接应者腾出一个格子后，才把它捡进背包。'
+];
+const slider=$('sample');
+let active=0;
+function draw(){
+ const points=trails[active],idx=Number(slider.value),pt=points[idx];
+ const x=t=>41+t[1]/4.6*448;
+ const y=t=>149-Math.max(0,t[2])/2*131;
+ const path=a=>a.map((t,i)=>(i?'L':'M')+x(t).toFixed(2)+' '+y(t).toFixed(2)).join(' ');
+ const line=points.slice(0,idx+1);
+ const color='#f4cd83';
+ const phase={up:'上升',down:'下落',rest:'静止'}[pt[3]];
+ const text=(x,y,value,anchor='middle')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="#9fb7bb" font-size="12">'+value+'</text>';
+ let svg='<defs><linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f4cd83" stop-opacity=".19"/><stop offset="1" stop-color="#f4cd83" stop-opacity=".015"/></linearGradient></defs>';
+ for(let k=0;k<=4;k++){
+  const p=y([0,0,k/2]);
+  svg+='<path d="M41 '+p+' H490" stroke="#365057" stroke-dasharray="'+(k?'4 5':'none')+'"/>'+text(29,p+4,(k/2).toFixed(1),'end');
+ }
+ for(let k=0;k<=4;k++)svg+=text(x([0,k]),168,k);
+ svg+=text(490,168,'位移','end')+text(488,10,'相对高度','end');
+ svg+='<path d="'+path(points)+'" stroke="#618089" stroke-width="2" stroke-dasharray="4 5" fill="none"/>';
+ if(idx){
+  svg+='<path d="'+path(line)+' L'+x(pt)+' 149 H41 Z" fill="url(#shade)"/>';
+  svg+='<path d="'+path(line)+'" stroke="'+color+'" stroke-width="2.8" stroke-linejoin="round" fill="none"/>';
+ }
+ svg+='<path stroke="#9fb6bb" stroke-dasharray="3 4" d="M'+x(pt)+' '+y(pt)+' V149"/>';
+ for(const [i,t] of points.entries())svg+='<circle cx="'+x(t)+'" cy="'+y(t)+'" r="2.7" fill="'+(i<=idx?color:'#729099')+'"/>';
+ svg+='<circle cx="'+x(pt)+'" cy="'+y(pt)+'" r="11" fill="'+color+'" fill-opacity=".22"/><circle cx="'+x(pt)+'" cy="'+y(pt)+'" r="5.7" fill="'+color+'" stroke="#f8eee1" stroke-width="1.4"/>';
+ $('plot').innerHTML=svg;
+ $('traceText').textContent=(idx+1)+' / '+points.length+' 帧 · '+(pt[0]===null?'已落地':pt[0]+' ms')+' · '+phase;
+ $('traceVal').textContent='高度 '+pt[2].toFixed(2);
+ slider.setAttribute('aria-valuetext',$('traceText').textContent+'，'+$('traceVal').textContent);
+ $('traceNote').textContent=notes[active]+' 坐标为游戏单位。';
+}
+slider.addEventListener('input',draw);
+selectable('tracks',i=>{
+ active=i;slider.max=trails[i].length-1;slider.value=slider.max;draw();
+});
+const items={flashbang:'闪光',smokegrenade:'烟雾',molotov:'燃烧瓶',incgrenade:'燃烧弹',hegrenade:'高爆手雷',decoy:'诱饵'};
+const reasons={
+ 'cover-crossing':'队友正在接近目标，队伍有移动需求。',
+ 'support-entry':'附近队友正在接近目标，符合协作条件。',
+ 'follow-squad-cover':'队友已接近目标，附近的烟雾效果仍在。',
+ 'isolate-anchor':'附近出现动态，周围缺少本方队友。',
+ 'clear-reported-angle':'队伍刚收到局内视野或声音信息。',
+ 'confirmed-contact':'队内有近期的可见记录。',
+ 'relieve-pressure':'现场有队友，近期出现接触或减员。',
+ 'deny-push':'防守方近期收到局内视野或声音信息。',
+ 'support-teammate':'队友正在接近目标，附近出现接触或减员。',
+ 'cover-retake':'目标状态已改变，仍有队友正在接近。',
+ 'delay-reinforced-push':'附近可见的对方角色多于本队在场人数。'
+};
+const modes={opening:'开局',full:'满装备',deathmatch:'死亡竞赛'};
+const mapPick=$('replayMap'),panelPick=$('replayPanel'),roundPick=$('replayRound'),seatPick=$('replaySeat');
+function fill(select,entries){
+ select.replaceChildren(...entries.map(([id,title])=>new Option(title,id)));
+}
+fill(mapPick,Object.entries(data.mapNames));
+fill(panelPick,[['standard','常规'],['extended','加测'],['classic','加强版']]);
+const seatUse=(events,actor)=>events.filter(e=>e.kind==='use'&&e.actor===actor).length;
+const totals=(events,type)=>events.filter(e=>e.kind===type).length;
+const topUses=events=>Math.max(0,...events.map(e=>seatUse(events,e.actor)));
+function showEvents(){
+ const r=data.replays[Number(roundPick.value)];
+ const seat=seatPick.value;
+ const visible=r.events.filter(e=>!seat||e.actor===seat);
+ const stats=$('recordStats');
+ stats.replaceChildren();
+ for(const [label,count] of [['递出',totals(visible,'pass')],['接到',totals(visible,'catch')],['使用',totals(visible,'use')]]){
+  const span=document.createElement('span'),num=document.createElement('b');
+  num.textContent=count;span.append(label,num);stats.append(span);
+ }
+ $('replayExplain').textContent='全场模拟 '+r.seconds.toFixed(1)+' 秒，共接到 '+totals(r.events,'catch')+' 次，使用 '+totals(r.events,'use')+' 次，寻路失败 '+r.routeFailures+' 次。';
+ const who=document.createElement('strong');who.textContent=seat||'全部席位';stats.prepend(who);
+ const list=$('timeline');list.replaceChildren();
+ if(!visible.length){
+  const empty=document.createElement('p');empty.className='none';
+  empty.textContent=r.mode==='deathmatch'?'死亡竞赛未启用爆破道具补给。':'本回合没有人机递送或使用道具的记录。';
+  list.append(empty);
+ }
+ for(const e of visible){
+  const use=e.kind==='use',pass=e.kind==='pass';
+  const donor=r.events.find(a=>a.kind==='pass'&&a.number===e.number);
+  const caught=r.events.find(a=>a.kind==='catch'&&a.number===e.number);
+  const line=document.createElement('div');line.className='line';
+  const time=document.createElement('time');time.textContent=(e.ms/1000).toFixed(2)+' s';
+  const pin=document.createElement('i');pin.className=use?'pin used':'pin';
+  const body=document.createElement('div'),title=document.createElement('b'),note=document.createElement('p');
+  title.textContent=(seat?'':e.actor+' · ')+(use?'使用':pass?'递给 '+e.to+' ':'接到')+'一枚'+(items[e.item]||'道具');
+  note.textContent=use?(reasons[e.reason]||'模拟未记录具体原因。')
+    :pass?(caught?caught.actor+' 在 '+((caught.ms-e.ms)/1000).toFixed(2)+' 秒后接到。':'未记录到指定队友及时接收。')
+    :donor.actor+' 在 '+(donor.ms/1000).toFixed(2)+' 秒递出。';
+  body.append(title,note);line.append(time,pin,body);list.append(line);
+ }
+}
+function showSeats(){
+ const r=data.replays[Number(roundPick.value)];
+ const actors=[...new Set(r.events.map(e=>e.actor))].sort();
+ const rank=a=>r.events.filter(e=>e.actor===a&&e.kind==='catch').length*10+seatUse(r.events,a);
+ const best=actors.slice().sort((a,b)=>rank(b)-rank(a))[0];
+ fill(seatPick,[['','全部'],...actors.map(a=>[a,a])]);
+ seatPick.value=best&&rank(best)>=2?best:'';
+ showEvents();
+}
+function showRounds(){
+ const entries=[];
+ for(const [n,r] of data.replays.entries()){
+  if(r.map!==mapPick.value||r.panel!==panelPick.value)continue;
+  const handoffs=totals(r.events,'catch'),uses=totals(r.events,'use');
+  const title=modes[r.mode]+' · '+r.seed+(handoffs?' · 有交接':uses?' · 有使用':' · 无记录');
+  entries.push([n,title,handoffs*10+topUses(r.events)]);
+ }
+ entries.sort((a,b)=>b[2]-a[2]);
+ fill(roundPick,entries);showSeats();
+}
+function replayMap(id,panel,example=false){
+ mapPick.value=id;panelPick.value=panel;showRounds();
+ if(example){
+  const n=data.replays.findIndex(r=>r.map===data.example.map&&r.seed===data.example.seed&&r.mode===data.example.scenario);
+  roundPick.value=String(n);showSeats();seatPick.value='T3';showEvents();
+ }
+}
+function showExample(){replayMap(data.example.map,'standard',true);}
+mapPick.addEventListener('change',showRounds);panelPick.addEventListener('change',showRounds);
+roundPick.addEventListener('change',showSeats);seatPick.addEventListener('change',showEvents);
+$('resetExample').addEventListener('click',showExample);
+$('mapRows').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-map]');if(!b)return;
+ replayMap(b.dataset.map,b.dataset.panel);location.hash='team';
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{mapPick.focus({preventScroll:true});$('replay').scrollIntoView({block:'start'});}));
+});
+showExample();
+$('archiveHash').textContent=data.inventory.archiveSha256;
+const visits=['沙二 · 首次','沙二 · 再次','荒漠迷城 · 切图'];
+$('cacheBody').innerHTML=data.mobile.runs.map((r,i)=>'<tr><th scope="row">'+visits[i]+'</th><td>'+r.cached+' / '+r.files+'</td><td class="'+(i===1?'better':'')+'">'+(r.downloadBytes?(r.downloadBytes/1e6).toFixed(2)+' MB':'0 B')+'</td><td>'+(r.gpuMs/1000).toFixed(2)+' s</td><td>'+(r.joinMs/1000).toFixed(2)+' s</td><td>'+r.failed+' / '+r.degraded+'</td></tr>').join('');
+const row=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>';
+const metric=(a,b,c)=>'<div class="metric"><span>'+a+'</span><b>'+b+'</b><small>'+c+'</small></div>';
+const pct=r=>(100*r).toFixed(2)+'%';
+const int=v=>v.toLocaleString('zh-CN');
+const val=(a,b,lower=false,format=n=>n)=>{
+ if(a==null)return '<td>'+format(b)+'</td>';
+ const cls=a===b?'keep':(lower?a>b:a<b)?'better':'worse';
+ return '<td><span class="keep">'+format(a)+' → </span><span class="'+cls+'">'+format(b)+'</span></td>';
+};
+selectable('panels',i=>{
+ const set=[data.standard,data.extended,data.classic][i];
+ const old=set.before?.total,r=set.after.total;
+ const subtitle=key=>old?'改动前 '+int(old[key])+' 次':'每场最多模拟 100 秒';
+ $('figures').innerHTML=metric('道具使用',int(r.throws),subtitle('throws'))+metric('寻路失败',int(r.routeFailures),subtitle('routeFailures'))+
+  metric('接到 / 递出',r.catches+' / '+r.passes,'接到后使用同类 '+r.relayUses+' 次')+
+  metric('持续受阻',pct(r.stuck),old?'改动前 '+pct(old.stuck):'移动帧的平均占比');
+ $('sampleHead').textContent=i===2?'加强版分项结果':'同条件改动前后';
+ $('sampleCount').textContent='9 张图 · 每图 '+(r.scenarios/9)+' 个场景';
+ $('sampleInfo').textContent=[
+  '每场最多 60 秒。含 81 个开局、81 个满装备场景和 18 个死亡竞赛场景。箭头左侧为改动前，右侧为交付版。',
+  '换用另一组随机种子，每场最多 76 秒。含 36 个开局及 36 个满装备场景，作为额外验证。',
+  '单独打开加强版，每场最多 100 秒。含 18 个满装备和 18 个死亡竞赛场景。这组没有改动前的同条件数据。'
+ ][i];
+ $('mapRows').innerHTML=Object.entries(data.mapNames).map(([key,name])=>{
+  const b=set.after.maps[key],a=set.before?.maps[key];
+  return '<tr><th scope="row"><button data-map="'+key+'" data-panel="'+['standard','extended','classic'][i]+'" aria-label="查看'+name+'道具记录">'+name+'</button></th>'+val(a?.throws,b.throws)+val(a?.routeFailures,b.routeFailures,true)+val(a?.stuck,b.stuck,true,pct)+'<td>'+b.catches+' / '+b.passes+'</td><td>'+b.relayUses+'</td><td>'+b.multiThrows+'</td></tr>';
+ }).join('');
+ $('contextInfo').textContent=r.defuse+' 个爆破场景中，'+r.trialsWithUse+' 个出现人机使用道具。同一生命内使用至少两枚的共 '+r.multiThrows+' 人次。'+(r.sameSeatThreeOrMore==null?'':'其中至少三枚的有 '+r.sameSeatThreeOrMore+' 人次，单人最多 '+r.maxUsesByOne+' 枚。');
+});
+$('actual').innerHTML=data.clock.packaged.map(t=>row(data.mapNames[t.mapId]+' · '+t.seconds+' 秒',t.hz.toFixed(2)+' Hz')+
+ row('跳过更新 / 最长快照间隔',t.performance.skippedTicks+' 次 / '+Math.round(Math.max(...t.stats.map(a=>a.snapshotMaxMs)))+' ms')).join('');
+const d=data.drills;
+$('physics').innerHTML=row('连续跑图完成',int(d.uninterrupted)+' / '+int(d.routes))+row('独立起点路线完成',int(d.holdoutComplete)+' / '+int(d.holdoutRoutes))+
+ row('跳跃验证成功',int(d.traversal.validBefore)+' → '+int(d.traversal.validAfter))+row(int(d.steps)+' 步物理计算',(d.beforeMs/1e3).toFixed(2)+' → '+(d.afterMs/1e3).toFixed(2)+' s');
+const t=data.tests;
+$('quality').innerHTML=row('Node / Python / 安卓',int(t.node.pass)+' / '+t.python+' / '+t.android)+row('地图连接成功',data.assets.http.websockets+' / 9')+
+ row('场景与媒体文件',int(data.assets.http.files)+' 个')+row('装备逐文件核验',int(data.inventory.objects)+' 个')+row('交接测试',data.transfer.clients+' 个客户端')+
+ row('对方收到队内请求',data.transfer.requestLeaked?'是':'否');
+</script>
+</body>
+</html>

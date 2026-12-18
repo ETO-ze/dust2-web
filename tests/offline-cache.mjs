@@ -89,6 +89,24 @@ test('corrupt, truncated, and SPA fallback responses never enter the asset cache
   assert.equal((await f.api.getAssetCacheStats()).count,0);
 });
 
+test('room verification repairs a corrupted cache hit even with matching length and digest headers',async()=>{
+  const f=await fixture(),[file]=f.files({'assets/optional.glb':'whole'});
+  const cache=await f.cache.open('dust2-assets-v1:/dust2/');
+  const target=f.base+'__asset_cache__/sha256/'+file.sha256;
+  cache.delete=async key=>cache.entries.delete(key);
+  await cache.put(target,new Response('wrong',{headers:{'x-dust2-sha256':file.sha256,'x-dust2-bytes':'5'}}));
+  assert.equal(await f.api.verifiedGearFile(file.sha256,file.bytes),false);
+  assert.equal(await cache.match(target),undefined);
+  let cacheMode;
+  f.routes.set('/dust2/assets/optional.glb',(_,{cache})=>{cacheMode=cache;return new Response('whole');});
+  assert.equal(await (await f.api.fetchCachedAsset(file.path,file)).text(),'whole');
+  assert.equal(cacheMode,'reload');
+  assert.equal(await f.api.verifiedGearFile(file.sha256,5),true);
+  const nextPage=await f.load();
+  assert.equal(await nextPage.verifiedGearFile(file.sha256,5),true);
+  assert.equal(f.requests.length,1);
+});
+
 test('supplied SHA replaces stale HTTP-cache version in the download URL',async()=>{
   const f=await fixture(),hash=sha('latest-skin');f.files({});
   f.routes.set('/dust2/assets/optional.glb',url=>new Response(url.searchParams.get('v')===hash.slice(0,12)?'latest-skin':'outdated'));
@@ -205,4 +223,44 @@ test('offline registration is scope-relative; persistence and install prompts re
   assert.equal((await api.installApp()).outcome,'accepted');assert.equal(promptCalls,1);
   assert.equal(await api.requestPersistentStorage(),true);assert.equal(persistCalls,1);
   handlers.offline();assert.equal(updates.at(-1).online,false);handlers.appinstalled();assert.equal(updates.at(-1).installed,true);
+});
+
+test('ZIP previews and equips share a digest cache, release URLs on close and avoid a network read',async()=>{
+  const f=await fixture();
+  const {cachedPreview,hashKey}=await import('../client/asset-cache.js');
+  const {MenuPreviews}=await import('../client/skin-preview.js');
+  const picture=Buffer.from('webp fixture'),model=Buffer.from('mesh fixture');
+  const [asset]=f.files({'assets/gear.glb':model});
+  const info={model:'assets/preview.webp',bytes:picture.length,sha256:sha(picture)};
+  const item={model:asset.path,...asset,preview:info.model,previewSha256:info.sha256,previewBytes:info.bytes};
+  await f.api.saveImportedFile(info,picture,'image/webp');
+  await f.api.saveImportedFile(item,model,'model/gltf-binary');
+  const reload=await f.load();
+  assert.equal(await reload.verifiedGearFile(asset.sha256,asset.bytes),true);
+  const saved=await reload.savedCatalogAssets([asset,info]);
+  assert.deepEqual(saved,new Set([asset.sha256,info.sha256]));
+  const response=await reload.fetchCachedAsset(asset.path,asset);
+  assert.equal(await response.text(),model.toString());
+  const pool=new MenuPreviews();
+  const image=()=>({removeAttribute(key){delete this[key];}});
+  const a=image(),b=image();
+  await Promise.all([pool.show(a,item),pool.show(b,{...info,file:info.model})]);
+  assert.match(a.src,/^blob:/);
+  assert.equal(a.src,b.src);
+  assert.equal(f.requests.length,0);
+  pool.clear();
+  const late=image();
+  const delayed=pool.show(late,item);
+  pool.clear();
+  await delayed;
+  assert.equal(late.src,undefined);
+  assert.equal(pool.urls.size,0);
+  const stats=await reload.getAssetCacheStats();
+  assert.equal(stats.baseCount,1);
+  assert.equal(stats.count,2);
+  assert.equal(stats.bytes,model.length+picture.length);
+  const store=await f.cache.open('dust2-assets-v1:/dust2/');
+  const key=hashKey(info.sha256),before=await store.match(key);
+  await store.put(key,new Response(Buffer.alloc(picture.length),{headers:before.headers}));
+  assert.equal(await cachedPreview(info.sha256,info.bytes),null);
 });

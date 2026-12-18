@@ -16,3 +16,5 @@
 
 # Preserve extracted Valve SVG bytes, including authored whitespace.
 client/original-hud/*.svg -text whitespace=-trailing-space
+*.npz binary
+*.bin binary

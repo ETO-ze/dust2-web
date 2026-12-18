@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {BoxGeometry} from 'three';
-import {initPhysics,createPlayerState} from '../shared/physics.js';import {GameRoom} from '../server/game.js';import {tacticalGoal,shareSighting} from '../server/bot-tactics.js';import {BOT_AIM,BOT_SKILL} from '../server/bot-aim.js';import {combatMovement} from '../server/bot-combat.js';
+import {initPhysics,createPlayerState,stepPlayer} from '../shared/physics.js';import {GameRoom} from '../server/game.js';import {tacticalGoal,shareSighting} from '../server/bot-tactics.js';import {BOT_AIM,BOT_SKILL} from '../server/bot-aim.js';import {combatMovement} from '../server/bot-combat.js';
 function fixture(){const f=new BoxGeometry(200,1,200).toNonIndexed();f.translate(0,-.5,0);initPhysics(f.attributes.position.array);f.dispose();let now=100000;const r=new GameRoom('BALANCE',{mode:'defuse',bots:9,clock:()=>now});const human=r.addHuman({}, {name:'Observer',team:'CT'});r.startRound();r.round.phase='live';r.round.phaseEndsAt=now+90000;return {r,human,advance:ms=>now+=ms};}
 test('skill changes are modest and leave turn speed, settle time and weapon damage untouched',()=>{
  assert.equal(BOT_SKILL.reactionMinMs+BOT_SKILL.reactionRangeMs/2,500);assert.ok(BOT_SKILL.aimErrorScale>=.9);assert.equal(BOT_AIM.maxYawSpeed,3.6);assert.equal(BOT_AIM.settleSeconds,.12);
@@ -21,7 +21,20 @@ test('bots sidestep only in burst pauses, avoid a ledge, and settle before firin
  combatMovement(r,p,target,input);assert.equal(input.right,.5);p.x=99.9;const edge={yaw:0,fire:false};combatMovement(r,p,target,edge);assert.equal(edge.right,undefined);p.x=0;p.vx=2;const moving={yaw:0,fire:true};combatMovement(r,p,target,moving);assert.equal(moving.fire,false);
 });
 test('a visible enemy interrupts a nonurgent bot plant; the last seconds permit a plant attempt',()=>{
- const {r}=fixture(),p=[...r.players.values()].find(p=>p.bot&&p.team==='T'),enemy=[...r.players.values()].find(p=>p.team==='CT');
- Object.assign(p,{x:0,y:0,z:0,hasBomb:true,yaw:0,pitch:0});Object.assign(enemy,{x:0,y:0,z:-10,protectionUntil:0});r.visibleToBot=()=>true;r.siteAt=()=> 'A';p.botAI.targetId=enemy.id;
- assert.equal(r.botInput(p,1/30).interact,false);r.round.phaseEndsAt=r.clock()+3000;assert.equal(r.botInput(p,1/30).interact,true);
+ const {r,human}=fixture(),p=r.players.get(r.bomb.carrierId);
+ assert.ok(p.bot&&p.hasBomb);
+ // Spawn starts airborne. Resolve the fixture floor before checking the
+ // decision, which must never override the authoritative grounded rule.
+ Object.assign(p,{x:0,y:0,z:0,yaw:0,pitch:0});
+ Object.assign(human,{x:0,y:0,z:-10,protectionUntil:0});
+ r.visibleToBot=()=>true;r.siteAt=()=> 'A';p.botAI.targetId=human.id;
+ assert.equal(r.bombIntent(p,{interact:true}),null);
+ stepPlayer(p,{},1/30);
+ assert.equal(r.bombIntent(p,{interact:true}),'plant');
+ assert.equal(r.botInput(p,1/30).interact,false);
+ assert.equal(p.botAI.engaging,true);
+ r.round.phaseEndsAt=r.clock()+3000;
+ assert.equal(r.botInput(p,1/30).interact,true);
+ p.grounded=false;
+ assert.equal(r.botInput(p,1/30).interact,false);
 });

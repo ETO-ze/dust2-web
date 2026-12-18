@@ -497,3 +497,74 @@
   #hud #kill-feed { max-width: min(69vw, 300px) !important; --feed-icon: 11px; --feed-weapon: 29px; }
   #hud #kill-feed .kill-entry > span { max-width: 19vw; }
 }
+
+#buy-menu .relay-toggle {
+  flex: none; margin-left: auto; padding: 7px 13px;
+  color: #b8f2dd; background: #2252487a; border: 1px solid #76cdb68c;
+  font: inherit; font-size: 13px; font-weight: 650; white-space: nowrap;
+  border-radius: 4px; min-height: 34px;
+}
+#buy-menu .relay-toggle[hidden] { display: none; }
+#buy-menu .relay-toggle:enabled:hover { background: #32766899; }
+#buy-menu .relay-toggle[aria-pressed=true] { background: #82dcc1; color: #112a2a; }
+#buy-menu .relay-toggle:disabled { color: #c1c9ca; background: #fff1; border-color: #ffffff24; }
+@media (max-width: 860px), (max-height: 500px) {
+  #buy-menu .relay-toggle { padding: 5px 9px; font-size: 12px; min-height: 32px; }
+}
+@media (max-width: 500px) {
+  #buy-menu .equipment-card:has(.relay-toggle:not([hidden])) .shop-title { display: none; }
+  #buy-menu .relay-toggle { padding: 5px; }
+}
+
+#buy-menu .shop-group-items { display: contents; }
+@media (max-width: 650px) {
+  #buy-menu .equipment-card { height: min(100%,560px); }
+  #buy-menu .relay-toggle { min-width: 80px; }
+  /* Keep all five headings reachable without scrolling to a second row. */
+  #buy-menu .equipment-columns {
+    grid-template-columns: repeat(5,minmax(0,1fr));
+    grid-template-rows: auto minmax(0,1fr);
+    padding: 2px 0 3px; overflow: hidden;
+  }
+  #buy-menu .equipment-columns > section { display: contents; }
+  #buy-menu .equipment-heading {
+    grid-row: 1; justify-content: center; min-height: 32px;
+    font-size: 12px; padding: 4px 2px;
+  }
+  #buy-menu .equipment-heading kbd { display: none; }
+  #buy-menu .selected-group .equipment-heading {
+    background-color: #ebc2821a; color: var(--sand);
+    border-bottom: 2px solid currentColor;
+  }
+  #buy-menu .equipment-columns .shop-group-items { display: none; }
+  #buy-menu .equipment-columns .selected-group .shop-group-items {
+    grid-column: 1 / -1; grid-row: 2;
+    display: grid; align-self: stretch; overflow: auto; min-height: 0;
+    grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px;
+    grid-auto-rows: clamp(48px,calc((100% - 5px) * .5),88px);
+    align-content: start; touch-action: pan-y;
+  }
+  #buy-menu .shop-group-items .equipment-item {
+    min-height: 0; height: 100%; max-height: none;
+  }
+  #buy-menu .shop-group-items .equipment-item > b { font-size: 12px; }
+  #buy-menu .shop-group-items .equipment-item img { max-height: 58px; }
+  #buy-menu .shop-group-items .equipment-price small { font-size: 10px; }
+  #buy-menu .shop-team-help { min-width: 0; }
+}
+@media (max-width: 480px) {
+  #buy-menu .equipment-columns .selected-group .shop-group-items {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    grid-auto-rows: clamp(55px,calc((100% - 10px) / 3),105px);
+  }
+  #buy-menu .equipment-card { height: min(100%, 492px); }
+  #buy-menu .equipment-card > header { gap: 6px; }
+  #buy-menu #shop-money { font-size: 15px; white-space: nowrap; }
+  #buy-menu .relay-toggle { min-width: 68px; }
+  #buy-menu #shop-set-open, #buy-menu .equipment-card #close-buy {
+    padding: 6px; font-size: 12px;
+  }
+  #buy-menu .equipment-card:has(.shop-requests:not(:empty)) #shop-result {
+    white-space: normal; line-height: 1.25; font-size: 10px;
+  }
+}

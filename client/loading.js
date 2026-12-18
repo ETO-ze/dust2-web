@@ -1,17 +1,20 @@
+import {fetchRelayAsset} from './relay-download.js';
+import {preparedImage} from './image-asset-url.js';
+import {describeEffectPack,openEffectBlock} from './effect-block.js';
+import {effectResponse} from '../shared/effect-pack.js';
 import {bundled,bundledEntry,bundledManifest,remoteAsset} from './bundled-assets.js';
 import {cutoutImagePaths,flatMatchManifest} from './flat-map-materials.js';
 import {assetManifestName} from './device-profile.js';
 import { DefaultLoadingManager } from 'three';
 import {clientAssetManifest} from './private-game-config.js';
 import {fetchAssetDownload,getDownloadOrigin,initDownloadOrigin} from './download-origin.js';
-import {publicPoolAssetCacheBase} from '../shared/public-map-paths.js';
+import {cacheNames,hashKey,matches} from './asset-cache.js';
+let effects=null,startingOrigin=null;
+const soundMeta=()=>document.querySelector?.('meta[name="dusk-effects"]');
 const blobs=new Map(),inflight=new Map();let manifestMemory=null,manifestChecked=false;
 const base=()=>new URL('.',document.baseURI),absolute=value=>new URL(value,document.baseURI);
 const canonical=value=>{const u=absolute(value);return u.origin+u.pathname;};
-const cacheBase=()=>publicPoolAssetCacheBase(document.baseURI,{installed:bundled||!!globalThis.__DUST2_PORTABLE__});
-const cacheNames=()=>({assets:`dust2-assets-v1:${cacheBase().pathname}`,meta:`dust2-meta-v1:${cacheBase().pathname}`});
 const privateMapCacheName=()=>globalThis.__DUST2_PRIVATE_MAP__?.renderUrl?'dust2-private-transport-v1:'+new URL('../../',globalThis.__DUST2_PRIVATE_MAP__.renderUrl).pathname:null;
-const hashKey=hash=>new URL(`__asset_cache__/sha256/${hash}`,cacheBase()).href;
 const indexKey=url=>new URL(`__asset_cache__/url/${encodeURIComponent(absolute(url).href)}`,base()).href;
 const manifestURL=()=>new URL('assets/'+assetManifestName(),base()).href;
 const check=signal=>{if(signal?.aborted)throw signal.reason||new DOMException('已取消','AbortError');};
@@ -22,13 +25,74 @@ async function ensureDownloadOrigin(signal){
   const render=globalThis.__DUST2_PRIVATE_MAP__?.renderUrl;
   const installed=bundled&&base().origin==='https://cs2.duskrain.cn'&&base().pathname.startsWith('/__installed__/');
   const configURL=render?new URL('../../../download-config.json',render):new URL(installed?'/download-config.json':'download-config.json',base());
-  return initDownloadOrigin({configURL,pageURL:document.baseURI,signal});
+  // Allow a cancelled preflight to release its own request and let a live
+  // reader retry. Concurrent joins should not each fetch the same config.
+  if(startingOrigin){
+    try{return await pendingResult(startingOrigin,signal);}
+    catch(error){check(signal);if(error.name!=='AbortError'&&error.name!=='TimeoutError')throw error;}
+  }
+  const task=startingOrigin=initDownloadOrigin({configURL,pageURL:document.baseURI,signal});
+  try{return await task;}finally{if(startingOrigin===task)startingOrigin=null;}
 }
 async function stores(){try{if(!globalThis.caches)return null;const n=cacheNames();return{assets:await caches.open(n.assets),meta:await caches.open(n.meta)};}catch{return null;}}
 export function assetURL(value){return blobs.get(canonical(value))||value;}
 export function releaseDownloads(){for(const b of blobs.values())URL.revokeObjectURL(b);blobs.clear();}
 export function useDownloadedAssets(manager=DefaultLoadingManager){manager.setURLModifier(assetURL);}
-export async function isAssetSaved(sha256,bytes){if(bundled&&(await bundledManifest()).files.some(f=>f.sha256===sha256&&f.bytes===bytes))return true;const cache=await stores();if(!cache||!sha256)return false;const hit=await cache.assets.match(hashKey(sha256));return !!hit&&Number(hit.headers.get('x-dust2-bytes'))===bytes;}
+const verified=new Set(),bypass=new Set();
+// The ZIP reader accepts only exact matches to the compiled release. Reuse the
+// regular cache so imports, single downloads and room warm-up share every byte.
+export async function saveImportedFile(item,data,mime,signal){
+  const {sha256,bytes,model}=item;
+  check(signal);
+  const cache=await stores();
+  if(!cache)throw Error('无法打开本地缓存，请检查存储权限');
+  const url=absolute(model);
+  url.searchParams.set('v',sha256.slice(0,12));
+  const headers={'content-length':String(bytes),'content-type':mime,'x-dust2-sha256':sha256,
+    'x-dust2-bytes':String(bytes),'x-dust2-asset-url':url.href};
+  check(signal);
+  try{
+    await cache.assets.put(hashKey(sha256),new Response(data,{headers}));
+  }catch(error){
+    if(error.name==='QuotaExceededError')throw Error('本地空间不足，释放空间后可选取同一文件继续');
+    throw Error('写入本地缓存失败，请检查可用空间和存储权限');
+  }
+  bypass.delete(sha256);
+  verified.add(sha256);
+}
+export function notifyImport(){changed();}
+
+export async function isAssetSaved(sha256,bytes){
+  if(bundled&&(await bundledManifest()).files.some(f=>f.sha256===sha256&&f.bytes===bytes))return true;
+  const cache=await stores();
+  if(!cache||!sha256)return false;
+  return matches(await cache.assets.match(hashKey(sha256)).catch(()=>null),sha256,bytes);
+}
+
+// Verify only the selected bundle during preparation. The catalog grid
+// scans headers, never the entire collection. Each digest runs once per page.
+export async function verifiedGearFile(sha256,bytes,signal){
+  check(signal);
+  if(verified.has(sha256))return isAssetSaved(sha256,bytes);
+  if(bundled&&(await bundledManifest()).files.some(f=>f.sha256===sha256&&f.bytes===bytes))return true;
+  const cache=await stores();
+  if(!cache||!sha256)return false;
+  const key=hashKey(sha256),hit=await cache.assets.match(key).catch(()=>null);
+  if(!hit)return false;
+  if(matches(hit,sha256,bytes)){
+    const data=await hit.arrayBuffer().catch(()=>null);
+    check(signal);
+    if(data?.byteLength===bytes&&await digest(data)===sha256){
+      verified.add(sha256);
+      return true;
+    }
+  }
+  check(signal);
+  // Do not immediately re-use an independently cached bad HTTP response.
+  bypass.add(sha256);
+  await cache.assets.delete(key).catch(()=>{});
+  return false;
+}
 
 // Inventory badges scan keys once. Open responses only for catalog hashes
 // actually present, using the same byte-count check as individual equips.
@@ -56,7 +120,7 @@ export async function savedCatalogAssets(resources, signal){
       if(signal?.aborted)return;
       const hash=key.url.slice(prefix.length);
       const hit=await cache.match(key).catch(()=>null);
-      if(hit&&Number(hit.headers.get('x-dust2-bytes'))===expected.get(hash))saved.add(hash);
+      if(matches(hit,hash,expected.get(hash)))saved.add(hash);
     }
   };
   await Promise.all(Array.from({length:4},checkNext));
@@ -82,7 +146,16 @@ export async function fetchCachedAsset(value,options={}){
     const file=manifest?.files.find(f=>canonical(f.path)===canonical(value));
     if(file){settings.sha256=file.sha256;settings.bytes??=file.bytes;}
   }
-  const key=canonical(value),existing=inflight.get(key);
+  if(effects){
+    const response=effectResponse(effects,settings.sha256,settings.bytes,absolute(value));
+    if(response){
+      check(settings.signal);
+      settings.onProgress?.({loaded:settings.bytes,total:settings.bytes,fromCache:true,cached:effects.stored});
+      return response;
+    }
+  }
+  // One request per immutable object, including aliases in different categories.
+  const key=typeof settings.sha256==='string'?settings.sha256.toLowerCase()+'@'+settings.bytes:canonical(value),existing=inflight.get(key);
   if(existing){
     try{const response=await pendingResult(existing,settings.signal);check(settings.signal);
       if((!settings.sha256||response.headers.get('x-dust2-sha256')===settings.sha256.toLowerCase())&&(!Number.isFinite(settings.bytes)||Number(response.headers.get('x-dust2-bytes'))===settings.bytes)){
@@ -97,26 +170,48 @@ async function readCachedAsset(value,{sha256,bytes,signal,onProgress}={}){
   if(sha256&&!/^[a-f\d]{64}$/i.test(sha256))throw new Error('无效的资源 SHA-256');
   sha256=sha256?.toLowerCase();if(sha256)url.searchParams.set('v',sha256.slice(0,12));
   const cache=await stores();let expected=sha256;
-  if(!expected&&cache){const hit=await cache.meta.match(indexKey(url));if(hit)expected=(await hit.json()).sha256;}
-  if(expected&&cache){const hit=await cache.assets.match(hashKey(expected)),length=Number(hit?.headers.get('x-dust2-bytes'));
-    if(hit&&(!Number.isFinite(bytes)||length===bytes)){check(signal);onProgress?.({loaded:length,total:length,fromCache:true,cached:true});return hit;}}
+  if(!expected&&cache){const hit=await cache.meta.match(indexKey(url)).catch(()=>null);if(hit)expected=(await hit.json().catch(()=>null))?.sha256;}
+  if(expected&&cache&&!bypass.has(expected)){const hit=await cache.assets.match(hashKey(expected)).catch(()=>null),length=Number(hit?.headers.get('x-dust2-bytes'));
+    if(matches(hit,expected,bytes)){check(signal);onProgress?.({loaded:length,total:length,fromCache:true,cached:true});return hit;}}
   await ensureDownloadOrigin(signal);
-  const response=await fetchAssetDownload(url,{pageURL:document.baseURI,signal,cache:sha256?'force-cache':'default',fetcher:(target,request)=>fetch(remoteAsset(target),request)});
+  const response=await fetchAssetDownload(url,{pageURL:document.baseURI,sha256,signal,cache:!sha256?'default':bypass.has(sha256)?'reload':'force-cache',fetcher:(target,request)=>fetchRelayAsset(remoteAsset(target),request,{bytes,sha256})});
   if(!response.ok||response.type==='opaque')throw new Error(`资源下载失败 (${response.status})：${url.pathname.split('/').pop()}`);
+  // If transfer, length or digest validation fails, retry over the
+  // network on the next explicit request, never from a poisoned HTTP hit.
+  if(sha256)bypass.add(sha256);
   if(response.headers.get('content-type')?.includes('text/html')&&!url.pathname.endsWith('.html'))throw new Error(`资源地址返回了网页：${url.pathname.split('/').pop()}`);
+  // Models and clips have sizes from the compiled local catalog. Read into a
+  // single bounded buffer so hashing does not require another full Blob copy.
+  const exact=Number.isSafeInteger(bytes)&&bytes>0&&bytes<=32*1024*1024?new Uint8Array(bytes):null;
   const chunks=[];let received=0;const reader=response.body?.getReader();
-  try{if(reader){while(true){check(signal);const {done,value}=await reader.read();if(done)break;chunks.push(value);received+=value.byteLength;onProgress?.({loaded:received,total:bytes||received,fromCache:false,cached:false});}}
-    else{const value=new Uint8Array(await response.arrayBuffer());chunks.push(value);received=value.byteLength;}}
+  const accept=value=>{
+    if(Number.isFinite(bytes)&&received+value.byteLength>bytes)throw Error('资源不完整，实际长度超过清单');
+    if(exact)exact.set(value,received);else chunks.push(value);
+    received+=value.byteLength;
+    onProgress?.({loaded:received,total:bytes||received,fromCache:false,cached:false});
+  };
+  try{
+    if(reader){while(true){check(signal);const {done,value}=await reader.read();if(done)break;accept(value);}}
+    else accept(new Uint8Array(await response.arrayBuffer()));
+  }
   catch(error){await reader?.cancel(error).catch(()=>{});throw error;}
+  finally{reader?.releaseLock?.();}
   check(signal);if(Number.isFinite(bytes)&&received!==bytes)throw new Error(`资源不完整：${url.pathname.split('/').pop()}，请重试`);
-  const blob=new Blob(chunks,{type:response.headers.get('content-type')||'application/octet-stream'}),actual=await digest(await blob.arrayBuffer());
+  const body=exact||new Blob(chunks,{type:response.headers.get('content-type')||'application/octet-stream'});
+  const actual=await digest(exact||await body.arrayBuffer());
   check(signal);if(sha256&&actual!==sha256)throw new Error(`资源校验失败：${url.pathname.split('/').pop()}，请重试`);
+  bypass.delete(actual);
+  verified.add(actual);
   const headers=new Headers(response.headers);headers.delete('content-encoding');headers.delete('transfer-encoding');headers.set('content-length',String(received));
   headers.set('x-dust2-sha256',actual);headers.set('x-dust2-bytes',String(received));headers.set('x-dust2-asset-url',url.href);
-  const result=new Response(blob,{status:200,headers});let cached=false;
+  const result=new Response(body,{status:200,headers});let cached=false;
   if(cache){try{await cache.assets.put(hashKey(actual),result.clone());await cache.meta.put(indexKey(url),new Response(JSON.stringify({sha256:actual,bytes:received}),{headers:{'content-type':'application/json'}}));cached=true;changed();}
     catch(error){console.warn('资源已加载，但浏览器未保存持久缓存：',error.name||error.message);}}
-  check(signal);onProgress?.({loaded:received,total:bytes||received,fromCache:false,cached});return result;
+  // Reporting only. Regardless of source, the exact byte count and digest
+  // above must match. Never accept a header as verification of the content.
+  const fromCache=!!sha256&&actual===sha256&&headers.get('x-dusk-source')==='apk-data'&&
+    /DustII(?:Android|Guest)\//.test(globalThis.navigator?.userAgent||'');
+  check(signal);onProgress?.({loaded:received,total:bytes||received,fromCache,cached});return result;
 }
 
 async function loadManifest({signal,refresh=true}={}){
@@ -138,16 +233,50 @@ async function matchManifest(manifest, flat, signal) {
   return flatMatchManifest(manifest, cutoutImagePaths(await response.json(), sceneFile.path));
 }
 
-async function collectAssets({signal,onProgress,makeBlobs=false,flat=false}={}){
+async function collectAssets({signal,onProgress,makeBlobs=false,flat=false,allowPack=false}={}){
   if(makeBlobs)releaseDownloads();const controller=new AbortController(),parent=signal,abort=()=>controller.abort(parent?.reason);
   parent?.addEventListener('abort',abort,{once:true});if(parent?.aborted)abort();signal=controller.signal;let workers=[];
   try{const manifest=await matchManifest(await loadManifest({signal}),flat,signal),total=manifest.files.reduce((n,f)=>n+f.bytes,0);
     let next=0,complete=0,bytes=0,lastBytes=0,lastTime=performance.now(),rate=0,cachedFiles=0;
     const tick=current=>{const now=performance.now(),elapsed=(now-lastTime)/1000;if(elapsed>.35){rate=(bytes-lastBytes)/elapsed;lastTime=now;lastBytes=bytes;}onProgress?.({bytes,total,complete,count:manifest.files.length,rate,current,cachedFiles});};tick('准备地图资源');
-    workers=Array.from({length:2},async()=>{while(next<manifest.files.length){check(signal);const file=manifest.files[next++],url=absolute(file.path);url.searchParams.set('v',file.sha256.slice(0,12));let seen=0,fromCache=false;
+    const plan=allowPack?describeEffectPack(manifest,soundMeta()):null;
+    if(allowPack&&effects?.sha256!==plan?.sha256)effects=null;
+    const files=plan?manifest.files.filter(f=>f.group!=='audio'):manifest.files;
+    const read=async file=>{
+      check(signal);
+      if(allowPack&&preparedImage(file)){
+        bytes+=file.bytes;cachedFiles++;complete++;tick(file.group);return;
+      }
+      const url=absolute(file.path);url.searchParams.set('v',file.sha256.slice(0,12));let seen=0,fromCache=false;
       const response=await fetchCachedAsset(url,{sha256:file.sha256,bytes:file.bytes,signal,onProgress:p=>{bytes+=p.loaded-seen;seen=p.loaded;fromCache=p.fromCache;tick(file.group);}});
       if(makeBlobs)blobs.set(canonical(url),URL.createObjectURL(await response.blob()));if(fromCache)cachedFiles++;complete++;tick(file.group);
-    }});await Promise.all(workers);if(makeBlobs)useDownloadedAssets();return manifest;
+    };
+    workers=Array.from({length:2},async()=>{while(next<files.length)await read(files[next++]);});
+    if(plan)workers.push((async()=>{
+      let credited=0;
+      const progress=ratio=>{
+        const loaded=Math.round(ratio*plan.logicalBytes);
+        bytes+=loaded-credited;credited=loaded;tick('audio');
+      };
+      const pack=effects||await openEffectBlock({
+        plan,signal,cache:(await stores())?.assets,key:hashKey,digest,progress,
+        request:(url,options)=>fetch(absolute(url),options)
+      }).catch(error=>{check(signal);console.warn('音效包不可用，逐个加载',error.name);return null;});
+      check(signal);
+      if(!pack){
+        bytes-=credited;
+        const items=manifest.files.filter(f=>f.group==='audio');
+        for(const item of items)await read(item);
+        return;
+      }
+      effects=pack;
+      if(!credited||plan.installed)cachedFiles+=plan.count;
+      complete+=plan.count;
+      progress(1);
+    })());
+    await Promise.all(workers);
+    if(makeBlobs)useDownloadedAssets();
+    return manifest;
   }catch(error){controller.abort();await Promise.allSettled(workers);if(makeBlobs)releaseDownloads();throw error;}
   finally{parent?.removeEventListener('abort',abort);}
 }
@@ -158,7 +287,7 @@ export async function downloadAssets(options={}){
   // Blob URLs so GLTF/texture readers reuse the bytes just fetched from CDN.
   const worker=globalThis.navigator?.serviceWorker?.controller;
   const controlled=!globalThis.__DUST2_PRIVATE_MAP__&&!!worker?.scriptURL&&new URL('.',worker.scriptURL).href===base().href;
-  return collectAssets({...options,makeBlobs:!controlled});
+  return collectAssets({...options,makeBlobs:!controlled,allowPack:true});
 }
 export async function saveBaseAssets(options={}){
   if(!await stores())throw new Error('此浏览器无法使用离线缓存，请使用 HTTPS 或本机地址');await collectAssets({...options,makeBlobs:false});
@@ -167,11 +296,27 @@ export async function saveBaseAssets(options={}){
 export async function getAssetCacheStats(){
   const cache=await stores(),manifest=await loadManifest({refresh:false}).catch(()=>null);
   const stats={supported:!!cache,bytes:0,count:0,baseBytes:0,baseCount:0,totalBytes:manifest?.files.reduce((n,f)=>n+f.bytes,0)||0,totalCount:manifest?.files.length||0,complete:false,persisted:false,usage:null,quota:null};
-  if(cache){for(const key of await cache.assets.keys()){const r=await cache.assets.match(key);stats.bytes+=Number(r?.headers.get('x-dust2-bytes'))||0;stats.count++;}
-    for(const file of manifest?.files||[]){const r=await cache.assets.match(hashKey(file.sha256.toLowerCase()));if(r&&Number(r.headers.get('x-dust2-bytes'))===file.bytes){stats.baseCount++;stats.baseBytes+=file.bytes;}}
+  if(cache){
+    // Read headers once per key. Reuse that index for all base manifest checks.
+    const lengths=new Map(),keys=(await cache.assets.keys()).values();
+    const scan=async()=>{
+      for(const key of keys){
+        const hit=await cache.assets.match(key);
+        if(!hit)continue;
+        const bytes=Number(hit.headers.get('x-dust2-bytes'))||0;
+        lengths.set(key.url||String(key),bytes);
+        stats.bytes+=bytes;stats.count++;
+      }
+    };
+    await Promise.all(Array.from({length:4},scan));
+    const plan=manifest&&describeEffectPack(manifest,soundMeta());
+    const stored=plan&&(plan.installed||lengths.get(hashKey(plan.sha256))===plan.bytes);
+    for(const file of manifest?.files||[]){
+      if(stored&&file.group==='audio'){stats.baseCount++;stats.baseBytes+=file.bytes;continue;}
+      if(lengths.get(hashKey(file.sha256.toLowerCase()))===file.bytes){stats.baseCount++;stats.baseBytes+=file.bytes;}}
     stats.complete=stats.totalCount>0&&stats.baseCount===stats.totalCount;}
   const privateName=privateMapCacheName();stats.privateMapBytes=0;
   if(privateName&&globalThis.caches){try{const maps=await caches.open(privateName);for(const key of await maps.keys()){const response=await maps.match(key),bytes=Number(response?.headers.get('Content-Length'))||0;stats.privateMapBytes+=bytes;stats.bytes+=bytes;stats.count++;}}catch{}}
   try{stats.persisted=await navigator.storage?.persisted?.()||false;const e=await navigator.storage?.estimate?.();stats.usage=e?.usage??null;stats.quota=e?.quota??null;}catch{}return stats;
 }
-export async function clearAssetCache(){const n=cacheNames(),privateName=privateMapCacheName();if(globalThis.caches)await Promise.all([caches.delete(n.assets),caches.delete(n.meta),...(privateName?[caches.delete(privateName)]:[])]);manifestMemory=null;manifestChecked=false;changed();return getAssetCacheStats();}
+export async function clearAssetCache(){verified.clear();bypass.clear();const n=cacheNames(),privateName=privateMapCacheName();if(globalThis.caches)await Promise.all([caches.delete(n.assets),caches.delete(n.meta),...(privateName?[caches.delete(privateName)]:[])]);effects=null;manifestMemory=null;manifestChecked=false;changed();return getAssetCacheStats();}

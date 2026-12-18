@@ -1,11 +1,13 @@
 import {laddersForMap,PRIVATE_MOVEMENT_MODEL} from '../shared/ladder-movement.js';
 import {configurePrivateMap} from '../shared/private-map-context.js';
 import {privateConfig} from './private-game-config.js';
+import {requestMapConfig} from './map-startup.js';
 import {MIRAGE_JUMP_LINKS} from '../shared/private-map-jump-links.js';
 import {initDownloadOrigin} from './download-origin.js';
+import {prepareHudImages} from './prepare-hud-images.js';
 import {hydrateHomeImages} from './image-asset-url.js';
 import {privateMapDownloads,privateMapFetcher} from './private-map-download.js';
-import {mountPortalRoom} from './portal-room.js';
+import {mountPortalRoom,mapCover} from './portal-room.js';
 import {mountGameRoomDirectory} from './game-room-directory.js';
 import {consumeDirectoryJoin} from '../scripts/maps/mode-ui/room-directory.js';
 import {embeddedMatch, acceptLaunch, notifyPortal} from './portal-bridge.js';
@@ -16,8 +18,8 @@ const directoryRoute=/^\/perf\/(quality\/)?play\/(de_[a-z0-9]+)\/$/.exec(locatio
 let gameRuntime;
 if(embeddedMatch){
  document.body.classList.add('portal-match');
- const mapId=directoryRoute[2], graphics=directoryRoute[1]?'quality':'performance';
- document.documentElement.style.setProperty('--loading-map-cover','url("/perf/mode-previews/'+mapId+'-'+graphics+'.webp")');
+ const mapId=directoryRoute[2];
+ document.documentElement.style.setProperty('--loading-map-cover','url("/perf/mode-previews/'+mapCover(mapId)+'")');
  for (const link of document.querySelectorAll('[data-map-library]')) {
    link.textContent='返回大厅';
    link.addEventListener('click',event=>{event.preventDefault();notifyPortal('return');});
@@ -34,8 +36,18 @@ if(embeddedMatch){
 
 async function bootstrap(){
  const request=async url=>{const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('私有地图配置暂不可用 ('+r.status+')');return r.json();};
- const originalConfig=privateConfig(await request(new URL('private-map.json',location.href)),location.href);
+ const art=prepareHudImages();
+ const originalConfig=privateConfig(await requestMapConfig(new URL('private-map.json',location.href),{
+   onWait(seconds){
+     if(embeddedMatch)notifyPortal('map-wait',{seconds});
+     else {
+       const status=document.getElementById('menu-status');
+       if(status)status.textContent=seconds?'正在释放上一张地图的资源，约 '+seconds+' 秒后自动重试…':'正在准备对战菜单与装备库…';
+     }
+   }
+ }),location.href);
  const delivery=await initDownloadOrigin({configURL:new URL('../../../download-config.json',originalConfig.renderUrl),pageURL:location.href});
+ await art;
  hydrateHomeImages();
  const config=privateMapDownloads(originalConfig,delivery),mapFetch=privateMapFetcher(config);
  const jumpLinks=config.id==='de_mirage'?MIRAGE_JUMP_LINKS:[];

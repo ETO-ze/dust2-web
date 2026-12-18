@@ -6,11 +6,14 @@ import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {PERFORMANCE_MAPS, isPerformanceMap} from '../shared/performance-map-pool.js';
+import {mapDigestIndex} from './map-digests.js';
 import {findQualityPacks} from './performance-quality.js';
 import {SKINS} from '../shared/skins.js';
 import {packagedAgentAssets} from '../shared/packaged-agent-assets.js';
 import {packagedMusicAssets} from '../shared/packaged-music-assets.js';
 import {packagedSkinAssets} from '../shared/packaged-skin-assets.js';
+import {mountEquipment} from './cosmetic-store.js';
+import {performanceDownloads} from './download-config.js';
 import {localShareRoutes} from './local-share.js';
 import {roomReplayPolicy} from './replay-policy.js';
 
@@ -22,12 +25,22 @@ const publicDir=path.resolve(process.env.PERF_PUBLIC_DIR || path.join(repo,'publ
 const port=Number(process.env.PORT || (process.platform === 'win32' ? 33440 : 3240));
 const catalogPath=path.join(root,'catalog.json');
 const maps=new Set(JSON.parse(fs.readFileSync(catalogPath)).maps.filter(m=>isPerformanceMap(m.id)).map(m=>m.id));
+const mapHashes=mapDigestIndex();
 const reviewAssets=path.join(repo,'scripts/maps');
 const qualityPacks=findQualityPacks(root,maps,
   path.resolve(process.env.PERF_QUALITY_MAP_LIBRARY || path.join(root,'..','quality-library')),
   path.resolve(process.env.PERF_QUALITY_TRANSPORT || path.join(root,'..','quality-transport')));
+const deliveryConfig=performanceDownloads(),qualityConfig=performanceDownloads(process.env,true);
+const equipment=await mountEquipment(process.env,(done,total)=>{
+  const label=process.env.DUSK_EQUIPMENT_VERIFY==='first-use'?'Equipment indexed ':'Equipment verified ';
+  if(done===total||done%256===0)console.error(label+done+'/'+total);
+});
+const mounted=config=>equipment?{...config,cosmeticBaseURL:equipment.base}:config;
+const delivery=mounted(deliveryConfig),qualityDelivery=mounted(qualityConfig);
+import {locatorEndpoint,trackWorker} from './room-locator.js';
 const workers=new Map();
-const idleMs=120000, maxWorkers=2;
+const resolveCode=locatorEndpoint(workers);
+const idleMs=120000, maxWorkers=2, reconnectGraceMs=15000;
 const heavy=new Set(['de_inferno','de_cache','de_ancient','de_train']);
 const types={'.webmanifest':'application/manifest+json','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.html':'text/html; charset=utf-8','.json':'application/json','.gltf':'model/gltf+json','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.avif':'image/avif','.webp':'image/webp','.svg':'image/svg+xml','.hdr':'application/octet-stream','.ogg':'audio/ogg','.mp3':'audio/mpeg','.woff2':'font/woff2','.ttf':'font/ttf'};
 const json=(res,code,data)=>res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(data));
@@ -61,25 +74,37 @@ function retire(worker){
 async function ensureWorker(id){
   const existing=workers.get(id);
   if(existing&&!existing.retiring){existing.touched=Date.now();return existing.ready;}
-  if(existing)throw Error('地图服务正在释放，请稍后重试');
+  if(existing)throw Object.assign(Error('地图服务正在释放，请稍后重试'),{retryAfter:1});
   // High-memory maps get an exclusive slot on the small server. Active players always keep their worker.
   const occupied=[...workers.values()];
   const fits=()=>workers.size<maxWorkers && !(workers.size&&(heavy.has(id)||[...workers.keys()].some(k=>heavy.has(k))));
   if(!fits()){
     for(const w of occupied.sort((a,b)=>a.touched-b.touched)){
-      if(w.connections||!w.port||Date.now()-w.touched<15000)continue;
+      if(w.connections||!w.port||Date.now()-w.touched<reconnectGraceMs)continue;
       retire(w);await w.exited;
       if(fits())break;
     }
-    if(!fits())throw Error('当前地图服务已满，请稍后再进入');
+    if(workers.has(id))return ensureWorker(id);
+    if(!fits()){
+      // Only advertise a retry if releasing idle slots could satisfy this request.
+      // A heavy map needs every slot. Two light maps need only one free slot.
+      const exclusive=heavy.has(id)||[...workers.keys()].some(key=>heavy.has(key));
+      const now=Date.now();
+      const delays=[...workers.values()].map(w=>w.retiring?1:w.connections||!w.port?
+        Infinity:Math.max(1,Math.ceil((w.touched+reconnectGraceMs-now)/1000)));
+      const seconds=exclusive?Math.max(...delays):Math.min(...delays);
+      if(Number.isFinite(seconds))throw Object.assign(Error('正在等待上一张地图释放资源'),{retryAfter:seconds});
+      throw Error('当前地图服务已满，请稍后再进入');
+    }
   }
   // A simultaneous request may have started the same worker while awaiting an eviction.
   if(workers.has(id))return workers.get(id).ready;
   const child=spawn(process.execPath,['server/private-map-server.js'],{cwd:repo,windowsHide:true,
     env:{...process.env,PORT:'0',HOST:'127.0.0.1',DUSTII_GRID_VISION:'1',DUSTII_PERFORMANCE_DIRECTORY:'1',DUSTII_PRIVATE_MAP_ID:id,
       DUSTII_PRIVATE_MAP_DIRECTORY:path.join(root,id),DUSTII_PRIVATE_LIBRARY_URL:'/perf'},
-    stdio:['ignore','pipe','inherit']});
+    stdio:['ignore','pipe','inherit','ipc']});
   const w={child,port:0,connections:0,touched:Date.now(),retiring:false};
+  w.routes=trackWorker(w);
   w.exited=new Promise(resolve=>child.once('close',()=>{if(workers.get(id)===w)workers.delete(id);resolve();}));
   w.ready=new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>{reject(Error('地图启动超时'));child.kill();},75000);
@@ -148,10 +173,10 @@ const localMusicKits=[...new Set(musicAssets.map(asset=>asset.id))]
 function mapConfig(id,w,quality){
   return fetch('http://127.0.0.1:'+w.port+'/private-map.json').then(r=>r.json()).then(config=>{
     const remap=path.join(root,id,'flat-breakables.json');
-    const hashes=JSON.parse(fs.readFileSync(path.join(root,id,'READY.json'))).gameplayHashes || {};
+    const hashes=mapHashes.gameplay(path.join(root,id));
     const urls={};
     for(const key of ['metadataUrl','navUrl','physicsUrl','maskUrl','groupsUrl','policyUrl']){
-      const name=path.posix.basename(config[key]), digest=hashes[name];
+      const name=path.posix.basename(config[key]), digest=hashes.get(name);
       if(digest)urls[key]=(quality?'/perf/quality/maps/':'/perf/maps/')+id+'/'+name+'?v='+digest;
     }
     const cosmetics={localSkinPaths,localAgentPaths,localMusicKits};
@@ -167,6 +192,8 @@ function safePath(base,tail){
 const localShare = localShareRoutes(repo);
 const server=http.createServer(async(req,res)=>{
  try{
+  if(equipment&&req.url.startsWith(equipment.base))return await equipment.handle(req,res);
+  if(req.url==='/perf/room-route')return await resolveCode(req,res);
   const sharePath = req.url.split('?')[0];
   if (sharePath.startsWith('/perf/share') && await localShare.handle(req,res,sharePath,server.address().port)) return;
   if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return;}
@@ -210,7 +237,8 @@ const server=http.createServer(async(req,res)=>{
     const location=allowed.test(name)||isPreviewManifest?safePath(directory,name):null;
     if(!location||!fs.existsSync(location)||!fs.realpathSync(location).startsWith(fs.realpathSync(directory)+path.sep)){res.writeHead(404).end();return;}
     res.setHeader('X-Content-Type-Options','nosniff');
-    file(req,res,location);return;
+    const immutable=kind==='mode-previews'&&/^de_[a-z0-9]+-[0-9a-f]{12}-(?:cover|small|tile|classic)\.webp$/.test(name);
+    file(req,res,location,immutable);return;
   }
   const quality=p.startsWith('/perf/quality/');
   if(quality){
@@ -243,7 +271,7 @@ const server=http.createServer(async(req,res)=>{
   }
   if(p==='/perf/health'){json(res,200,{ok:true,maps:maps.size,workers:[...workers].map(([id,w])=>({id,active:w.connections>0}))});return;}
   if(/^\/perf\/download-config(?:-1\.3\.0)?\.json$/.test(p)){
-    json(res,200,{schemaVersion:1,assetBaseURL:process.env.PERF_ASSET_BASE_URL||null,mapBaseURL:null,fallbackToGameServer:false});return;
+    json(res,200,quality?qualityDelivery:delivery);return;
   }
   const asset=/^\/perf\/(assets|icons)\/(.+)$/.exec(p);
   if(asset){
@@ -273,15 +301,19 @@ const server=http.createServer(async(req,res)=>{
     let immutable=false;
     if(url.searchParams.has('v')||name.endsWith('.webp')){
       const digest=name.startsWith('render/')
-        ? JSON.parse(fs.readFileSync(path.join(dir,'render-manifest.json'))).files.find(x=>x.path===name.slice(7))?.sha256
-        : JSON.parse(fs.readFileSync(path.join(dir,'READY.json'))).gameplayHashes?.[name];
+        ? mapHashes.render(dir).get(name.slice(7))
+        : mapHashes.gameplay(dir).get(name);
       if(!digest || (url.searchParams.has('v') && digest!==url.searchParams.get('v'))){res.writeHead(404).end();return;}
       immutable=true;
     }
     file(req,res,path.join(dir,inCompiled?'compiled':'',name),immutable);return;
   }
   res.writeHead(404).end();
- }catch(error){if(!res.headersSent)json(res,503,{error:error.message});else res.destroy();}
+ }catch(error){
+   if(res.headersSent){res.destroy();return;}
+   if(error.retryAfter)res.setHeader('Retry-After',String(error.retryAfter));
+   json(res,503,{error:error.message});
+ }
 });
 server.on('upgrade',async(req,socket,head)=>{
   const match=/^\/perf\/(?:quality\/)?play\/(de_[a-z0-9]+)\/ws$/.exec(req.url);

@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import {attachAtelier} from './atelier-materials.js';
-import {createFlatWireFence} from './flat-wire-fence.js';
+import {attachReceiver} from './light-receivers.js';
+import {mapLightingUniforms} from './map-lighting.js';
+import {batchStaticTiles} from './static-map-batches.js';
+import {installMapTrim} from './map-trim.js';
+import {installRepairs} from './map-repairs.js';
+import {createFlatWireFence,prepareWireFence} from './flat-wire-fence.js';
 import {applySurfaceDetail} from './flat-surface-detail.js';
 import {applySandstoneStudy} from './sandstone-study.js';
 import {applySandstoneRail} from './sandstone-rail.js';
@@ -95,11 +100,18 @@ export function applyFlatMaterials(root, detailTexture, mapId, atelier = null) {
           'diffuseColor.a *= texture2D(map, vMapUv).a;');
       };
     }
-    if (atelier && baked && !material.transparent) {
-      // Never replace authored prop albedo, cutouts, signs, glass or fences.
-      const paint = !!(finish || original.userData.sandstoneStudy) &&
-        (!material.map || mapId==='de_mirage' && !!finish);
-      attachAtelier(material,atelier,paint,original.userData.projectedDepthFinish,original.userData.drumProfile);
+    if (atelier && (baked || original.userData.propFinish) && !material.transparent) {
+      if (baked) {
+        const paint = !!(finish || original.userData.sandstoneStudy) &&
+          (!material.map || mapId==='de_mirage' && !!finish);
+        const reflectOnly=!paint && !!material.map && original.userData.architecturalFinish===1;
+        attachAtelier(material,atelier,paint,original.userData.projectedDepthFinish,original.userData.drumProfile,reflectOnly);
+        if (original.userData.sourcePropAlbedo && !original.userData.flatOverlay) {
+          material.userData.batchSurface=JSON.stringify(original.userData);
+        }
+      } else {
+        attachReceiver(material,atelier,mapLightingUniforms(atelier),original.userData.propFinish);
+      }
       owners++;
       const release=()=>{
         material.removeEventListener('dispose',release);
@@ -119,9 +131,19 @@ export function applyFlatMaterials(root, detailTexture, mapId, atelier = null) {
     }
     if (!mesh.isMesh) return;
     mesh.material = Array.isArray(mesh.material) ? mesh.material.map(replace) : replace(mesh.material);
+    if (Array.isArray(mesh.material)?mesh.material.some(m=>m.userData.performanceFence):mesh.material.userData.performanceFence)
+      prepareWireFence(mesh);
     mesh.castShadow = false;
     mesh.receiveShadow = false;
   });
+  if (owners && atelier.refit) {
+    atelier.repair=installRepairs(root,atelier.refit);
+    atelier.refit=null;
+  }
+  if (owners && !atelier.baking) {
+    atelier.batches=batchStaticTiles(root);
+    atelier.trim=installMapTrim(root,mapId,atelier.layout);
+  }
   if (!owners) atelier?.dispose();
   for (const original of replacements.keys()) original.dispose();
 }

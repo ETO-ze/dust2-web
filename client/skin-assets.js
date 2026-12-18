@@ -1,7 +1,7 @@
 import { UTILITY_ASSETS } from '../shared/utility-assets.js';
 import {gameGLTFLoader} from './gltf-loader.js';
 import { DEFAULT_SKINS, getSkin } from '../shared/skins.js';
-import { fetchCachedAsset,isAssetSaved } from './loading.js';
+import { fetchCachedAsset } from './loading.js';
 import { takePreloadedSkin } from './room-skin-preload.js';
 
 const models=new Map(),pending=new Map(),references=new Map(),pinned=new Set();
@@ -68,18 +68,16 @@ export function releaseRoomHands(){
   for(const id of roomHands)releaseSkin(id);
   roomHands.clear();
 }
-export async function skinSaved(skin){return await isAssetSaved(skin.sha256,skin.bytes)&&(!skin.animation||await isAssetSaved(skin.animation.sha256,skin.animation.bytes));}
-export async function downloadSkin(skin,options={}){
-  for(const item of [skin,...(skin.animation?[skin.animation]:[])])await fetchCachedAsset(new URL(item.model,document.baseURI),{...options,sha256:item.sha256,bytes:item.bytes});
-  return skinSaved(skin);
-}
-
 // Remote players fetch only the cosmetic on their currently equipped weapon.
 // Failures keep the already loaded default and retry after a bounded delay.
 const retries=new Map();
-let backgroundLoad=false;
-export function requestSkin(id){id=getSkin(id)?.id??id;
-  if(backgroundLoad||!(getSkin(id)||UTILITY_ASSETS[id])||models.has(id)||pending.has(id)||(retries.get(id)||0)>performance.now())return;
-  backgroundLoad=true;
-  loadSkin(id).catch(()=>retries.set(id,performance.now()+30000)).finally(()=>{backgroundLoad=false;});
+let backgroundLoads=0;
+export function requestSkin(id,priority=false){id=getSkin(id)?.id??id;
+  if(backgroundLoads>=(priority?2:1)||!(getSkin(id)||UTILITY_ASSETS[id])||models.has(id)||pending.has(id)||(retries.get(id)||0)>performance.now())return;
+  backgroundLoads++;
+  loadSkin(id).then(()=>retries.delete(id),()=>{
+    retries.set(id,performance.now()+30000);
+    const fallback=DEFAULT_SKINS[getSkin(id)?.weapon];
+    if(fallback&&fallback!==id&&!models.has(fallback))requestSkin(fallback,true);
+  }).finally(()=>{backgroundLoads--;});
 }

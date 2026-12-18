@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Phones use sensorLandscape (6). Large screens follow the window (-1). -->
+    <integer name="play_orientation">6</integer>
+</resources>

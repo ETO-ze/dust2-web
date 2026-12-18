@@ -7,7 +7,10 @@ function sideStep(room,p,sign,yaw){
  const to={x:p.x+Math.cos(yaw)*sign*1.15,z:p.z-Math.sin(yaw)*sign*1.15};to.y=floorHeight(to.x,to.z,p.y+.45,1.1);
  if(to.y===null||Math.abs(to.y-p.y)>.35||!isHullClear({...to,y:to.y+.015}))return null;
  // Check the actual movement hull along the strafe, not just two clear points.
- const q={...createPlayerState(p),grounded:true};for(let i=0;i<8;i++)stepPlayer(q,{right:sign,yaw},1/30);
+ const allies=room.players?[...room.players.values()].filter(mate=>
+   mate.id!==p.id&&mate.alive&&mate.team===p.team&&distance(p,mate)<2.5):null;
+ const q={...createPlayerState(p),id:p.id,grounded:true};
+ for(let i=0;i<8;i++)stepPlayer(q,{right:sign,yaw},1/30,allies);
  if(distance(q,to)>.55||Math.abs(q.y-p.y)>.4)return null;
  return to;
 }
@@ -26,6 +29,18 @@ export function botPeek(room,p,input,watch,engaging){
  }
  const peek=ai.peek;if(!peek)return false;
  if(now>peek.expires){ai.peek=null;ai.nextPeekAt=now+3000;return false;}
+ // A teammate can enter the lane after the initial check. Release the
+ // controller when progress stops, independently of the planned pauses.
+ const goal=peek.phase==='out'?peek.out:['back','return'].includes(peek.phase)?peek.home:null;
+ if(goal){
+  const d=distance(p,goal);
+  if(peek.leg!==peek.phase||d<peek.closest-.05){
+   peek.leg=peek.phase;peek.closest=d;peek.progressAt=now;
+  }else if(d>=.12&&now-peek.progressAt>=440){
+   ai.peek=null;ai.nextPeekAt=now+2400;
+   return false;
+  }
+ }
  input.jump=false;input.crouch=false;input.forward=input.right=0;
  const move=to=>{const dx=to.x-p.x,dz=to.z-p.z,d=Math.hypot(dx,dz);if(d<.12)return true;input.forward=(-Math.sin(input.yaw)*dx-Math.cos(input.yaw)*dz)/Math.max(.5,d);input.right=(Math.cos(input.yaw)*dx-Math.sin(input.yaw)*dz)/Math.max(.5,d);return false;};
  if(peek.phase==='back'){input.fire=false;if(move(peek.home)){peek.phase='wait';peek.until=now+650+Math.random()*600;}}

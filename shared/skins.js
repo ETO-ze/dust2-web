@@ -1,3 +1,6 @@
+import {withWardrobeArt} from './wardrobe-art.js';
+import {isPristine} from './finish-policy.js';
+import {localFinishes} from './local-finishes.js';
 // Default finishes: original CS2 paintkits, pristine browser PBR bake.
 const baseSkins = [
   {
@@ -241,8 +244,8 @@ const baseSkins = [
   {
     "id": "bizon-judgement-of-anubis",
     "weapon": "bizon",
-    "name": "阿努比斯之审判",
-    "englishName": "PP-Bizon | Judgement of Anubis",
+    "name": "透光区",
+    "englishName": "PP-Bizon | Photic Zone",
     "model": "assets/weapons/cs2-loadout/bizon-judgement-of-anubis.glb",
     "preview": "assets/weapons/cs2-loadout/previews/bizon-judgement-of-anubis.webp",
     "bytes": 3229276,
@@ -456,7 +459,7 @@ const baseSkins = [
     "id": "revolver-reboot",
     "weapon": "revolver",
     "name": "重新启动",
-    "englishName": "R8 左轮手枪 | Reboot",
+    "englishName": "R8 Revolver | Reboot",
     "model": "assets/weapons/cs2-loadout/revolver-reboot.glb",
     "preview": "assets/weapons/cs2-loadout/previews/revolver-reboot.webp",
     "bytes": 3439728,
@@ -4205,7 +4208,7 @@ const baseSkins = [
     "animationFamily": "ursus"
   }
 ].map(skin => Object.freeze(skin));
-export const SKINS = Object.freeze(baseSkins);
+export const SKINS = Object.freeze([...baseSkins,...localFinishes(baseSkins)].filter(isPristine).map(skin=>withWardrobeArt(skin)));
 export const DEFAULT_SKINS = Object.freeze(Object.fromEntries(SKINS.filter(skin => skin.isDefault).map(skin => [skin.weapon, skin.id])));
 const byId = new Map(SKINS.map(skin => [skin.id, skin]));
 // Previous clients can still send or restore these eight loadout IDs.

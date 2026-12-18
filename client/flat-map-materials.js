@@ -95,6 +95,11 @@ export function flattenMapDocument(json, {authoredColors = false} = {}) {
       doubleSided: !!material.doubleSided, extras: {flatHidden: hidden, flatOverlay: overlay}};
     if (authoredColors && material.extras?.performanceFence === true) flat.extras.performanceFence = true;
     if (sourceAlbedo) flat.extras.sourcePropAlbedo = true;
+    if (sourceAlbedo && json.extras?.atelier && !material.extensions?.KHR_materials_unlit &&
+        !overlay && !hidden && flat.alphaMode!=='BLEND') {
+      flat.extras.propFinish=/metal|railing|pipe|drum|steel|vent|rusty_barrel|cylinder|ceiling_fan/.test(name)?
+        'metal':/window_\d|glass/.test(name)?'window':/pottery|terracotta|claypot/.test(name)?'ceramic':'matte';
+    }
     if (authoredColors && material.extras?.flatSurfaceDepth === 1) flat.extras.flatSurfaceDepth = 1;
     if (authoredColors && (!painted || sourceAlbedo) && flat.alphaMode === 'OPAQUE' && material.extras?.architecturalFinish === 1) {
       flat.extras.architecturalFinish = 1;

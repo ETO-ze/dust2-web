@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {BoxGeometry,Group,Mesh,MeshBasicMaterial,Texture} from 'three';
+import {Box3,BoxGeometry,Group,Mesh,MeshBasicMaterial,Texture,Vector3} from 'three';
 import sites from '../client/flat-site-markings-data.json' with {type:'json'};
 import signs from '../client/wall-site-signs.json' with {type:'json'};
-import {paintSiteWalls} from '../client/wall-site-signs.js';
+import {paintSiteWalls,registerSiteSurface} from '../client/wall-site-signs.js';
 
 test('all eighteen objectives have an upright print, originals retained at their source positions',()=>{
   for(const [id,record] of Object.entries(sites)){
@@ -41,4 +41,62 @@ test('a wall print changes only affected static materials and preserves geometry
   unpaint();assert.equal(tile.material,source);
   paintSiteWalls(root,{...config,sourceSha256:'another revision'},new Texture());
   assert.equal(tile.material,source);
+});
+
+function assembled(id) {
+  const root=new Group(),tiles=new Group();
+  root.add(tiles);
+  const source=new MeshBasicMaterial(),g=new BoxGeometry(1,1,1);
+  const near=sign=>new Box3().setFromCenterAndSize(new Vector3(...sign.center),new Vector3(2,2,2));
+  function surface(bounds,refit) {
+    const mesh=new Mesh(g,source);
+    registerSiteSurface(mesh,bounds,refit);
+    root.add(mesh);
+    return mesh;
+  }
+  const a=near(signs[id].A),b=near(signs[id].B);
+  const apart=surface([a.clone().translate(new Vector3(200,0,0))],true);
+  const left=surface([a],true),right=surface([b],true);
+  const both=surface([a,b],false);
+  const old=new Mesh(g,source);
+  old.name='tile_review_base_0';
+  old.visible=false;
+  const [x,y,z]=signs[id].B.center;
+  old.position.set(-z,y,x);
+  tiles.add(old);
+  const remove=paintSiteWalls(root,{id,sourceSha256:signs[id].source},new Texture());
+  assert.equal(apart.material,source);
+  assert.equal(old.material,source);
+  return {left,right,both,source,remove};
+}
+
+test('a restored B plaque suppresses the duplicate on both original and repaired Dust surfaces',()=>{
+  const {left,right,both,source,remove}=assembled('de_dust2');
+  assert.notEqual(left.material,source);
+  assert.equal(right.material,source);
+  assert.equal(both.material,left.material);
+  const s={uniforms:{},vertexShader:'#include <common>',fragmentShader:'#include <common>'};
+  left.material.onBeforeCompile(s,null);
+  assert.ok(s.uniforms.sitePaintDims.value[0].y>0);
+  assert.ok(s.uniforms.sitePaintDims.value[1].y<0);
+  remove();
+  assert.equal(both.material,source);
+  assert.equal(left.material,source);
+});
+
+test('preserve the restored letters and cover both halves of a split Train backing',()=>{
+  for(const id of ['de_anubis','de_mirage','de_ancient']){
+    const {left,right,both,source,remove}=assembled(id);
+    for(const item of [left,right,both])assert.equal(item.material,source,id);
+    remove();
+  }
+  const train=assembled('de_train');
+  assert.notEqual(train.right.material,train.source);
+  assert.equal(train.right.material,train.both.material);
+  const s={uniforms:{},vertexShader:'#include <common>',fragmentShader:'#include <common>'};
+  train.right.material.onBeforeCompile(s,null);
+  const {z}=s.uniforms.sitePaintCenter.value[1],depth=s.uniforms.sitePaintDims.value[1].y;
+  for(const observed of [19.799,19.824])assert.ok(Math.abs(z-observed)<depth);
+  train.remove();
+  assert.equal(train.right.material,train.source);
 });

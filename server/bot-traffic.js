@@ -1,15 +1,28 @@
-import {floorHeight,isHullClear,CROUCH_HEIGHT,STAND_HEIGHT,PLAYER_RADIUS} from '../shared/physics.js';
+import {floorHeight,isHullClear,supportHeight,CROUCH_HEIGHT,STAND_HEIGHT,PLAYER_RADIUS} from '../shared/physics.js';
 
 const clearance=PLAYER_RADIUS*2+.08;
 const horiz=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
 function safeGround(p,x,z){
   const floor=floorHeight(x,z,p.y+.48,1.03);
-  return floor!==null&&Math.abs(floor-p.y)<.43&&isHullClear({x,y:floor+.022,z},p.crouch?CROUCH_HEIGHT:STAND_HEIGHT);
+  if(floor===null||Math.abs(floor-p.y)>=.43)return false;
+  const height=p.crouch?CROUCH_HEIGHT:STAND_HEIGHT;
+  if(isHullClear({x,y:floor+.022,z},height))return true;
+  const ledge=supportHeight(x,z,p.y+.45,.9,height);
+  return ledge!==null&&Math.abs(ledge-p.y)<.43&&Math.abs(ledge-floor)<.24;
 }
 export function avoidTeamTraffic(p,move,team,state,now,canStand=safeGround){
   if(!move||move.jump||move.knife||move.scriptedJump||!p.grounded||p.ladderId||p.supportId!=null)return move;
   const dx=-Math.sin(move.yaw),dz=-Math.cos(move.yaw);
-  const nearby=team.filter(q=>q.id!==p.id&&q.alive&&q.team===p.team&&Math.abs(q.y-p.y)<.83&&horiz(p,q)<2.35);
+  const nearby=team.filter(q=>{
+    if(q.id===p.id||!q.alive||q.team!==p.team)return false;
+    const d=horiz(p,q);
+    if(d>=2.35)return false;
+    if(Math.abs(q.y-p.y)<.83)return true;
+    // At the lip of a drop the lower actor's shoulders can still overlap
+    // the runner, even though the two floor heights are different.
+    const lower=q.y<p.y?q:p;
+    return d<.94&&Math.abs(q.y-p.y)<(lower.height??(lower.crouch?CROUCH_HEIGHT:STAND_HEIGHT))-.02;
+  });
   const blocker=nearby.find(q=>{
     const x=q.x-p.x,z=q.z-p.z,along=dx*x+dz*z;
     return along>-.05&&along<1.56&&Math.abs(dx*z-dz*x)<clearance;

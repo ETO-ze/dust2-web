@@ -1,12 +1,13 @@
 import {getWeapon} from '../shared/weapons.js';
 import {EQUIPMENT,equipmentPrice} from '../shared/equipment.js';
 import {MAP} from '../shared/map-data.js';
+import {attackRoles} from './squad-routing.js';
 import {challengeUtilityOrder} from './bot-challenge.js';
 import evidence from './data/match-economy.json' with {type:'json'};
 
 export const BUY_LABELS=Object.freeze({pistol:'手枪局',full:'全起',force:'强起',half:'半起',eco:'ECO'});
 const primary=p=>Object.keys(p.inventory||{}).find(id=>getWeapon(id).slot===1);
-const fullTarget=team=>team==='T'?4500:4800;
+export const fullTarget=team=>team==='T'?4500:4800;
 const retainedValue=p=>(primary(p)?Math.min(2900,getWeapon(primary(p)).price):0)+(p.armor>=80?650:0)+(p.helmet?350:0);
 export const lossIncome=(room,team)=>1400+500*Math.min(4,Math.max(0,room.lossLevels?.[room.teamForSide(team)]??1));
 export function lastInvestmentRound(room,team){
@@ -49,16 +50,29 @@ export function buyForTeam(room){
     const plan=planTeamBuy(room,team);room.teamBuys[team]=plan;
     const bots=[...room.players.values()].filter(p=>p.bot&&!p.controllerId&&!p.controlledBy&&p.team===team).sort((a,b)=>a.seat-b.seat);
     const existingSniper=[...room.players.values()].some(p=>p.team===team&&primary(p)&&getWeapon(primary(p)).zoomStyle==='scope');const sniper=existingSniper?null:bots.find(p=>p.challengeProfile?.role==='sniper')||[...bots].sort((a,b)=>b.money-a.money||b.seat-a.seat)[0];
-    for(const [rank,p]of bots.entries()){
+    // A seat number is not a role. A human carrier or a short roster
+    // changes which NPC will be in position to provide the opening support.
+    const roles=team==='T'?attackRoles(bots):null;
+    const escort=roles&&bots.find(p=>roles.get(p.id)==='trade');
+    const specialist=roles&&bots.find(p=>roles.get(p.id)==='utility');
+    // A lone support kit travels with the entry pair instead of the
+    // detached group. With a full team buy the specialist handles extras.
+    const helper=roles?(['pistol','eco'].includes(plan.kind)?escort:specialist)||
+      escort||specialist||bots.find(p=>!p.hasBomb):bots[1];
+    for(const p of bots)p.botAI.support=p===helper;
+    // Gather the other players’ actual purchases before reserving the last
+    // slot for a pass. A support player can be earlier in seat order.
+    const buyers=team==='T'&&plan.kind==='full'&&helper?[...bots.filter(p=>p!==helper),helper]:bots;
+    for(const p of buyers){
       const floor=p.money-plan.budgets[p.id];p.botAI.buyPlan=plan.kind;
       const buy=id=>{
         const price=EQUIPMENT[id]?equipmentPrice(id,p):getWeapon(id).price;
         return p.money-price>=floor&&room.buy(p.id,id).ok;
       };
       if(plan.kind==='pistol'){
-        if(rank===1){if(team==='CT')buy('defusekit');else buy('smokegrenade');buy('flashbang');}else buy('armor');
+        if(p===helper){if(team==='CT')buy('defusekit');else buy('smokegrenade');buy('flashbang');}else buy('armor');
       }else if(plan.kind==='eco'){
-        if(rank===1)buy('flashbang');
+        if(p===helper)buy('flashbang');
       }else{
         if(plan.kind==='full'&&p===sniper&&p.money-floor>=6050)buy('awp');
         if(!primary(p)){
@@ -69,7 +83,10 @@ export function buyForTeam(room){
         if(p.armor<80)buy('armor');
         if(plan.kind==='full'||plan.kind==='force')buy('helmet');
         if(team==='CT'&&plan.kind!=='half'&&[...room.players.values()].filter(q=>q.team==='CT'&&q.defuseKit).length<2)buy('defusekit');
-        for(const id of (p.challengeProfile?challengeUtilityOrder(room,p):['smokegrenade','flashbang',team==='T'?'molotov':'incgrenade','hegrenade']))buy(id);
+        for(const id of (p.challengeProfile?challengeUtilityOrder(room,p):['smokegrenade','flashbang',team==='T'?'molotov':'incgrenade','hegrenade'])){
+          if(id==='hegrenade'&&p===helper&&plan.kind==='full'&&room.privateBots?.supply?.opening(p))continue;
+          buy(id);
+        }
       }
       room.selectSlot(p,primary(p)?1:2);p.input.slot=p.slot;
     }

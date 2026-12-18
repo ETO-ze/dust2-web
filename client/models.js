@@ -1,3 +1,4 @@
+import {syncGloves} from './glove-assets.js';
 import {worldWeaponMount,placeWorldWeapon,poseDualPistols,fitSupportingHand} from './world-weapon-mount.js';
 import {playerAnimationClips} from './player-animation-clips.js';
 import * as THREE from 'three';
@@ -160,6 +161,7 @@ export class PlayerModel{
     const primed=p.grenadeState?.state==='primed';this.grenadePose(p.crouch?(primed?'crouchPullpin':'crouchIdle'):(primed?'pullpin':'idle'),primed);
   }
   update(p,dt,{exactPosition=false,animationRate=60}={}){
+    if(this.nativeAgent)syncGloves(this.model,'world',p.gloveId);
     const target=new THREE.Vector3(p.x,p.y,p.z);if(exactPosition||!this.placed||this.group.position.distanceTo(target)>9){this.group.position.copy(target);this.placed=true;}else this.group.position.lerp(target,Math.min(1,dt*15));
     let delta=p.yaw-this.group.rotation.y;delta=Math.atan2(Math.sin(delta),Math.cos(delta));this.group.rotation.y+=delta*(exactPosition?1:Math.min(1,dt*18));
     this.animationElapsed=(this.animationElapsed||0)+dt;

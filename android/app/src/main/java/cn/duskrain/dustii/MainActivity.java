@@ -52,7 +52,11 @@ public final class MainActivity extends Activity {
     private View recovery, customView;
     private WebChromeClient.CustomViewCallback customCallback;
     private ValueCallback<Uri[]> fileCallback;
-    private String startUrl = HOME;
+    private volatile String startUrl = HOME;
+    private volatile boolean guest;
+    private volatile String approvedMediaHost;
+    private AlertDialog roomPrompt;
+    private MobileShell shell;
     private boolean pageFailed;
     private String pendingBackup;
     private MotionBridge motion;
@@ -69,19 +73,28 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if(Build.VERSION.SDK_INT>=33){
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::requestExit);
+        }
+        int orientation=getResources().getInteger(R.integer.play_orientation);
+        if(getRequestedOrientation()!=orientation)setRequestedOrientation(orientation);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (Build.VERSION.SDK_INT >= 28) {
             WindowManager.LayoutParams params = getWindow().getAttributes();
             params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             getWindow().setAttributes(params);
         }
-        String qa = getIntent().getStringExtra("qaUrl");
-        if (BuildConfig.DEBUG && qa != null && qa.matches("http://127\\.0\\.0\\.1:[0-9]{1,5}/")) startUrl = qa;
-        Uri invite = getIntent().getData();
-        if (invite != null && "https".equals(invite.getScheme()) && "cs2.duskrain.cn".equals(invite.getHost())) {
-            String room = invite.getQueryParameter("room");
-            if (room != null && room.matches("[A-Za-z0-9]{1,12}")) startUrl = HOME + "?room=" + room;
-        }
+        shell=new MobileShell(getAssets());
+        startUrl=shell.available?RoomTarget.HOME:HOME;
+        String action=getIntent().getAction();
+        boolean launcher=action==null||Intent.ACTION_MAIN.equals(action);
+        String qa=RoomTarget.debugOrigin(BuildConfig.DEBUG,launcher,BuildConfig.EMULATOR_PORT,
+                BuildConfig.DEBUG&&launcher?getIntent().getStringExtra("qaUrl"):null);
+        if (qa!=null) startUrl=qa;
+        RoomTarget invite=Intent.ACTION_VIEW.equals(getIntent().getAction())
+            ?RoomTarget.parse(getIntent().getDataString(),true):null;
+        if(invite!=null&&invite.room!=null)startUrl=firstParty(invite);
         root = new FrameLayout(this);root.setBackgroundColor(Color.rgb(17,23,21));setContentView(root);
         root.setOnApplyWindowInsetsListener((view,insets) -> {
             int left=0,top=0,right=0,bottom=0;
@@ -94,14 +107,74 @@ public final class MainActivity extends Activity {
         });
         assetLoader=new WebViewAssetLoader.Builder().setDomain("cs2.duskrain.cn").addPathHandler("/__installed__/",new WebViewAssetLoader.AssetsPathHandler(this)).build();
         if(WebViewFeature.isFeatureSupported(WebViewFeature.SERVICE_WORKER_BASIC_USAGE))ServiceWorkerControllerCompat.getInstance().setServiceWorkerClient(new ServiceWorkerClientCompat(){
-            @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest request){return assetLoader.shouldInterceptRequest(request.getUrl());}
+            @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest request){return resource(request);}
         });
         createGame();immersive();
+        if (state==null) consumeShare(getIntent());
     }
 
+    private boolean consumeShare(Intent intent) {
+        if (intent==null || !Intent.ACTION_SEND.equals(intent.getAction())) return false;
+        RoomTarget shared=null;
+        if ("text/plain".equals(intent.getType())) {
+            try { shared=RoomTarget.fromSharedText(intent.getCharSequenceExtra(Intent.EXTRA_TEXT)); }
+            catch (RuntimeException ignored) { /* Invalid extras from an external sender. */ }
+        }
+        // Discard the payload. Recreating the activity must not replay the share.
+        setIntent(new Intent(this, MainActivity.class).setAction(Intent.ACTION_MAIN));
+        if (shared==null) {
+            Toast.makeText(this,"请单独分享一条 HTTPS 房间邀请链接",Toast.LENGTH_SHORT).show();
+        } else {
+            askServer(shared);
+        }
+        return true;
+    }
+
+    private String firstParty(RoomTarget target) {
+        return shell.available ? target.url : HOME+(target.room==null?"":"?room="+target.room);
+    }
+    private WebResourceResponse resource(WebResourceRequest request) {
+        if(!"GET".equals(request.getMethod()) || !owned(request.getUrl()))return null;
+        String range = null;
+        for (var header : request.getRequestHeaders().entrySet()) {
+            if ("range".equalsIgnoreCase(header.getKey())) { range=header.getValue(); break; }
+        }
+        if(guest){
+            Uri uri=request.getUrl();
+            String approved=approvedMediaHost;
+            if(request.isForMainFrame()||approved==null||!"https".equals(uri.getScheme())||
+                    !approved.equals(uri.getEncodedAuthority()))return null;
+            return range==null ? shell.immutable(uri) : shell.cache.read(uri,range);
+        }
+        if(shell.available)return range==null ? shell.load(request.getUrl()) : shell.cache.read(request.getUrl(),range);
+        return assetLoader.shouldInterceptRequest(request.getUrl());
+    }
+    private void switchServer(String url,boolean external) {
+        pauseInput();
+        if(customView!=null)hideCustom();
+        if(fileCallback!=null){fileCallback.onReceiveValue(null);fileCallback=null;}
+        approvedMediaHost=null;
+        guest=external;
+        startUrl=url;
+        RoomTarget target=external?RoomTarget.parse(url,false):null;
+        if(target!=null&&target.usesAppMedia())approvedMediaHost=target.host;
+        createGame();immersive();
+    }
+    private void askServer(RoomTarget target) {
+        if(target==null||isFinishing()||isDestroyed())return;
+        if(roomPrompt!=null&&roomPrompt.isShowing())roomPrompt.dismiss();
+        pauseInput();
+        boolean external=!target.url.startsWith(RoomTarget.HOME);
+        roomPrompt=new AlertDialog.Builder(this).setTitle(external?"连接电脑房间":"打开房间邀请")
+            .setMessage("服务器  "+target.host+(target.room==null?"":"\n房间  "+target.room)+
+             (external?"\n\n仅连接可信房主。切换后会断开当前对局，外部服务器无法使用本机文件和原生传感器接口。":"\n\n进入房间会离开当前页面。"))
+            .setNegativeButton("取消",null)
+            .setPositiveButton("连接",(d,w)->switchServer(external?target.url:firstParty(target),external)).show();
+    }
     private boolean owned(Uri uri) {
         Uri base = Uri.parse(startUrl);
-        return base.getScheme().equals(uri.getScheme()) && base.getHost().equals(uri.getHost()) && base.getPort() == uri.getPort();
+        return uri!=null&&uri.getUserInfo()==null&&base.getScheme().equals(uri.getScheme())
+                &&base.getHost().equals(uri.getHost())&&base.getPort()==uri.getPort();
     }
 
     @SuppressLint("SetJavaScriptEnabled") private void createGame() {
@@ -114,25 +187,37 @@ public final class MainActivity extends Activity {
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
         WebSettings settings = game.getSettings();settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);settings.setCacheMode(WebSettings.LOAD_DEFAULT);
-        settings.setUserAgentString(settings.getUserAgentString() + " DustIIAndroid/1.2.0");
+        settings.setUserAgentString(settings.getUserAgentString() + (guest?" DustIIGuest/":" DustIIAndroid/") + BuildConfig.VERSION_NAME);
         java.util.regex.Matcher engine=java.util.regex.Pattern.compile("Chrome/(\\d+)").matcher(settings.getUserAgentString());
         if (!engine.find() || Integer.parseInt(engine.group(1))<110) {
             game.destroy();game=null;
             showRecovery("请先更新 Android System WebView", "当前系统网页组件版本较旧。请在应用商店更新 Android System WebView，再重新进入游戏。");return;
         }
-        settings.setAllowFileAccess(false);settings.setAllowContentAccess(true);
+        settings.setAllowFileAccess(false);settings.setAllowContentAccess(!guest);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setMediaPlaybackRequiresUserGesture(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(game, false);
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+        if (!guest && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             Uri origin=Uri.parse(startUrl);
             String allowed=origin.getScheme()+"://"+origin.getAuthority();
             WebViewCompat.addWebMessageListener(game,"DustIIHost",Collections.singleton(allowed),(view,message,sourceOrigin,isMainFrame,reply) -> {
-                if (!isMainFrame || !owned(sourceOrigin) || view.getUrl()==null || !Uri.parse(startUrl).getPath().equals(Uri.parse(view.getUrl()).getPath())) return;
+                if (guest || view!=game || !owned(sourceOrigin) || view.getUrl()==null ||
+                        !owned(Uri.parse(view.getUrl())) || !Uri.parse(startUrl).getPath().equals(Uri.parse(view.getUrl()).getPath())) return;
                 try {
                     String data=message.getData();if (data==null || data.length()>262144) return;
                     JSONObject request=new JSONObject(data);
-                    if(motion.handle(request,response -> reply.postMessage(response.toString())))return;
+                    // Only the bundled, same-origin match iframe may use the
+                    // motion protocol. Server switching and exports are top-level.
+                    if((isMainFrame||shell.available)&&motion.handle(request,response -> reply.postMessage(response.toString())))return;
+                    if(!isMainFrame)return;
+                    if(shell.available&&"openRoomHost".equals(request.optString("type"))){
+                        RoomTarget target=RoomTarget.parse(request.optString("url"),false);
+                        JSONObject result=new JSONObject().put("requestId",request.opt("requestId"));
+                        if(target==null)result.put("error","邀请链接无效");
+                        reply.postMessage(result.toString());
+                        if(target!=null)askServer(target);
+                        return;
+                    }
                     boolean diagnostic="exportDiagnostics".equals(request.optString("type"));
                     if ((!diagnostic&&!"exportPreferences".equals(request.optString("type"))) || pendingBackup!=null) return;
                     JSONObject backup=request.getJSONObject("data");
@@ -146,10 +231,12 @@ public final class MainActivity extends Activity {
         }
         game.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                return assetLoader.shouldInterceptRequest(request.getUrl());
+                return resource(request);
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                Uri uri = request.getUrl();if (owned(uri)) return false;
+                Uri uri = request.getUrl();
+                if (owned(uri)) return false;
+                if (guest || !request.hasGesture())return true;
                 if (request.isForMainFrame() && ("https".equals(uri.getScheme()) || "http".equals(uri.getScheme()))) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); } catch (Exception e) { Toast.makeText(MainActivity.this,"无法打开外部链接",Toast.LENGTH_SHORT).show(); }
                 }
@@ -180,8 +267,15 @@ public final class MainActivity extends Activity {
             }
             @Override public void onHideCustomView() { hideCustom(); }
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if(guest||view!=game||view.getUrl()==null||!owned(Uri.parse(view.getUrl())))return false;
                 if (fileCallback != null) fileCallback.onReceiveValue(null);fileCallback = callback;
-                Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE);
+                boolean zip = false;
+                for (String type : params.getAcceptTypes()) {
+                    if ("application/zip".equals(type) || ".zip".equals(type)) zip = true;
+                }
+                Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .setType(zip ? "application/zip" : "application/json").addCategory(Intent.CATEGORY_OPENABLE);
+                if (zip) pick.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/zip","application/x-zip-compressed"});
                 try { startActivityForResult(pick, PICK_FILE); } catch (Exception e) { fileCallback.onReceiveValue(null);fileCallback = null; }
                 return true;
             }
@@ -205,6 +299,9 @@ public final class MainActivity extends Activity {
         TextView heading = new TextView(this);heading.setText(title);heading.setTextColor(Color.rgb(232,202,138));heading.setTextSize(23);panel.addView(heading);
         TextView text = new TextView(this);text.setText(message);text.setTextColor(Color.WHITE);text.setTextSize(15);text.setPadding(0,18,0,18);text.setGravity(Gravity.CENTER);panel.addView(text);
         Button retry = new Button(this);retry.setText("重新进入游戏");retry.setOnClickListener(v -> createGame());panel.addView(retry);
+        if(guest){
+            Button home=new Button(this);home.setText("返回我的大厅");home.setOnClickListener(v->switchServer(RoomTarget.HOME,false));panel.addView(home);
+        }
         recovery = panel;root.addView(panel, new FrameLayout.LayoutParams(-1,-1));immersive();
     }
 
@@ -218,8 +315,14 @@ public final class MainActivity extends Activity {
         }
     }
     @Override public void onWindowFocusChanged(boolean focused) { super.onWindowFocusChanged(focused);if (focused) immersive();else pauseInput(); }
-    @Override public void onBackPressed() {
+    @Override public void onBackPressed() { requestExit(); }
+    private void requestExit() {
         if (customView != null) { hideCustom();return; }
+        if(guest){
+            pauseInput();new AlertDialog.Builder(this).setTitle("离开电脑房间？").setMessage(Uri.parse(startUrl).getAuthority())
+                .setNegativeButton("继续游戏",(d,w)->immersive()).setPositiveButton("返回我的大厅",(d,w)->switchServer(RoomTarget.HOME,false)).show();
+            return;
+        }
         pauseInput();new AlertDialog.Builder(this).setTitle("离开游戏？").setMessage("退出会断开当前对局。资源缓存和设置会保留。")
             .setNegativeButton("继续游戏", (d,w) -> immersive()).setPositiveButton("退出", (d,w) -> finish()).show();
     }
@@ -238,18 +341,17 @@ public final class MainActivity extends Activity {
         }
     }
     @Override protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent);setIntent(intent);Uri uri=intent.getData();
-        if (uri==null || !"https".equals(uri.getScheme()) || !"cs2.duskrain.cn".equals(uri.getHost())) return;
-        String room=uri.getQueryParameter("room");if (room==null || !room.matches("[A-Za-z0-9]{1,12}")) return;
-        pauseInput();startUrl=HOME+"?room="+room;
-        if(game!=null)game.loadUrl(startUrl);else assetLoader=new WebViewAssetLoader.Builder().setDomain("cs2.duskrain.cn").addPathHandler("/__installed__/",new WebViewAssetLoader.AssetsPathHandler(this)).build();
-        if(WebViewFeature.isFeatureSupported(WebViewFeature.SERVICE_WORKER_BASIC_USAGE))ServiceWorkerControllerCompat.getInstance().setServiceWorkerClient(new ServiceWorkerClientCompat(){
-            @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest request){return assetLoader.shouldInterceptRequest(request.getUrl());}
-        });
-        createGame();immersive();
+        super.onNewIntent(intent);
+        if(consumeShare(intent)||!Intent.ACTION_VIEW.equals(intent.getAction()))return;
+        RoomTarget target=RoomTarget.parse(intent.getDataString(),true);
+        if(target==null||target.room==null)return;
+        askServer(target);
     }
     @Override protected void onDestroy() {
+        if(roomPrompt!=null){roomPrompt.dismiss();roomPrompt=null;}
         if(motion!=null)motion.close();
+        if(WebViewFeature.isFeatureSupported(WebViewFeature.SERVICE_WORKER_BASIC_USAGE))
+            ServiceWorkerControllerCompat.getInstance().setServiceWorkerClient(null);
         if (fileCallback != null) { fileCallback.onReceiveValue(null);fileCallback = null; }
         if (game != null) { root.removeView(game);game.destroy();game = null; }super.onDestroy();
     }

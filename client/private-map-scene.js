@@ -1,6 +1,7 @@
 import {flattenMapDocument} from './flat-map-materials.js';
 import {applyFlatMaterials} from './flat-map-renderer.js';
 import {loadAtelier} from './atelier-materials.js';
+import {createMapLighting} from './map-lighting.js';
 import {prepareMirageFinish} from './mirage-finish-atlas.js';
 import {createFlatSiteMarkings,replaceOriginalFloorPaint} from './flat-site-markings.js';
 import {mobileDevice} from './device-profile.js';
@@ -137,7 +138,8 @@ export async function createPrivateMapScene(scene,{onProgress=()=>{},signal,flat
       if(markings){
         textures.add(markings.material.map);
         replaceOriginalFloorPaint(loadedRoot,MAP,gltfFile.sha256,files.get('map.bin')?.sha256);
-        loadedRoot.add(markings);
+        // Include both the original tiles and their visible replacements.
+        group.add(markings);
         markings.updateWorldMatrix(true,false);
       }
       check();
@@ -146,14 +148,20 @@ export async function createPrivateMapScene(scene,{onProgress=()=>{},signal,flat
   for(const texture of textures)texture.anisotropy=4;
   group.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false;});
   const doorView=config.doors?.length?new DoorView(jobs[0].value,config.doors,config.flatOnly):null;
-  const hemisphere=new THREE.HemisphereLight(0xe4edff,0x8f846b,2),sun=new THREE.DirectionalLight(0xffefd6,3);
-  sun.position.set(-30,100,30);sun.castShadow=false;
+  const lighting=createMapLighting(atelier,scene),{hemisphere,sun}=lighting;
   check();if(config.breakables?.length)breakables=new PrivateMapBreakables({gltf:jobs[0].value,scene,definitions:visualDefinitions,initialHiddenNodeIndices:initialHidden});
   scene.add(group,hemisphere,sun);
   sky.mount(scene);
-  group.userData.renderStats={atelierLayers:atelier?.a.layers.length||0,atelierBytes:atelier?.gpuBytes||0,meshCount,triangles,outlineSegments,inactiveLayoutMeshes,materials:materials.size,textures:textures.size,originalCS2Materials:!flat,style:flat?'flat':'original',lightingParityValidated:false};
+  group.userData.renderStats={atelierLayers:atelier?.a.layers.length||0,atelierBytes:atelier?.gpuBytes||0,
+    reflectionBytes:atelier?.reflections?.bytes||0,reflectionSize:atelier?.reflections?.size||0,
+    batchedTiles:atelier?.batches?.sources||0,tileBatches:atelier?.batches?.count||0,
+    trimBytes:atelier?.trim?.bytes||0,trimTriangles:atelier?.trim?.triangles||0,
+    mapRepairs:atelier?.repair?.stats||null,
+    detailBytes:lighting.grounding?.userData.bytes||0,detailTriangles:lighting.grounding?.userData.triangles||0,
+    shadowTargetBytes:4*(lighting.shadows?.stats.size||0)**2,meshCount,triangles,outlineSegments,inactiveLayoutMeshes,
+    materials:materials.size,textures:textures.size,originalCS2Materials:!flat,style:flat?'flat':'original',lightingParityValidated:false};
   committed=true;onProgress(MAP.name+(flat?' 极简场景已就绪':' 原始场景已就绪'));
-  return {mapData:MAP,positions:collision.positionsByChannel[1],bulletPositions:collision.positionsByChannel[2],grenadePositions:collision.positionsByChannel[4],mapPatches:false,group,breakables,breakableCollision,doorView,doors:doorView?.doors,lights:[hemisphere,sun],spawn:MAP.spawns.T[0],physicsSha256:collision.physicsSha256,loadStats:{...progress.snapshot(),duplicateImages,transport:transport?.stats||null}};
+  return {mapData:MAP,positions:collision.positionsByChannel[1],bulletPositions:collision.positionsByChannel[2],grenadePositions:collision.positionsByChannel[4],mapPatches:false,group,breakables,breakableCollision,doorView,doors:doorView?.doors,lighting,lights:[hemisphere,sun],spawn:MAP.spawns.T[0],physicsSha256:collision.physicsSha256,loadStats:{...progress.snapshot(),duplicateImages,transport:transport?.stats||null}};
  }finally{
   parentSignal?.removeEventListener('abort',abort);
   if(!committed){controller.abort();manager.abort();loader?.disposePrivateTextures();breakables?.dispose();disposeScene(loadedRoot);atelier?.dispose();sky?.dispose();if(finishAtlas?.userData.mapTiles)finishAtlas.dispose();}

@@ -7,8 +7,32 @@
 .local-share button:hover{background:#35443d}
 .local-share button:disabled{opacity:.55;cursor:wait}
 .room-card .local-share{margin:0 0 14px;justify-content:flex-end}
-.content>.local-share{justify-content:flex-end;margin:0 0 16px;color:#475b52}
-.content>.local-share[data-phase=ready] .local-share-message{color:#236546}
-.content>.local-share[data-phase=error] .local-share-message{color:#944024}
+.content>.local-share{justify-content:flex-end;margin:0 0 16px;color:var(--muted)}
+.content>.local-share[data-phase=ready] .local-share-message{color:#96e1b7}
+.content>.local-share[data-phase=error] .local-share-message{color:#ffd1c0}
 @media(max-width:680px){.content>.local-share,.room-card .local-share{justify-content:flex-start}.local-share{gap:7px}}
 
+
+.local-share .share-invitation[hidden]{display:none!important}
+.room-card .share-invitation{
+  display:grid;grid-template-columns:clamp(130px,21vh,176px) minmax(0,1fr);align-items:center;
+  flex:1 0 100%;gap:clamp(14px,2vw,26px);padding:14px;border:1px solid #a4c5e334;
+  background:#111b26ba;border-radius:12px;min-width:0;
+}
+.share-invitation canvas{position:static;display:block;height:auto;width:100%;max-width:100%;aspect-ratio:1;border-radius:5px;image-rendering:pixelated}
+.share-invitation strong{display:block;color:#fff0c9;font-size:18px;font-weight:650}
+.share-invitation>div{display:grid;gap:10px;min-width:0}
+.share-invitation input{width:100%;min-width:0;font:14px/1.25 Consolas,monospace;background:#0d151e;color:#f1f6fc;border:1px solid #485667;padding:11px;border-radius:6px}
+.share-invitation small{font-size:13px;line-height:1.5;color:#b4c2d0}
+#room-menu .room-card:has(.share-invitation:not([hidden])) {max-height:94dvh;overflow-y:auto}
+#room-menu .room-card:has(.share-invitation:not([hidden])) .room-teams {margin:12px 0;gap:14px}
+#room-menu .room-card:has(.share-invitation:not([hidden])) .room-seat {min-height:52px;padding:6px 10px}
+#room-menu .room-card:has(.share-invitation:not([hidden])) .room-team h3 {margin:0;padding:6px 0}
+#room-menu .room-card:has(.share-invitation:not([hidden])) footer {position:sticky;bottom:0;padding:10px;background:#15202af7;border-radius:8px;z-index:1}
+.room-card .local-share button,.content>.local-share button{background:#243747;border-color:#516172;border-radius:7px;color:#f4f6fa}
+.room-card .local-share button:enabled:hover,.content>.local-share button:enabled:hover{border-color:#ffd18b;color:#ffd18b}
+@media(max-width:540px){
+ .room-card .share-invitation{grid-template-columns:1fr}
+ .room-card .share-invitation canvas{max-width:190px;margin:0 auto}
+ .share-invitation strong{font-size:16px}
+}

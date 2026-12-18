@@ -4,8 +4,12 @@ import Icon from './Icon.vue';
 import MapScene from './MapScene.vue';
 import MapPool from './MapPool.vue';
 import RoomForm from './RoomForm.vue';
+import QuickInvite from './QuickInvite.vue';
+import {loadArenaIndex} from './lobby-entry.js';
+import {resolveRoomTarget} from './room-target.js';
 import RoomDirectory from './RoomDirectory.vue';
 import LocalShare from './LocalShare.vue';
+const EquipmentShelf=defineAsyncComponent(()=>import('./EquipmentShelf.vue'));
 const TrainingArena=defineAsyncComponent(()=>import('./TrainingArena.vue'));
 import {
   isCode,
@@ -34,7 +38,8 @@ function save(key, value) {
     localStorage.setItem(key, value);
   } catch {}
 }
-const initial = readEntry(new URL(location.href), stored(storageKey, {}));
+const entryURL = new URL(location.href);
+const initial = readEntry(entryURL, stored(storageKey, {}));
 const selected = ref(initial.map),
   preferred = ref(initial.mode),
   tab = ref(initial.tab),
@@ -42,7 +47,7 @@ const selected = ref(initial.map),
   images = shallowRef({});
 const map = computed(() => maps.value.find((item) => item.id === selected.value)),
   graphics = computed(() => sceneMode(map.value, preferred.value));
-const appName = { play: '对战中心', rooms: '联机大厅', training: '个人训练中心', equipment: '装备库' };
+const appName = { play: '对战中心', rooms: '联机大厅', training: '个人训练', equipment: '装备库' };
 const nav = [
   ['play', 'target'],
   ['rooms', 'rooms'],
@@ -54,6 +59,7 @@ const tools = [
   ['skins', 'skin', '武器皮肤', '选择枪械、刀具的外观'],
   ['agents', 'agent', '探员仓库', '配置 CT 和 T 方角色'],
   ['music', 'audio', '音乐盒', '试听并装备对局音乐'],
+  ['gloves', 'glove', '手套库', '为两个阵营分别选手套'],
 ];
 const error = ref(''),
   notice = ref(''),
@@ -70,7 +76,9 @@ const form = reactive({
   code: initial.code,
   match: initial.match,
   bots: 9,
+  classicFeel: false,
   difficulty: normalizeBotDifficulty(stored('dust2.cs-settings.v1', {}).botDifficulty),
+  joinTeam: 'auto',
   team: stored('dust2.starting-team.v1', 'T', false) === 'CT' ? 'CT' : 'T',
   primary: 'ak47',
 });
@@ -94,6 +102,7 @@ const overlay = shallowRef(null),
   loaded = ref(false),
   frame = ref(null),
   slow = ref(false),
+  mapWait = ref(0),
   bootError = ref('');
 let returnFocus,
   timer,
@@ -101,10 +110,10 @@ let returnFocus,
   catalogRequest,
   returning = false,
   pendingAuto = initial.autoJoin;
-async function json(url, signal) {
-  const r = await fetch(url, { cache: 'no-cache', signal });
-  if (!r.ok) throw Error(String(r.status));
-  return r.json();
+const editingInvite=ref(false);
+function switchToLink(){
+  editingInvite.value=true;
+  pendingAuto=false;
 }
 function remember() {
   save(storageKey, JSON.stringify({ map: selected.value, mode: preferred.value }));
@@ -163,18 +172,12 @@ async function catalog() {
   catalogRequest = request;
   error.value = '';
   try {
-    const [pool, graphicsList, pictures] = await Promise.all([
-      json('/perf/catalog.json', request.signal),
-      json('/perf/graphics.json', request.signal),
-      json('/perf/mode-previews/previews.json', request.signal).catch(() => ({ maps: {} })),
-    ]);
+    const index=await loadArenaIndex(request.signal);
     if (catalogRequest !== request) return;
-    const routes = new Map(graphicsList.maps.map((item) => [item.id, item]));
-    maps.value = pool.maps
-      .filter((m) => isMap(m.id) && routes.get(m.id)?.performanceURL)
-      .map((m) => ({ ...m, ...routes.get(m.id) }));
-    if (!maps.value.length) throw Error('empty');
-    images.value = pictures.maps || {};
+    maps.value=index.maps;
+    index.pictures.then(pictures=>{
+      if(catalogRequest===request&&!request.signal.aborted)images.value=pictures;
+    });
     if (!map.value) selected.value = maps.value[0].id;
     if (!overlay.value && !returning && (location.pathname !== '/' || location.search)) {
       history.replaceState(null, '', currentLobby());
@@ -184,9 +187,8 @@ async function catalog() {
       start('join', true);
     }
   } catch (e) {
-    if (e.name !== 'AbortError') error.value = '地图目录暂时无法读取。';
-  } finally {
-    if (catalogRequest === request) catalogRequest = null;
+    if (catalogRequest===request && !request.signal.aborted) error.value =
+      e.name==='TimeoutError'?'大厅连接超时':'地图目录暂时无法读取';
   }
 }
 function finish(message = '') {
@@ -235,6 +237,7 @@ function pane(kind, src, target, title, intent) {
   notice.value = '';
   bootError.value = '';
   slow.value = false;
+  mapWait.value = 0;
   loaded.value = false;
   history.replaceState(null, '', currentLobby());
   history.pushState({ arenaPane: true }, '', target);
@@ -243,18 +246,20 @@ function pane(kind, src, target, title, intent) {
     if (!loaded.value) slow.value = true;
   }, 15000);
 }
-function openTools(id) {
+function openTools(id, requestedTeam) {
+  const side = ['T', 'CT'].includes(requestedTeam) ? requestedTeam : form.team;
   if (!toolNames.includes(id)) return;
   const url = new URL('/perf/tools/', location.origin);
   url.searchParams.set('embedded', '1');
   url.searchParams.set('panel', id);
-  url.searchParams.set('team', form.team);
+  url.searchParams.set('team', side);
   if (map.value) {
     url.searchParams.set('graphics', graphics.value);
     if (map.value.qualityURL) url.searchParams.set('dual', '1');
   }
   const target = currentLobby();
   target.searchParams.set('panel', id);
+  if (id === 'gloves' || id === 'agents') target.searchParams.set('team', side);
   const title =
     tools.find((item) => item[0] === id)?.[2] ||
     { settings: '游戏设置', offline: '本地资源', credits: '素材来源' }[id];
@@ -278,8 +283,9 @@ function launch(target, action, code, match, team = form.team) {
     code,
     match,
     team,
-    primary: form.primary,
+    primary: form.primary === 'awp' ? 'awp' : team === 'CT' ? 'm4a1' : 'ak47',
     bots: form.bots,
+    classicFeel: action === 'create' && form.classicFeel,
     difficulty: form.difficulty,
   });
 }
@@ -296,27 +302,21 @@ async function start(action, automatic = false) {
   lookup = request;
   lookingUp.value = true;
   try {
-    const data = await json(
-      '/perf/rooms.json',
-      AbortSignal.any([request.signal, AbortSignal.timeout(3500)])
-    );
-    if (request.signal.aborted) return;
-    const rows =
-      data.rooms?.filter((r) => r.code === code && maps.value.some((m) => m.id === r.mapId)) || [];
-    const room = rows.find((r) => r.mapId === selected.value) || (rows.length === 1 ? rows[0] : null);
-    if (!room && rows.length > 1) {
-      setTab('rooms');
-      notice.value = '多张地图使用了这个房间码，请在大厅选择房间。';
-      return;
-    }
+    notice.value = '';
+    const room = await resolveRoomTarget({
+      code, selected:selected.value, maps:maps.value, signal:request.signal,
+      invitation: automatic ? entryURL : null,
+    });
+    if(request.signal.aborted)return;
+    if(room.error){notice.value=room.error;return;}
     launch(
       maps.value.find((m) => m.id === room?.mapId) || map.value,
       'join',
       code,
-      room?.mode || form.match, automatic ? 'auto' : form.team
+      room?.mode || form.match, automatic ? 'auto' : form.joinTeam
     );
   } catch {
-    if (!request.signal.aborted) launch(map.value, 'join', code, form.match, automatic ? 'auto' : form.team);
+    if (!request.signal.aborted) notice.value='暂时无法确认房间，请检查网络后重试。';
   } finally {
     lookingUp.value = false;
   }
@@ -350,6 +350,8 @@ function messages(e) {
     preferred.value = e.data.mode;
     remember();
   }
+  if (type === 'map-wait' && active.kind === 'match' && Number.isInteger(e.data.seconds))
+    mapWait.value = Math.max(0, Math.min(15, e.data.seconds));
   if (type === 'ready' && active.kind === 'match')
     e.source.postMessage(
       { channel: 'duskrain.portal', type: 'launch', intent: active.intent },
@@ -376,9 +378,10 @@ function messages(e) {
 onMounted(() => {
   window.addEventListener('popstate', handlePop);
   window.addEventListener('message', messages);
-  const tool = new URL(location.href).searchParams.get('panel');
+  const { searchParams } = new URL(location.href);
+  const tool = searchParams.get('panel');
   catalog().then(() => {
-    if (toolNames.includes(tool)) openTools(tool);
+    if (toolNames.includes(tool)) openTools(tool, searchParams.get('team'));
   });
 });
 onBeforeUnmount(() => {
@@ -394,18 +397,11 @@ onBeforeUnmount(() => {
   <div class="lobby-shell" :inert="!!overlay" v-show="overlay?.kind !== 'match'">
     <header class="top-bar">
       <div class="top-inner">
-        <a class="brand" href="/" aria-label="DUSKRAIN 对战中心" @click.prevent="setTab('play')"
-          ><span class="brand-mark" aria-hidden="true"
-            ><svg viewBox="0 0 32 32" fill="none">
-              <path d="m8 7 9 0 7 8-9 10H6l9-10-7-8Z" fill="currentColor" />
-              <path
-                d="m21 6 6 7"
-                stroke="#FFBF65"
-                stroke-width="3.2"
-                stroke-linecap="round"
-              /></svg></span
-          ><strong>DUSKRAIN</strong></a
-        >
+        <a class="brand" href="/" aria-label="DUSKRAIN 对战中心" @click.prevent="setTab('play')">
+          <svg viewBox="0 0 64 42" fill="currentColor" aria-hidden="true">
+            <path d="M18 0h18L18 42H0zM46 0h18L46 42H28z"/>
+          </svg><strong>DUSKRAIN</strong>
+        </a>
         <nav class="nav-tabs" aria-label="平台导航">
           <button
             v-for="[id, icon] in nav"
@@ -416,26 +412,24 @@ onBeforeUnmount(() => {
             <Icon :name="icon" :size="17" />{{ appName[id] }}
           </button>
         </nav>
-        <button class="settings-link" @click="openTools('settings')">
-          <Icon name="settings" :size="18" /><span>设置</span>
-        </button>
+        <div class="top-utils">
+          <button class="online-link" @click="setTab('rooms')">
+            <i :class="{ unknown: counts?.status !== 'online' }"></i>{{ onlineLabel }}
+          </button>
+          <button class="settings-link" @click="openTools('settings')" aria-label="设置">
+            <Icon name="settings" :size="19" /><span>设置</span>
+          </button>
+        </div>
       </div>
     </header>
     <main class="content">
-      <header class="page-title">
-        <h1>{{ appName[tab] }}</h1>
-        <button v-if="tab !== 'rooms'" class="online-link" @click="setTab('rooms')">
-          <i :class="{ unknown: counts?.status !== 'online' }"></i>{{ onlineLabel
-          }}<Icon name="next" :size="13" />
-        </button>
-      </header>
+      <h1 :class="tab === 'play' ? 'sr' : 'page-title'">{{ appName[tab] }}</h1>
       <p v-if="notice" role="status" class="notice">{{ notice }}</p>
-      <div v-if="tab === 'play' && !map" class="surface state" role="status">
-        {{ error || '正在读取地图池…' }} <button v-if="error" @click="catalog">重新加载</button>
-      </div>
-      <div v-show="tab === 'play'" v-if="map" class="play-layout">
+      <QuickInvite v-if="!map || editingInvite" v-show="tab==='play'"
+        :error="error" :ready="!!map" @retry="catalog" @editing="switchToLink" @close="editingInvite=false" />
+      <div v-show="tab === 'play' && !editingInvite" v-if="map" class="play-layout">
         <div class="play-grid">
-          <MapScene :map="map" :images="images[map.id]" :mode="graphics" @mode="chooseMode" />
+          <MapScene :map="map" :position="maps.indexOf(map)+1" :total="maps.length" :images="images[map.id]" :mode="graphics" @mode="chooseMode" />
           <MapPool :maps="maps" :images="images" :selected="selected" @pick="pick" />
           <RoomForm :form="form" :busy="lookingUp" @launch="start" />
         </div>
@@ -449,24 +443,11 @@ onBeforeUnmount(() => {
         @count="counts = $event"
         @join="directoryJoin"
       />
-      <section v-if="tab === 'equipment'" class="equipment-grid">
-        <button
-          v-for="[id, icon, label, hint] in tools"
-          :key="id"
-          class="tool-card"
-          @click="openTools(id)"
-        >
-          <span class="tool-icon"><Icon :name="icon" :size="25" /></span
-          ><span
-            ><strong>{{ label }}</strong
-            ><small>{{ hint }}</small></span
-          ><Icon name="next" :size="16" />
-        </button>
-      </section>
+      <EquipmentShelf v-if="tab === 'equipment'" :tools="tools" :covered="!!overlay" @open="openTools" />
       <footer class="shell-footer">
-        <span>DUSKRAIN <i>/</i> 对战平台</span>
+        <span>DUSKRAIN <i>/</i> -DTC_work-</span>
         <div>
-          <button v-if="tab === 'play' && map" @click="reset">恢复默认地图与画质</button
+          <button v-if="tab === 'play' && map" @click="reset">重置地图与资源包</button
           ><button @click="openTools('offline')">本地资源</button
           ><button @click="openTools('credits')">素材来源</button>
         </div>
@@ -485,6 +466,7 @@ onBeforeUnmount(() => {
       <p>
         {{
           bootError ||
+          (mapWait && `正在释放上一张地图的资源，约 ${mapWait} 秒后自动重试…`) ||
           (slow
             ? '资源仍在准备，可以继续等待。'
             : overlay.kind === 'match'
